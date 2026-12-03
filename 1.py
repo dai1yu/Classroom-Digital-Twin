@@ -182,6 +182,23 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .diagnostic-progress i{display:block;width:18%;height:100%;border-radius:6px;background:linear-gradient(90deg,#e5a747,#2ce0b0);transition:width .45s}
 .diagnostic-result{margin-top:10px;padding:9px;border-left:3px solid #2bdca9;background:rgba(27,164,125,.10);color:#a9f2d9;font-size:11px;line-height:1.8}
 
+.dispatch-report{position:relative;overflow:hidden;padding:17px;border:1px solid rgba(48,190,199,.28);border-radius:4px;background:radial-gradient(ellipse at 85% 0%,rgba(14,169,179,.16),transparent 42%),linear-gradient(145deg,rgba(8,48,63,.82),rgba(4,23,36,.92))}
+.dispatch-report:after{content:"";position:absolute;right:-35px;top:-45px;width:140px;height:140px;border:1px solid rgba(50,217,220,.13);border-radius:50%;box-shadow:0 0 0 14px rgba(50,217,220,.025),0 0 0 30px rgba(50,217,220,.018);pointer-events:none}
+.dispatch-success{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:#dfffff;font-size:16px;font-weight:700}
+.dispatch-check{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:rgba(35,213,161,.14);border:1px solid rgba(47,230,177,.45);color:#5df0bd;font-size:18px;box-shadow:0 0 15px rgba(34,218,166,.13)}
+.dispatch-subtitle{margin:0 0 13px;color:#79b9c3;font-size:11px;line-height:1.8}
+.attendance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.attendance-item{padding:12px 6px;text-align:center;border:1px solid rgba(54,164,176,.22);border-radius:3px;background:rgba(7,42,56,.62)}
+.attendance-item strong{display:block;font-size:25px;line-height:1.2;color:#e5fcff;font-variant-numeric:tabular-nums}
+.attendance-item small{display:block;margin-top:5px;font-size:10px;color:#83b9c2}
+.attendance-item.present strong{color:#4ce1b4}
+.attendance-item.leave strong{color:#ffc56c}
+.dispatch-resource-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.dispatch-resource-list span{padding:6px 9px;border:1px solid rgba(50,184,194,.2);border-radius:3px;background:rgba(8,56,70,.52);font-size:10px;color:#9edce0}
+.dispatch-resource-list i{font-style:normal;color:#4fe1b7;margin-right:5px}
+.dispatch-footnote{margin-top:13px;padding-top:10px;border-top:1px solid rgba(69,161,172,.18);font-size:10px;color:#7eafb8;line-height:1.8}
+
+
 .metric-grid{gap:8px}
 .metric{
   position:relative;min-height:68px;padding:10px 10px 9px;
@@ -434,14 +451,14 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <div class="panel-title">实训数据分析 <span>DATA ANALYSIS</span></div>
   <div class="panel-summary right-summary">
     <div><b>96.8<span>%</span></b><small>平均实训效率</small></div>
-    <div><b>128</b><small>今日人次</small></div>
+    <div><b>56</b><small>今日实训人数</small></div>
     <div><b class="summary-amber">04</b><small>事件记录</small></div>
   </div>
   <div class="section-label">实训运行总览 <span class="section-note">LIVE OVERVIEW</span></div>
   <div class="ring-wrap"><div class="ring"><b>93.8%</b></div><div class="ring-info">设备综合运行率<br><strong>正常运行</strong><br>实训状态良好</div></div>
   <div class="section-label">关键实训指标</div>
   <div class="metric-grid">
-    <div class="metric"><label>今日实训人次</label><strong id="output">128</strong><em>人次</em></div>
+    <div class="metric"><label>今日实训人数</label><strong id="output">56</strong><em>人</em></div>
     <div class="metric"><label>完成任务数</label><strong id="goodCount">86</strong><em>项</em></div>
     <div class="metric"><label>待完成任务</label><strong id="badCount">12</strong><em>项</em></div>
     <div class="metric"><label>任务完成率</label><strong id="yieldRate">87.8</strong><em>%</em></div>
@@ -470,7 +487,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 <div class="bottom">
  <div class="bottom-card"><label>当前实训任务</label><strong id="task">实训任务 #0826</strong><span class="spark">▰</span></div>
  <div class="bottom-card"><label>设备总数 / 在线设备</label><strong><span id="bottomDeviceTotal">07</span> / <span id="bottomOnlineCount">02</span></strong><small>台</small></div>
- <div class="bottom-card"><label>今日实训人数</label><strong id="bottomOutput">128</strong><small>人次</small></div>
+ <div class="bottom-card"><label>今日实训人数</label><strong id="bottomOutput">56</strong><small>人</small></div>
  <div class="bottom-card"><label>平均实训效率</label><strong>96.8</strong><small>%</small></div>
  <div class="bottom-card"><label>系统运行状态</label><strong id="systemState">待启动</strong><small id="systemStateHint">等待实训任务下发</small></div>
 </div>
@@ -904,7 +921,7 @@ function selectDevice(el,n){
     '<p>当前主轴转速：'+(currentState==='运行中'?'3200':'0')+' rpm　设备温度：36.5 ℃</p>'+
     '<p>说明：当前数据为数字孪生演示状态，可接入真实设备数据。</p>');
 }
-function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 128 人次，已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
+function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 56 人，已到课 52 人，已请假 4 人；已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
 
 function openVideoDemo(){
   const mask=document.getElementById('videoModal');
@@ -951,7 +968,20 @@ function dispatchTask(){
   document.getElementById('task').textContent='实训任务 #'+String(taskNo).padStart(4,'0');
   const button=document.querySelector('.actionbar button[onclick="dispatchTask()"]');
   if(button){button.disabled=true;button.textContent='⏳ 任务下发中';}
-  toast('实训任务已下发，设备正在依次启动');
+  openDeviceModal('实训任务下发 · 教学资源确认',
+    '<div class="dispatch-report">'+
+    '<div class="dispatch-success"><span class="dispatch-check">✓</span><span>教学资源已下发</span></div>'+
+    '<p class="dispatch-subtitle">实训任务 #'+String(taskNo).padStart(4,'0')+' 已成功发送至课堂终端，考勤信息与教学资源同步完成。</p>'+
+    '<div class="attendance-grid">'+
+    '<div class="attendance-item"><strong>56</strong><small>今日实训人数</small></div>'+
+    '<div class="attendance-item present"><strong>52</strong><small>已到课</small></div>'+
+    '<div class="attendance-item leave"><strong>04</strong><small>未到（已请假）</small></div>'+
+    '</div>'+
+    '<div class="section-label">本次下发教学资源</div>'+
+    '<div class="dispatch-resource-list"><span><i>✓</i>实训任务指导书</span><span><i>✓</i>操作教学资料</span><span><i>✓</i>安全规范</span><span><i>✓</i>设备操作流程</span></div>'+
+    '<div class="dispatch-footnote" id="dispatchProgressText">设备启动指令已发送，正在按顺序唤醒待运行实训台…</div>'+
+    '</div>');
+  toast('教学资源已下发，设备正在依次启动');
   let index=0;
   const startNext=()=>{
     if(index>=available.length){
@@ -959,6 +989,8 @@ function dispatchTask(){
       if(button){button.disabled=false;button.textContent='⇧ 实训任务下发';}
       const online=document.getElementById('onlineCount')?.textContent||'00';
       toast('任务下发完成：当前 '+online+' 台设备在线运行');
+      const progressText=document.getElementById('dispatchProgressText');
+      if(progressText)progressText.textContent='设备启动完成：当前 '+online+' 台设备在线运行，教学资源已全部下发。';
       const state=document.getElementById('systemState');
       if(state)state.textContent='运行中';
       const stateHint=document.getElementById('systemStateHint');
