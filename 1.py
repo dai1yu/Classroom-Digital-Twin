@@ -562,31 +562,13 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
 </body>
 </html>
 """
-# 从 Python 文件所在目录或 Streamlit 当前工作目录读取独立 MP4。
-# 将“操作演示.mp4”与 1.py 一起放在 GitHub 仓库根目录即可。
-from pathlib import Path
-import base64
-
-_video_candidates = []
-try:
-    _video_candidates.append(Path(__file__).resolve().parent / "操作演示.mp4")
-except NameError:
-    pass
-_video_candidates.append(Path.cwd() / "操作演示.mp4")
-
-_video_file = next(
-    (candidate for candidate in _video_candidates if candidate.is_file()),
-    None
+# 视频通过 GitHub Raw 地址在线播放，不再读取本地文件或转换 Base64。
+# 这样 MP4 不会被塞进 Streamlit iframe，避免页面因超大 HTML 载荷而打不开。
+_VIDEO_URL = (
+    "https://raw.githubusercontent.com/"
+    "dai1yu/Classroom-Digital-Twin/main/"
+    "%E6%93%8D%E4%BD%9C%E6%BC%94%E7%A4%BA.mp4"
 )
-
-if _video_file is not None:
-    _video_b64 = base64.b64encode(_video_file.read_bytes()).decode("ascii")
-    html = html.replace(
-        "__VIDEO_DATA_URL__",
-        "data:video/mp4;base64," + _video_b64
-    )
-else:
-    # 找不到视频时保留播放器提示，不影响数字孪生主场景运行。
-    html = html.replace("__VIDEO_DATA_URL__", "")
+html = html.replace("__VIDEO_DATA_URL__", _VIDEO_URL)
 
 components.html(html, height=960, scrolling=False)
