@@ -116,6 +116,224 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .modal-body{font-size:12px;line-height:2;color:#a9d5dc}.close-btn{background:none;border:0;color:#8fefff;font-size:18px;cursor:pointer}
 @media(max-width:1050px){.panel{width:220px}.left{left:8px}.right{right:8px}.top-actions{gap:4px}.top-btn{padding:7px 8px;font-size:9px}.brand{font-size:18px}.bottom{left:8px;right:8px;gap:5px}.bottom-card{padding:8px}.bottom-card strong{font-size:16px}}
 @media(max-width:760px){.topbar{height:58px;padding:0 10px}.brand{font-size:14px;letter-spacing:1px}.brand small{font-size:7px}.top-actions .top-btn{display:none}.clock{font-size:9px;min-width:110px}.panel{width:185px;padding:9px}.left{top:76px;bottom:100px}.right{top:76px;bottom:100px}.panel-title{font-size:11px}.device{font-size:8px;padding:5px}.metric strong{font-size:14px}.bottom{height:70px;bottom:8px}.bottom-card label{font-size:7px}.bottom-card strong{font-size:12px}.bottom-card small{font-size:7px}.actionbar{bottom:83px}.action{padding:6px 8px;font-size:8px}.corner,.legend{display:none}}
+
+/* ===== 面板精细化升级：层次、信息密度与可读性 ===== */
+.panel{
+  width:286px;padding:15px 15px 14px;
+  background:
+    linear-gradient(145deg,rgba(7,34,48,.96),rgba(3,17,29,.94) 62%,rgba(4,27,39,.96));
+  border:1px solid rgba(49,210,221,.38);
+  border-radius:3px;
+  box-shadow:0 14px 38px rgba(0,0,0,.34),0 0 24px rgba(0,198,214,.09),inset 0 1px 0 rgba(180,250,255,.06);
+  backdrop-filter:blur(14px);
+}
+.panel:before,.panel:after{width:48px;height:2px;background:linear-gradient(90deg,#1ce4e7,#1686a4);box-shadow:0 0 12px rgba(22,217,223,.7)}
+.left,.right{top:86px;bottom:108px;scrollbar-width:thin;scrollbar-color:rgba(29,176,192,.55) transparent}
+.panel-title{
+  position:relative;font-size:14px;font-weight:700;letter-spacing:1.5px;
+  padding:1px 0 12px 11px;margin-bottom:12px;
+  border-bottom:1px solid rgba(49,190,203,.25);
+  color:#e0fbff;text-shadow:0 0 12px rgba(34,209,222,.18)
+}
+.panel-title:before{content:"";position:absolute;left:0;top:2px;bottom:13px;width:3px;background:linear-gradient(180deg,#39f3ec,#167eaa);box-shadow:0 0 10px #13cbd8}
+.panel-title span{font-size:8px;color:#6faeb9;letter-spacing:1.2px}
+.section-label{
+  margin:15px 0 8px;font-size:10px;font-weight:700;letter-spacing:1px;color:#8bdde3;
+}
+.section-label:before{width:4px;height:12px;border-radius:2px;box-shadow:0 0 9px #19dce2}
+.device{
+  position:relative;min-height:46px;padding:8px 9px;margin:5px 0;
+  border:1px solid rgba(72,154,169,.18);border-radius:3px;
+  background:linear-gradient(100deg,rgba(13,57,71,.50),rgba(7,34,48,.48));
+  transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;
+}
+.device:hover{transform:translateX(2px);border-color:rgba(42,219,226,.55);box-shadow:0 0 14px rgba(0,196,211,.10)}
+.device.selected{
+  border-color:rgba(44,235,229,.75);
+  background:linear-gradient(100deg,rgba(0,144,158,.30),rgba(10,49,65,.72));
+  box-shadow:inset 3px 0 0 #1de1df,0 0 16px rgba(0,196,211,.12);
+}
+.device>span{display:flex;align-items:center;min-width:0;font-size:10px}
+.device .dot{width:7px;height:7px;flex:none;margin-right:9px}
+.device b.status{font-size:9px;white-space:nowrap;padding:3px 6px;border-radius:2px;background:rgba(24,201,147,.10)}
+.device b.status.warn{background:rgba(255,186,69,.12)}
+.metric-grid{gap:8px}
+.metric{
+  position:relative;min-height:68px;padding:10px 10px 9px;
+  border:1px solid rgba(48,160,174,.23);border-radius:3px;
+  background:linear-gradient(145deg,rgba(12,61,76,.54),rgba(5,31,45,.72));
+  box-shadow:inset 0 1px 0 rgba(193,247,255,.035);
+  overflow:hidden;transition:border-color .2s,transform .2s;
+}
+.metric:after{content:"";position:absolute;right:-16px;bottom:-23px;width:54px;height:54px;border:1px solid rgba(30,211,218,.11);border-radius:50%;box-shadow:0 0 0 7px rgba(30,211,218,.025)}
+.metric:hover{transform:translateY(-1px);border-color:rgba(45,214,223,.48)}
+.metric label{font-size:9px;color:#82b9c2;margin-bottom:8px;letter-spacing:.3px}
+.metric strong{font-size:21px;line-height:1;color:#e3fcff;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(31,215,225,.13)}
+.metric em{font-size:9px;color:#5ed9dd}
+.bar-row{margin:11px 1px;font-size:9px;color:#91c7ce;grid-template-columns:58px 1fr 31px}
+.bar{height:6px;border-radius:8px;background:rgba(132,190,197,.13);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.bar i{border-radius:8px;background:linear-gradient(90deg,#087e9e,#18d6d4 78%,#8fffe9);box-shadow:0 0 10px rgba(20,207,217,.46)}
+.chart{height:124px;border:1px solid rgba(41,149,165,.15);border-radius:3px;background:linear-gradient(180deg,rgba(5,30,43,.24),rgba(5,23,35,.08));}
+.chart-labels{font-size:8px;color:#659eaa;padding:4px 2px 0}
+.ring-wrap{
+  position:relative;padding:11px 10px;gap:13px;border:1px solid rgba(43,170,184,.22);
+  border-radius:3px;background:linear-gradient(120deg,rgba(7,56,69,.52),rgba(5,29,42,.54));
+}
+.ring{width:82px;height:82px;background:conic-gradient(#24e5d9 0 93.8%,rgba(35,103,120,.48) 93.8% 100%);filter:drop-shadow(0 0 8px rgba(19,217,222,.16))}
+.ring:after{inset:8px;background:radial-gradient(circle at 40% 35%,#123c49,#061b29 72%);border:1px solid rgba(89,212,218,.16)}
+.ring b{font-size:18px;text-shadow:0 0 10px rgba(31,223,224,.32)}
+.ring-info{font-size:9px;line-height:1.85;color:#91c7cf}
+.ring-info strong{font-size:14px;color:#5ce6c0}
+.camera{
+  height:166px;border-radius:3px;border:1px solid rgba(54,196,208,.36);
+  background:linear-gradient(180deg,#203f4b 0%,#365660 45%,#172e3b 46%,#091c29 100%);
+  box-shadow:inset 0 0 26px rgba(0,0,0,.6),0 0 15px rgba(0,185,204,.07);
+}
+.camera:before{background-image:linear-gradient(rgba(74,176,186,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(74,176,186,.16) 1px,transparent 1px);background-size:20px 20px}
+.camera:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 48%,rgba(70,216,220,.08) 50%,transparent 52%);background-size:100% 7px;opacity:.38}
+.cam-label{z-index:2;padding:4px 6px;top:8px;left:8px;border:1px solid rgba(255,105,117,.35);border-radius:2px;background:rgba(4,20,30,.68);font-size:8px}
+.cam-time{z-index:2;padding:3px 5px;background:rgba(3,17,27,.68);border-radius:2px}
+.alert{
+  position:relative;display:flex;align-items:center;gap:7px;
+  border:1px solid rgba(87,146,158,.15);border-left:2px solid #dba64a;border-radius:2px;
+  background:linear-gradient(100deg,rgba(42,57,57,.38),rgba(8,34,47,.56));
+  padding:8px 8px;margin:6px 0;font-size:9px;color:#b5dce0;line-height:1.5;
+}
+.alert:before{content:"";width:5px;height:5px;flex:none;border-radius:50%;background:#e9b04e;box-shadow:0 0 7px currentColor}
+.alert.ok{border-left-color:#20c99a}.alert.ok:before{background:#28d9a8}
+.alert.red{border-left-color:#ff6672;background:linear-gradient(100deg,rgba(91,33,43,.27),rgba(8,34,47,.56))}
+.alert.red:before{background:#ff6672}
+.bottom-card{border-radius:3px;background:linear-gradient(145deg,rgba(7,39,54,.97),rgba(3,22,34,.95));border-color:rgba(44,174,188,.34)}
+.bottom-card label{letter-spacing:.5px}
+.action{border-radius:3px;box-shadow:0 5px 16px rgba(0,0,0,.22);transition:.18s}
+.action:hover{transform:translateY(-2px)}
+.topbar{box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.brand{letter-spacing:3px}
+.clock{padding:7px 10px;border:1px solid rgba(39,169,183,.22);border-radius:3px;background:rgba(4,34,47,.55);font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.panel{width:236px;padding:11px}.metric strong{font-size:18px}}
+@media(max-width:760px){
+  .panel{width:190px;padding:9px}
+  .device{padding:6px;min-height:40px}
+  .metric{min-height:58px;padding:8px}
+  .metric strong{font-size:16px}
+  .ring{width:65px;height:65px}
+  .camera{height:130px}
+}
+
+
+.panel-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 13px}
+.panel-summary>div{min-width:0;padding:8px 6px 7px;text-align:center;border:1px solid rgba(51,164,177,.19);border-radius:3px;background:linear-gradient(145deg,rgba(13,61,75,.42),rgba(5,29,42,.58))}
+.panel-summary b{display:block;font-size:17px;line-height:1.15;color:#d9fbff;font-variant-numeric:tabular-nums}
+.panel-summary b span{font-size:10px;color:#6ddbdc}
+.panel-summary small{display:block;margin-top:4px;font-size:8px;letter-spacing:.3px;color:#78abb5;white-space:nowrap}
+.panel-summary .summary-green{color:#4ce0b4}
+.panel-summary .summary-amber{color:#ffc56c}
+.section-note{margin-left:auto;font-size:8px!important;color:#4e8995!important;letter-spacing:.8px!important}
+
+
+/* ===== 面板精细化升级：层次、信息密度与可读性 ===== */
+.panel{
+  width:286px;padding:15px 15px 14px;
+  background:
+    linear-gradient(145deg,rgba(7,34,48,.96),rgba(3,17,29,.94) 62%,rgba(4,27,39,.96));
+  border:1px solid rgba(49,210,221,.38);
+  border-radius:3px;
+  box-shadow:0 14px 38px rgba(0,0,0,.34),0 0 24px rgba(0,198,214,.09),inset 0 1px 0 rgba(180,250,255,.06);
+  backdrop-filter:blur(14px);
+}
+.panel:before,.panel:after{width:48px;height:2px;background:linear-gradient(90deg,#1ce4e7,#1686a4);box-shadow:0 0 12px rgba(22,217,223,.7)}
+.left,.right{top:86px;bottom:108px;scrollbar-width:thin;scrollbar-color:rgba(29,176,192,.55) transparent}
+.panel-title{
+  position:relative;font-size:14px;font-weight:700;letter-spacing:1.5px;
+  padding:1px 0 12px 11px;margin-bottom:12px;
+  border-bottom:1px solid rgba(49,190,203,.25);
+  color:#e0fbff;text-shadow:0 0 12px rgba(34,209,222,.18)
+}
+.panel-title:before{content:"";position:absolute;left:0;top:2px;bottom:13px;width:3px;background:linear-gradient(180deg,#39f3ec,#167eaa);box-shadow:0 0 10px #13cbd8}
+.panel-title span{font-size:8px;color:#6faeb9;letter-spacing:1.2px}
+.section-label{
+  margin:15px 0 8px;font-size:10px;font-weight:700;letter-spacing:1px;color:#8bdde3;
+}
+.section-label:before{width:4px;height:12px;border-radius:2px;box-shadow:0 0 9px #19dce2}
+.device{
+  position:relative;min-height:46px;padding:8px 9px;margin:5px 0;
+  border:1px solid rgba(72,154,169,.18);border-radius:3px;
+  background:linear-gradient(100deg,rgba(13,57,71,.50),rgba(7,34,48,.48));
+  transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;
+}
+.device:hover{transform:translateX(2px);border-color:rgba(42,219,226,.55);box-shadow:0 0 14px rgba(0,196,211,.10)}
+.device.selected{
+  border-color:rgba(44,235,229,.75);
+  background:linear-gradient(100deg,rgba(0,144,158,.30),rgba(10,49,65,.72));
+  box-shadow:inset 3px 0 0 #1de1df,0 0 16px rgba(0,196,211,.12);
+}
+.device>span{display:flex;align-items:center;min-width:0;font-size:10px}
+.device .dot{width:7px;height:7px;flex:none;margin-right:9px}
+.device b.status{font-size:9px;white-space:nowrap;padding:3px 6px;border-radius:2px;background:rgba(24,201,147,.10)}
+.device b.status.warn{background:rgba(255,186,69,.12)}
+.metric-grid{gap:8px}
+.metric{
+  position:relative;min-height:68px;padding:10px 10px 9px;
+  border:1px solid rgba(48,160,174,.23);border-radius:3px;
+  background:linear-gradient(145deg,rgba(12,61,76,.54),rgba(5,31,45,.72));
+  box-shadow:inset 0 1px 0 rgba(193,247,255,.035);
+  overflow:hidden;transition:border-color .2s,transform .2s;
+}
+.metric:after{content:"";position:absolute;right:-16px;bottom:-23px;width:54px;height:54px;border:1px solid rgba(30,211,218,.11);border-radius:50%;box-shadow:0 0 0 7px rgba(30,211,218,.025)}
+.metric:hover{transform:translateY(-1px);border-color:rgba(45,214,223,.48)}
+.metric label{font-size:9px;color:#82b9c2;margin-bottom:8px;letter-spacing:.3px}
+.metric strong{font-size:21px;line-height:1;color:#e3fcff;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(31,215,225,.13)}
+.metric em{font-size:9px;color:#5ed9dd}
+.bar-row{margin:11px 1px;font-size:9px;color:#91c7ce;grid-template-columns:58px 1fr 31px}
+.bar{height:6px;border-radius:8px;background:rgba(132,190,197,.13);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.bar i{border-radius:8px;background:linear-gradient(90deg,#087e9e,#18d6d4 78%,#8fffe9);box-shadow:0 0 10px rgba(20,207,217,.46)}
+.chart{height:124px;border:1px solid rgba(41,149,165,.15);border-radius:3px;background:linear-gradient(180deg,rgba(5,30,43,.24),rgba(5,23,35,.08));}
+.chart-labels{font-size:8px;color:#659eaa;padding:4px 2px 0}
+.ring-wrap{
+  position:relative;padding:11px 10px;gap:13px;border:1px solid rgba(43,170,184,.22);
+  border-radius:3px;background:linear-gradient(120deg,rgba(7,56,69,.52),rgba(5,29,42,.54));
+}
+.ring{width:82px;height:82px;background:conic-gradient(#24e5d9 0 93.8%,rgba(35,103,120,.48) 93.8% 100%);filter:drop-shadow(0 0 8px rgba(19,217,222,.16))}
+.ring:after{inset:8px;background:radial-gradient(circle at 40% 35%,#123c49,#061b29 72%);border:1px solid rgba(89,212,218,.16)}
+.ring b{font-size:18px;text-shadow:0 0 10px rgba(31,223,224,.32)}
+.ring-info{font-size:9px;line-height:1.85;color:#91c7cf}
+.ring-info strong{font-size:14px;color:#5ce6c0}
+.camera{
+  height:166px;border-radius:3px;border:1px solid rgba(54,196,208,.36);
+  background:linear-gradient(180deg,#203f4b 0%,#365660 45%,#172e3b 46%,#091c29 100%);
+  box-shadow:inset 0 0 26px rgba(0,0,0,.6),0 0 15px rgba(0,185,204,.07);
+}
+.camera:before{background-image:linear-gradient(rgba(74,176,186,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(74,176,186,.16) 1px,transparent 1px);background-size:20px 20px}
+.camera:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 48%,rgba(70,216,220,.08) 50%,transparent 52%);background-size:100% 7px;opacity:.38}
+.cam-label{z-index:2;padding:4px 6px;top:8px;left:8px;border:1px solid rgba(255,105,117,.35);border-radius:2px;background:rgba(4,20,30,.68);font-size:8px}
+.cam-time{z-index:2;padding:3px 5px;background:rgba(3,17,27,.68);border-radius:2px}
+.alert{
+  position:relative;display:flex;align-items:center;gap:7px;
+  border:1px solid rgba(87,146,158,.15);border-left:2px solid #dba64a;border-radius:2px;
+  background:linear-gradient(100deg,rgba(42,57,57,.38),rgba(8,34,47,.56));
+  padding:8px 8px;margin:6px 0;font-size:9px;color:#b5dce0;line-height:1.5;
+}
+.alert:before{content:"";width:5px;height:5px;flex:none;border-radius:50%;background:#e9b04e;box-shadow:0 0 7px currentColor}
+.alert.ok{border-left-color:#20c99a}.alert.ok:before{background:#28d9a8}
+.alert.red{border-left-color:#ff6672;background:linear-gradient(100deg,rgba(91,33,43,.27),rgba(8,34,47,.56))}
+.alert.red:before{background:#ff6672}
+.bottom-card{border-radius:3px;background:linear-gradient(145deg,rgba(7,39,54,.97),rgba(3,22,34,.95));border-color:rgba(44,174,188,.34)}
+.bottom-card label{letter-spacing:.5px}
+.action{border-radius:3px;box-shadow:0 5px 16px rgba(0,0,0,.22);transition:.18s}
+.action:hover{transform:translateY(-2px)}
+.topbar{box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.brand{letter-spacing:3px}
+.clock{padding:7px 10px;border:1px solid rgba(39,169,183,.22);border-radius:3px;background:rgba(4,34,47,.55);font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.panel{width:236px;padding:11px}.metric strong{font-size:18px}}
+@media(max-width:760px){
+  .panel{width:190px;padding:9px}
+  .device{padding:6px;min-height:40px}
+  .metric{min-height:58px;padding:8px}
+  .metric strong{font-size:16px}
+  .ring{width:65px;height:65px}
+  .camera{height:130px}
+}
+
 </style>
 </head>
 <body>
@@ -137,7 +355,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 
 <div class="panel left">
   <div class="panel-title">设备运行监控 <span>DEVICE MONITOR</span></div>
-  <div class="section-label">实训设备列表</div>
+  <div class="panel-summary">
+    <div><b>07</b><small>设备总数</small></div>
+    <div><b class="summary-green">06</b><small>在线运行</small></div>
+    <div><b class="summary-amber">01</b><small>待检查</small></div>
+  </div>
+  <div class="section-label">实训设备列表 <span class="section-note">EQUIPMENT STATUS</span></div>
   <div class="device selected" onclick="selectDevice(this,1)"><span><i class="dot"></i>HPY-RS03 实训台 01</span><b class="status">运行中</b></div>
   <div class="device" onclick="selectDevice(this,2)"><span><i class="dot"></i>HPY-RS03 实训台 02</span><b class="status">运行中</b></div>
   <div class="device" onclick="selectDevice(this,3)"><span><i class="dot"></i>HPY-RS03 实训台 03</span><b class="status">运行中</b></div>
@@ -168,7 +391,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 
 <div class="panel right">
   <div class="panel-title">实训数据分析 <span>DATA ANALYSIS</span></div>
-  <div class="section-label">实训运行总览</div>
+  <div class="panel-summary right-summary">
+    <div><b>93.8<span>%</span></b><small>综合运行率</small></div>
+    <div><b>128</b><small>今日人次</small></div>
+    <div><b class="summary-amber">04</b><small>事件记录</small></div>
+  </div>
+  <div class="section-label">实训运行总览 <span class="section-note">LIVE OVERVIEW</span></div>
   <div class="ring-wrap"><div class="ring"><b>93.8%</b></div><div class="ring-info">设备综合运行率<br><strong>正常运行</strong><br>实训状态良好</div></div>
   <div class="section-label">关键实训指标</div>
   <div class="metric-grid">
