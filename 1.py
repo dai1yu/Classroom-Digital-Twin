@@ -562,13 +562,16 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
 </body>
 </html>
 """
-# 视频通过 GitHub Raw 地址在线播放，不再读取本地文件或转换 Base64。
-# 这样 MP4 不会被塞进 Streamlit iframe，避免页面因超大 HTML 载荷而打不开。
-_VIDEO_URL = (
-    "https://raw.githubusercontent.com/"
-    "dai1yu/Classroom-Digital-Twin/main/"
-    "%E6%93%8D%E4%BD%9C%E6%BC%94%E7%A4%BA.mp4"
-)
-html = html.replace("__VIDEO_DATA_URL__", _VIDEO_URL)
+# 可选：将同目录下的“操作演示.mp4”嵌入页面，供弹出式播放器播放。
+# 未提供视频时，平台仍可正常运行，点击入口会显示添加视频的提示。
+from pathlib import Path
+import base64
+
+_video_file = Path(__file__).with_name("操作演示.mp4")
+if _video_file.is_file():
+    _video_b64 = base64.b64encode(_video_file.read_bytes()).decode("ascii")
+    html = html.replace("__VIDEO_DATA_URL__", "data:video/mp4;base64," + _video_b64)
+else:
+    html = html.replace("__VIDEO_DATA_URL__", "")
 
 components.html(html, height=960, scrolling=False)
