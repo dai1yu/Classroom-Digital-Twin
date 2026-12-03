@@ -157,6 +157,31 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .device .dot{width:7px;height:7px;flex:none;margin-right:9px}
 .device b.status{font-size:9px;white-space:nowrap;padding:3px 6px;border-radius:2px;background:rgba(24,201,147,.10)}
 .device b.status.warn{background:rgba(255,186,69,.12)}
+
+.device b.status.ready{color:#70e8c4;background:rgba(24,201,147,.12);border:1px solid rgba(48,220,168,.20)}
+.device .dot.ready{background:#25dfad;box-shadow:0 0 9px rgba(37,223,173,.85)}
+.equipment-toggle{cursor:pointer;user-select:none;min-height:26px;transition:color .18s}
+.equipment-toggle:hover{color:#c9ffff}
+.equipment-toggle-title{font-weight:700}
+.equipment-toggle .section-note{pointer-events:none}
+.toggle-caret{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-left:8px;border:1px solid rgba(56,198,207,.30);border-radius:3px;color:#70e4e4;font-size:15px;transition:transform .22s,background .22s}
+.equipment-toggle[aria-expanded="true"] .toggle-caret{transform:rotate(180deg);background:rgba(19,169,181,.15)}
+.equipment-list{display:grid;gap:5px;overflow:hidden;animation:equipmentDrop .24s ease-out}
+.equipment-list[hidden]{display:none}
+@keyframes equipmentDrop{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+.diagnostic-box{padding:12px;border:1px solid rgba(48,174,188,.24);border-radius:3px;background:linear-gradient(145deg,rgba(8,48,63,.65),rgba(4,24,37,.76))}
+.diagnostic-head{display:flex;align-items:center;gap:9px;margin-bottom:10px;color:#d9fbff;font-weight:700}
+.diagnostic-pulse{width:9px;height:9px;border-radius:50%;background:#ffbf58;box-shadow:0 0 0 0 rgba(255,191,88,.5);animation:diagnosticPulse 1.1s infinite}
+.diagnostic-pulse.done{background:#2de0ad;animation:none;box-shadow:0 0 9px rgba(45,224,173,.7)}
+@keyframes diagnosticPulse{70%{box-shadow:0 0 0 8px rgba(255,191,88,0)}100%{box-shadow:0 0 0 0 rgba(255,191,88,0)}}
+.diagnostic-steps{display:grid;gap:7px;margin:10px 0}
+.diagnostic-step{display:flex;justify-content:space-between;gap:10px;padding:7px 8px;border:1px solid rgba(72,148,161,.15);background:rgba(5,32,45,.42);font-size:11px;color:#9fcbd0}
+.diagnostic-step b{font-size:10px;color:#ffc66e;white-space:nowrap}
+.diagnostic-step b.pass{color:#5be0b5}
+.diagnostic-progress{height:5px;border-radius:6px;background:rgba(117,172,181,.15);overflow:hidden;margin-top:10px}
+.diagnostic-progress i{display:block;width:18%;height:100%;border-radius:6px;background:linear-gradient(90deg,#e5a747,#2ce0b0);transition:width .45s}
+.diagnostic-result{margin-top:10px;padding:9px;border-left:3px solid #2bdca9;background:rgba(27,164,125,.10);color:#a9f2d9;font-size:11px;line-height:1.8}
+
 .metric-grid{gap:8px}
 .metric{
   position:relative;min-height:68px;padding:10px 10px 9px;
@@ -360,14 +385,20 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div><b class="summary-green">06</b><small>在线运行</small></div>
     <div><b class="summary-amber">01</b><small>待检查</small></div>
   </div>
-  <div class="section-label">实训设备列表 <span class="section-note">EQUIPMENT STATUS</span></div>
-  <div class="device selected" onclick="selectDevice(this,1)"><span><i class="dot"></i>HPY-RS03 实训台 01</span><b class="status">运行中</b></div>
-  <div class="device" onclick="selectDevice(this,2)"><span><i class="dot"></i>HPY-RS03 实训台 02</span><b class="status">运行中</b></div>
-  <div class="device" onclick="selectDevice(this,3)"><span><i class="dot"></i>HPY-RS03 实训台 03</span><b class="status">运行中</b></div>
-  <div class="device" onclick="selectDevice(this,4)"><span><i class="dot warn"></i>HPY-RS03 实训台 04</span><b class="status warn">待检查</b></div>
-  <div class="device" onclick="selectDevice(this,5)"><span><i class="dot"></i>HPY-RS03 实训台 05</span><b class="status">运行中</b></div>
-  <div class="device" onclick="selectDevice(this,6)"><span><i class="dot"></i>HPY-RS03 实训台 06</span><b class="status">运行中</b></div>
-  <div class="device" onclick="selectDevice(this,7)"><span><i class="dot"></i>HPY-RS03 实训台 07</span><b class="status">运行中</b></div>
+  <div class="section-label equipment-toggle" id="equipmentToggle" role="button" tabindex="0" aria-expanded="false" onclick="toggleEquipmentList()">
+    <span class="equipment-toggle-title">实训设备列表</span>
+    <span class="section-note">EQUIPMENT STATUS</span>
+    <span class="toggle-caret" id="equipmentCaret">⌄</span>
+  </div>
+  <div class="equipment-list" id="equipmentList" hidden>
+    <div class="device" onclick="selectDevice(this,1)"><span><i class="dot"></i>HPY-RS03 实训台 01</span><b class="status">运行中</b></div>
+    <div class="device" onclick="selectDevice(this,2)"><span><i class="dot"></i>HPY-RS03 实训台 02</span><b class="status">运行中</b></div>
+    <div class="device" onclick="selectDevice(this,3)"><span><i class="dot"></i>HPY-RS03 实训台 03</span><b class="status">运行中</b></div>
+    <div class="device" id="device04" onclick="selectDevice(this,4)"><span><i class="dot warn"></i>HPY-RS03 实训台 04</span><b class="status warn">待检查</b></div>
+    <div class="device" onclick="selectDevice(this,5)"><span><i class="dot"></i>HPY-RS03 实训台 05</span><b class="status">运行中</b></div>
+    <div class="device" onclick="selectDevice(this,6)"><span><i class="dot"></i>HPY-RS03 实训台 06</span><b class="status">运行中</b></div>
+    <div class="device" onclick="selectDevice(this,7)"><span><i class="dot"></i>HPY-RS03 实训台 07</span><b class="status">运行中</b></div>
+  </div>
   <div class="section-label">设备实时参数</div>
   <div class="metric-grid">
     <div class="metric"><label>主轴转速</label><strong id="rpm">3200</strong><em>rpm</em></div>
@@ -751,7 +782,102 @@ function updateClock(){const d=new Date();document.getElementById('clock').textC
 updateClock();setInterval(updateClock,1000);
 let alarmOn=false,patrolOn=false,taskNo=826;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),1900);}
-function selectDevice(el,n){document.querySelectorAll('.device').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');document.getElementById('modalTitle').textContent='HPY-RS03 实训台 '+String(n).padStart(2,'0');document.getElementById('modalBody').innerHTML='<p>设备型号：HPY-RS03 恒佩优立式一体化实训控制台</p><p>设备状态：'+(n===4?'待检查':'运行中')+'</p><p>控制组件：数控显示屏、实体按键、急停按钮、手轮、三色信号灯</p><p>当前主轴转速：3200 rpm　设备温度：36.5 ℃</p><p>说明：当前数据为演示数据，可接入实训设备控制系统获取实时状态。</p>';document.getElementById('modalMask').classList.add('show');}
+let device04Ready=false,device04Checking=false,device04Timer=null;
+function toggleEquipmentList(){
+  const list=document.getElementById('equipmentList');
+  const toggle=document.getElementById('equipmentToggle');
+  const expanded=toggle.getAttribute('aria-expanded')==='true';
+  toggle.setAttribute('aria-expanded',String(!expanded));
+  list.hidden=expanded;
+  document.getElementById('equipmentCaret').textContent=expanded?'⌄':'⌃';
+  if(!expanded)toast('已展开实训设备列表');
+}
+document.getElementById('equipmentToggle').addEventListener('keydown',function(e){
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleEquipmentList();}
+});
+function openDeviceModal(title,body){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=body;
+  document.getElementById('modalMask').classList.add('show');
+}
+function updateDevice04Ready(){
+  const device=document.getElementById('device04');
+  if(!device)return;
+  const dot=device.querySelector('.dot');
+  const status=device.querySelector('.status');
+  dot.classList.remove('warn');dot.classList.add('ready');
+  status.classList.remove('warn');status.classList.add('ready');
+  status.textContent='正常·待运行';
+  const pending=document.querySelector('.panel-summary .summary-amber');
+  if(pending)pending.textContent='00';
+  const pendingLabel=document.querySelector('.panel-summary .summary-amber')?.parentElement?.querySelector('small');
+  if(pendingLabel)pendingLabel.textContent='待检查';
+}
+function showDevice04Result(){
+  openDeviceModal('HPY-RS03 实训台 04 · 检测报告',
+    '<div class="diagnostic-box"><div class="diagnostic-head"><i class="diagnostic-pulse done"></i>检测完成 · 设备状态正常</div>'+
+    '<div class="diagnostic-steps">'+
+    '<div class="diagnostic-step"><span>急停回路与安全互锁</span><b class="pass">正常</b></div>'+
+    '<div class="diagnostic-step"><span>主轴温度与负载检测</span><b class="pass">36.6℃ · 正常</b></div>'+
+    '<div class="diagnostic-step"><span>控制面板通信</span><b class="pass">连接正常</b></div>'+
+    '<div class="diagnostic-step"><span>驱动与供电状态</span><b class="pass">正常</b></div></div>'+
+    '<div class="diagnostic-result">检测结果：未发现异常。设备已恢复为<strong>正常待运行</strong>状态，可等待教师下发实训任务。</div></div>');
+}
+function runDevice04Check(){
+  if(device04Ready){showDevice04Result();return;}
+  if(device04Checking)return;
+  device04Checking=true;
+  const device=document.getElementById('device04');
+  const status=device.querySelector('.status');
+  status.textContent='检测中…';
+  status.classList.remove('warn');status.classList.add('warn');
+  openDeviceModal('HPY-RS03 实训台 04 · 自动检测',
+    '<div class="diagnostic-box"><div class="diagnostic-head"><i class="diagnostic-pulse"></i><span id="diagnosticTitle">正在执行设备自检…</span></div>'+
+    '<div class="diagnostic-steps" id="diagnosticSteps">'+
+    '<div class="diagnostic-step"><span>急停回路与安全互锁</span><b>检测中</b></div>'+
+    '<div class="diagnostic-step"><span>主轴温度与负载检测</span><b>等待检测</b></div>'+
+    '<div class="diagnostic-step"><span>控制面板通信</span><b>等待检测</b></div>'+
+    '<div class="diagnostic-step"><span>驱动与供电状态</span><b>等待检测</b></div></div>'+
+    '<div class="diagnostic-progress"><i id="diagnosticProgress"></i></div>'+
+    '<div class="video-hint">系统正在逐项检查安全回路、主轴状态、控制通信与驱动供电，请稍候…</div></div>');
+  const steps=[
+    ['急停回路与安全互锁','正常'],
+    ['主轴温度与负载检测','36.6℃ · 正常'],
+    ['控制面板通信','连接正常'],
+    ['驱动与供电状态','正常']
+  ];
+  let index=0;
+  const advance=()=>{
+    const rows=document.querySelectorAll('#diagnosticSteps .diagnostic-step b');
+    if(index>0&&rows[index-1]){rows[index-1].textContent=steps[index-1][1];rows[index-1].classList.add('pass');}
+    if(index<steps.length){
+      if(rows[index])rows[index].textContent='检测中…';
+      const progress=document.getElementById('diagnosticProgress');
+      if(progress)progress.style.width=((index+1)/steps.length*100)+'%';
+      index++;
+      device04Timer=setTimeout(advance,650);
+    }else{
+      device04Checking=false;device04Ready=true;updateDevice04Ready();
+      const title=document.getElementById('diagnosticTitle');
+      if(title){title.textContent='检测完成 · 设备状态正常';title.previousElementSibling?.classList.add('done');}
+      const hint=document.querySelector('#modalBody .video-hint');
+      if(hint)hint.outerHTML='<div class="diagnostic-result">检测结果：未发现异常。设备已恢复为<strong>正常待运行</strong>状态，可等待教师下发实训任务。</div>';
+      toast('实训台 04 检测完成：设备正常，待运行');
+    }
+  };
+  device04Timer=setTimeout(advance,650);
+}
+function selectDevice(el,n){
+  document.querySelectorAll('.device').forEach(x=>x.classList.remove('selected'));
+  el.classList.add('selected');
+  if(n===4){runDevice04Check();return;}
+  openDeviceModal('HPY-RS03 实训台 '+String(n).padStart(2,'0'),
+    '<p>设备型号：HPY-RS03 恒佩优立式一体化实训控制台</p>'+
+    '<p>设备状态：运行中</p>'+
+    '<p>控制组件：数控显示屏、实体按键、急停按钮、手轮、三色信号灯</p>'+
+    '<p>当前主轴转速：3200 rpm　设备温度：36.5 ℃</p>'+
+    '<p>说明：当前数据为演示数据，可接入实训设备控制系统获取实时状态。</p>');
+}
 function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 128 人次，已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
 
 function openVideoDemo(){
