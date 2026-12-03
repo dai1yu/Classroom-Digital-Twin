@@ -392,7 +392,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 <div class="panel right">
   <div class="panel-title">实训数据分析 <span>DATA ANALYSIS</span></div>
   <div class="panel-summary right-summary">
-    <div><b>93.8<span>%</span></b><small>综合运行率</small></div>
+    <div><b>96.8<span>%</span></b><small>平均实训效率</small></div>
     <div><b>128</b><small>今日人次</small></div>
     <div><b class="summary-amber">04</b><small>事件记录</small></div>
   </div>
