@@ -531,7 +531,8 @@ function openVideoDemo(){
   const video=document.getElementById('operationVideo');
   const empty=document.getElementById('videoEmpty');
   const source=document.getElementById('operationVideoSource');
-  const hasVideo=source && source.getAttribute('src') && source.getAttribute('src')!=='__VIDEO_DATA_URL__';
+  const videoSrc=source ? source.getAttribute('src') : '';
+  const hasVideo=!!videoSrc && /^https?:\/\//i.test(videoSrc);
   mask.classList.add('show');
   if(hasVideo){
     video.style.display='block';empty.style.display='none';video.load();
