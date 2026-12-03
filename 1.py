@@ -472,7 +472,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
  <div class="bottom-card"><label>设备总数 / 在线设备</label><strong><span id="bottomDeviceTotal">07</span> / <span id="bottomOnlineCount">02</span></strong><small>台</small></div>
  <div class="bottom-card"><label>今日实训人数</label><strong id="bottomOutput">128</strong><small>人次</small></div>
  <div class="bottom-card"><label>平均实训效率</label><strong>96.8</strong><small>%</small></div>
- <div class="bottom-card"><label>系统运行状态</label><strong id="systemState">正常</strong><small>教学实训运行中</small></div>
+ <div class="bottom-card"><label>系统运行状态</label><strong id="systemState">待启动</strong><small id="systemStateHint">等待实训任务下发</small></div>
 </div>
 
 <div class="video-modal-mask" id="videoModal" onclick="closeVideoDemo(event)">
@@ -961,6 +961,8 @@ function dispatchTask(){
       toast('任务下发完成：当前 '+online+' 台设备在线运行');
       const state=document.getElementById('systemState');
       if(state)state.textContent='运行中';
+      const stateHint=document.getElementById('systemStateHint');
+      if(stateHint)stateHint.textContent='实训设备已全部启动';
       return;
     }
     const device=available[index++];
