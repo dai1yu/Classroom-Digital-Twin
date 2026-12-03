@@ -133,7 +133,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   </div>
 </div>
 <div class="corner">CLASSROOM 3D VISUALIZATION　/　智能制造实训教学空间</div>
-<div class="legend">HPY-RS03 恒佩优立式一体化实训控制台　·　3D DIGITAL TWIN</div>
+<div class="legend">HPY-RS03 立式一体化实训控制台　·　3D DIGITAL TWIN</div>
 
 <div class="panel left">
   <div class="panel-title">设备运行监控 <span>DEVICE MONITOR</span></div>
@@ -209,7 +209,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 <div class="video-modal-mask" id="videoModal" onclick="closeVideoDemo(event)">
   <div class="video-modal" onclick="event.stopPropagation()">
     <div class="video-modal-head">
-      <div><div class="video-modal-title">▶ 视频操作演示</div><div class="video-modal-sub">HPY-RS03 恒佩优立式一体化实训控制台 · 操作教学</div></div>
+      <div><div class="video-modal-title">▶ 视频操作演示</div><div class="video-modal-sub">HPY-RS03 立式一体化实训控制台 · 操作教学</div></div>
       <button class="video-close" onclick="closeVideoDemo()">✕</button>
     </div>
     <div class="video-stage">
@@ -524,7 +524,7 @@ updateClock();setInterval(updateClock,1000);
 let alarmOn=false,patrolOn=false,taskNo=826;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),1900);}
 function selectDevice(el,n){document.querySelectorAll('.device').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');document.getElementById('modalTitle').textContent='HPY-RS03 实训台 '+String(n).padStart(2,'0');document.getElementById('modalBody').innerHTML='<p>设备型号：HPY-RS03 恒佩优立式一体化实训控制台</p><p>设备状态：'+(n===4?'待检查':'运行中')+'</p><p>控制组件：数控显示屏、实体按键、急停按钮、手轮、三色信号灯</p><p>当前主轴转速：3200 rpm　设备温度：36.5 ℃</p><p>说明：当前数据为演示数据，可接入实训设备控制系统获取实时状态。</p>';document.getElementById('modalMask').classList.add('show');}
-function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 恒佩优立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 128 人次，已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
+function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 128 人次，已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
 
 function openVideoDemo(){
   const mask=document.getElementById('videoModal');
