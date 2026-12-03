@@ -246,11 +246,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 }
 
 
-.panel-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 13px}
-.panel-summary>div{min-width:0;padding:8px 6px 7px;text-align:center;border:1px solid rgba(51,164,177,.19);border-radius:3px;background:linear-gradient(145deg,rgba(13,61,75,.42),rgba(5,29,42,.58))}
-.panel-summary b{display:block;font-size:17px;line-height:1.15;color:#d9fbff;font-variant-numeric:tabular-nums}
+.panel-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 13px}
+.panel-summary>div{min-width:0;padding:8px 3px 7px;text-align:center;border:1px solid rgba(51,164,177,.19);border-radius:3px;background:linear-gradient(145deg,rgba(13,61,75,.42),rgba(5,29,42,.58))}
+.panel-summary b{display:block;font-size:16px;line-height:1.15;color:#d9fbff;font-variant-numeric:tabular-nums}
 .panel-summary b span{font-size:10px;color:#6ddbdc}
-.panel-summary small{display:block;margin-top:4px;font-size:8px;letter-spacing:.3px;color:#78abb5;white-space:nowrap}
+.panel-summary small{display:block;margin-top:4px;font-size:7px;letter-spacing:0;color:#78abb5;white-space:nowrap}
 .panel-summary .summary-green{color:#4ce0b4}
 .panel-summary .summary-amber{color:#ffc56c}
 
@@ -393,6 +393,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div><b id="deviceTotal">07</b><small>设备总数</small></div>
     <div><b class="summary-green" id="onlineCount">02</b><small>在线运行</small></div>
     <div><b class="summary-cyan" id="readyCount">04</b><small>正常待运行</small></div>
+    <div><b class="summary-amber" id="inspectCount">01</b><small>待检查</small></div>
   </div>
   <div class="section-label equipment-toggle" id="equipmentToggle" role="button" tabindex="0" aria-expanded="false" onclick="toggleEquipmentList()">
     <span class="equipment-toggle-title">实训设备列表</span>
@@ -815,7 +816,8 @@ function updateEquipmentCounters(){
   const ready=rows.filter(x=>x.classList.contains('ready')).length;
   const total=rows.length;
   const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value).padStart(2,'0');};
-  set('deviceTotal',total);set('onlineCount',online);set('readyCount',ready);
+  const inspecting=rows.filter(x=>x.classList.contains('inspect')).length;
+  set('deviceTotal',total);set('onlineCount',online);set('readyCount',ready);set('inspectCount',inspecting);
   set('bottomDeviceTotal',total);set('bottomOnlineCount',online);
 }
 function setDeviceState(device,state,label){
