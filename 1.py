@@ -219,8 +219,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
       </video>
       <div class="video-empty" id="videoEmpty">
         <b>暂未添加操作演示视频</b>
-        请将 MP4 文件 <code>操作演示.mp4</code> 与程序放在同一目录并重新部署，
-         或在 Streamlit Secrets 中配置 <code>VIDEO_DEMO_URL</code>。
+        请将 MP4 视频命名为 <code>操作演示.mp4</code>，放在本程序 <code>.py</code> 文件同一目录后重新运行。
       </div>
     </div>
     <div class="video-hint">支持播放、暂停、进度拖动、音量调节和全屏。关闭播放器后将返回数字孪生主界面。</div>
@@ -532,7 +531,7 @@ function openVideoDemo(){
   const video=document.getElementById('operationVideo');
   const empty=document.getElementById('videoEmpty');
   const source=document.getElementById('operationVideoSource');
-  const hasVideo=source && !!source.getAttribute('src');
+  const hasVideo=source && source.getAttribute('src') && source.getAttribute('src')!=='__VIDEO_DATA_URL__';
   mask.classList.add('show');
   if(hasVideo){
     video.style.display='block';empty.style.display='none';video.load();
@@ -563,52 +562,31 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
 </body>
 </html>
 """
-# 视频资源加载：优先读取部署目录中的本地 MP4；也支持使用 GitHub Raw 地址。
-# Streamlit Cloud 会把仓库文件检出到应用目录，因此视频应与 1.py 放在仓库根目录。
+# 从 Python 文件所在目录或 Streamlit 当前工作目录读取独立 MP4。
+# 将“操作演示.mp4”与 1.py 一起放在 GitHub 仓库根目录即可。
 from pathlib import Path
 import base64
-import os
 
-_VIDEO_FILENAME = "操作演示.mp4"
-# 如果视频仅存放在 GitHub、未随应用部署，可在 Streamlit Secrets 中设置：
-# VIDEO_DEMO_URL = "https://raw.githubusercontent.com/用户名/仓库名/分支名/操作演示.mp4"
+_video_candidates = []
 try:
-    _VIDEO_REMOTE_URL = str(st.secrets.get("VIDEO_DEMO_URL", "")).strip()
-except Exception:
-    _VIDEO_REMOTE_URL = ""
+    _video_candidates.append(Path(__file__).resolve().parent / "操作演示.mp4")
+except NameError:
+    pass
+_video_candidates.append(Path.cwd() / "操作演示.mp4")
 
-_app_dir = Path(__file__).resolve().parent
-_video_candidates = [
-    _app_dir / _VIDEO_FILENAME,
-    Path.cwd() / _VIDEO_FILENAME,
-]
-_video_file = next((p for p in _video_candidates if p.is_file()), None)
+_video_file = next(
+    (candidate for candidate in _video_candidates if candidate.is_file()),
+    None
+)
 
-# 文件名大小写或目录稍有差异时，再检查应用目录的第一层文件。
-if _video_file is None and _app_dir.is_dir():
-    _video_file = next(
-        (p for p in _app_dir.iterdir()
-         if p.is_file() and p.name.casefold() == _VIDEO_FILENAME.casefold()),
-        None,
-    )
-
-_video_src = ""
 if _video_file is not None:
-    # Base64 方式可直接在 components iframe 内播放，不依赖静态文件服务器。
     _video_b64 = base64.b64encode(_video_file.read_bytes()).decode("ascii")
-    _video_src = "data:video/mp4;base64," + _video_b64
-elif _VIDEO_REMOTE_URL:
-    # 远程视频使用浏览器原生 video 播放器，避免把大视频塞进 Streamlit 页面消息。
-    _video_src = _VIDEO_REMOTE_URL
-
-html = html.replace("__VIDEO_DATA_URL__", _video_src)
-
-# 未找到视频时，在 Streamlit 日志中输出实际检索目录，便于定位部署问题。
-if not _video_src:
-    st.warning(
-        f"未找到 {_VIDEO_FILENAME}。请确认它与 1.py 位于 GitHub 同一部署分支的仓库根目录，"
-        "或在 Streamlit Secrets 中配置 VIDEO_DEMO_URL。"
+    html = html.replace(
+        "__VIDEO_DATA_URL__",
+        "data:video/mp4;base64," + _video_b64
     )
-    st.caption(f"程序目录：{_app_dir}；当前工作目录：{Path.cwd()}")
+else:
+    # 找不到视频时保留播放器提示，不影响数字孪生主场景运行。
+    html = html.replace("__VIDEO_DATA_URL__", "")
 
 components.html(html, height=960, scrolling=False)
