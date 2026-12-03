@@ -253,6 +253,15 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .panel-summary small{display:block;margin-top:4px;font-size:8px;letter-spacing:.3px;color:#78abb5;white-space:nowrap}
 .panel-summary .summary-green{color:#4ce0b4}
 .panel-summary .summary-amber{color:#ffc56c}
+
+.panel-summary .summary-cyan{color:#63e4e8}
+.device.ready .dot{background:#39d9c0;box-shadow:0 0 9px rgba(57,217,192,.72)}
+.device.ready .status{color:#65e3d1;background:rgba(27,177,157,.11)}
+.device.running .status{color:#58e4b8}
+.device.starting{border-color:rgba(255,196,96,.7)!important;background:linear-gradient(100deg,rgba(125,84,28,.22),rgba(9,44,57,.7))!important}
+.device.starting .dot{background:#ffc56c;box-shadow:0 0 10px rgba(255,197,108,.85)}
+.device.starting .status{color:#ffd18a;background:rgba(255,184,70,.12)}
+
 .section-note{margin-left:auto;font-size:8px!important;color:#4e8995!important;letter-spacing:.8px!important}
 
 
@@ -380,10 +389,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 
 <div class="panel left">
   <div class="panel-title">设备运行监控 <span>DEVICE MONITOR</span></div>
-  <div class="panel-summary">
-    <div><b>07</b><small>设备总数</small></div>
-    <div><b class="summary-green">06</b><small>在线运行</small></div>
-    <div><b class="summary-amber">01</b><small>待检查</small></div>
+  <div class="panel-summary equipment-summary">
+    <div><b id="deviceTotal">07</b><small>设备总数</small></div>
+    <div><b class="summary-green" id="onlineCount">02</b><small>在线运行</small></div>
+    <div><b class="summary-cyan" id="readyCount">04</b><small>正常待运行</small></div>
   </div>
   <div class="section-label equipment-toggle" id="equipmentToggle" role="button" tabindex="0" aria-expanded="false" onclick="toggleEquipmentList()">
     <span class="equipment-toggle-title">实训设备列表</span>
@@ -391,13 +400,13 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <span class="toggle-caret" id="equipmentCaret">⌄</span>
   </div>
   <div class="equipment-list" id="equipmentList" hidden>
-    <div class="device" onclick="selectDevice(this,1)"><span><i class="dot"></i>HPY-RS03 实训台 01</span><b class="status">运行中</b></div>
-    <div class="device" onclick="selectDevice(this,2)"><span><i class="dot"></i>HPY-RS03 实训台 02</span><b class="status">运行中</b></div>
-    <div class="device" onclick="selectDevice(this,3)"><span><i class="dot"></i>HPY-RS03 实训台 03</span><b class="status">运行中</b></div>
-    <div class="device" id="device04" onclick="selectDevice(this,4)"><span><i class="dot warn"></i>HPY-RS03 实训台 04</span><b class="status warn">待检查</b></div>
-    <div class="device" onclick="selectDevice(this,5)"><span><i class="dot"></i>HPY-RS03 实训台 05</span><b class="status">运行中</b></div>
-    <div class="device" onclick="selectDevice(this,6)"><span><i class="dot"></i>HPY-RS03 实训台 06</span><b class="status">运行中</b></div>
-    <div class="device" onclick="selectDevice(this,7)"><span><i class="dot"></i>HPY-RS03 实训台 07</span><b class="status">运行中</b></div>
+    <div class="device running" data-device="1" onclick="selectDevice(this,1)"><span><i class="dot"></i>HPY-RS03 实训台 01</span><b class="status">运行中</b></div>
+    <div class="device running" data-device="2" onclick="selectDevice(this,2)"><span><i class="dot"></i>HPY-RS03 实训台 02</span><b class="status">运行中</b></div>
+    <div class="device ready" data-device="3" onclick="selectDevice(this,3)"><span><i class="dot ready"></i>HPY-RS03 实训台 03</span><b class="status ready">正常·待运行</b></div>
+    <div class="device inspect" id="device04" data-device="4" onclick="selectDevice(this,4)"><span><i class="dot warn"></i>HPY-RS03 实训台 04</span><b class="status warn">待检查</b></div>
+    <div class="device ready" data-device="5" onclick="selectDevice(this,5)"><span><i class="dot ready"></i>HPY-RS03 实训台 05</span><b class="status ready">正常·待运行</b></div>
+    <div class="device ready" data-device="6" onclick="selectDevice(this,6)"><span><i class="dot ready"></i>HPY-RS03 实训台 06</span><b class="status ready">正常·待运行</b></div>
+    <div class="device ready" data-device="7" onclick="selectDevice(this,7)"><span><i class="dot ready"></i>HPY-RS03 实训台 07</span><b class="status ready">正常·待运行</b></div>
   </div>
   <div class="section-label">设备实时参数</div>
   <div class="metric-grid">
@@ -459,7 +468,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 </div>
 <div class="bottom">
  <div class="bottom-card"><label>当前实训任务</label><strong id="task">实训任务 #0826</strong><span class="spark">▰</span></div>
- <div class="bottom-card"><label>设备总数 / 在线设备</label><strong>07 / 06</strong><small>台</small></div>
+ <div class="bottom-card"><label>设备总数 / 在线设备</label><strong><span id="bottomDeviceTotal">07</span> / <span id="bottomOnlineCount">02</span></strong><small>台</small></div>
  <div class="bottom-card"><label>今日实训人数</label><strong id="bottomOutput">128</strong><small>人次</small></div>
  <div class="bottom-card"><label>平均实训效率</label><strong>96.8</strong><small>%</small></div>
  <div class="bottom-card"><label>系统运行状态</label><strong id="systemState">正常</strong><small>教学实训运行中</small></div>
@@ -800,18 +809,32 @@ function openDeviceModal(title,body){
   document.getElementById('modalBody').innerHTML=body;
   document.getElementById('modalMask').classList.add('show');
 }
+function updateEquipmentCounters(){
+  const rows=[...document.querySelectorAll('#equipmentList .device')];
+  const online=rows.filter(x=>x.classList.contains('running')).length;
+  const ready=rows.filter(x=>x.classList.contains('ready')).length;
+  const total=rows.length;
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value).padStart(2,'0');};
+  set('deviceTotal',total);set('onlineCount',online);set('readyCount',ready);
+  set('bottomDeviceTotal',total);set('bottomOnlineCount',online);
+}
+function setDeviceState(device,state,label){
+  if(!device)return;
+  device.classList.remove('running','ready','inspect','starting');
+  device.classList.add(state);
+  const dot=device.querySelector('.dot');
+  const badge=device.querySelector('.status');
+  if(dot)dot.className='dot'+(state==='inspect'?' warn':state==='ready'?' ready':'');
+  if(badge){
+    badge.className='status'+(state==='inspect'?' warn':state==='ready'?' ready':'');
+    badge.textContent=label;
+  }
+  updateEquipmentCounters();
+}
 function updateDevice04Ready(){
   const device=document.getElementById('device04');
   if(!device)return;
-  const dot=device.querySelector('.dot');
-  const status=device.querySelector('.status');
-  dot.classList.remove('warn');dot.classList.add('ready');
-  status.classList.remove('warn');status.classList.add('ready');
-  status.textContent='正常·待运行';
-  const pending=document.querySelector('.panel-summary .summary-amber');
-  if(pending)pending.textContent='00';
-  const pendingLabel=document.querySelector('.panel-summary .summary-amber')?.parentElement?.querySelector('small');
-  if(pendingLabel)pendingLabel.textContent='待检查';
+  setDeviceState(device,'ready','正常·待运行');
 }
 function showDevice04Result(){
   openDeviceModal('HPY-RS03 实训台 04 · 检测报告',
@@ -871,12 +894,13 @@ function selectDevice(el,n){
   document.querySelectorAll('.device').forEach(x=>x.classList.remove('selected'));
   el.classList.add('selected');
   if(n===4){runDevice04Check();return;}
+  const currentState=el.classList.contains('running')?'运行中':el.classList.contains('ready')?'正常·待运行':'启动中';
   openDeviceModal('HPY-RS03 实训台 '+String(n).padStart(2,'0'),
     '<p>设备型号：HPY-RS03 恒佩优立式一体化实训控制台</p>'+
-    '<p>设备状态：运行中</p>'+
+    '<p>设备状态：'+currentState+'</p>'+
     '<p>控制组件：数控显示屏、实体按键、急停按钮、手轮、三色信号灯</p>'+
-    '<p>当前主轴转速：3200 rpm　设备温度：36.5 ℃</p>'+
-    '<p>说明：当前数据为演示数据，可接入实训设备控制系统获取实时状态。</p>');
+    '<p>当前主轴转速：'+(currentState==='运行中'?'3200':'0')+' rpm　设备温度：36.5 ℃</p>'+
+    '<p>说明：当前数据为数字孪生演示状态，可接入真实设备数据。</p>');
 }
 function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 128 人次，已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
 
@@ -907,11 +931,54 @@ function closePanel(e){if(!e||e.target.id==='modalMask')document.getElementById(
 function resetCameraView(){window.dispatchEvent(new Event('reset-twin-camera'));toast('三维视角已复位');}
 function toggleAlarm(){alarmOn=!alarmOn;document.getElementById('alarmBtn').classList.toggle('active',alarmOn);toast(alarmOn?'已展开设备告警：工位04状态待确认':'设备告警提示已收起');}
 function runPatrol(){patrolOn=!patrolOn;document.getElementById('patrolBtn').classList.toggle('active',patrolOn);window.dispatchEvent(new CustomEvent('twin-patrol',{detail:patrolOn}));toast(patrolOn?'一键巡检已启动，巡检人员开始移动':'巡检结束，人员返回待命位置');}
-function dispatchTask(){taskNo++;document.getElementById('task').textContent='实训任务 #'+String(taskNo).padStart(4,'0');toast('实训任务已下发：#'+taskNo);}
+let dispatchInProgress=false;
+function dispatchTask(){
+  if(dispatchInProgress){toast('实训任务正在下发，请稍候');return;}
+  const available=[...document.querySelectorAll('#equipmentList .device.ready')];
+  if(!available.length){
+    const inspection=document.getElementById('device04');
+    if(inspection&&inspection.classList.contains('inspect')){
+      toast('暂无可启动设备，请先完成 04 号实训台自检');
+    }else{
+      toast('当前没有待启动设备');
+    }
+    return;
+  }
+  dispatchInProgress=true;
+  taskNo++;
+  document.getElementById('task').textContent='实训任务 #'+String(taskNo).padStart(4,'0');
+  const button=document.querySelector('.actionbar button[onclick="dispatchTask()"]');
+  if(button){button.disabled=true;button.textContent='⏳ 任务下发中';}
+  toast('实训任务已下发，设备正在依次启动');
+  let index=0;
+  const startNext=()=>{
+    if(index>=available.length){
+      dispatchInProgress=false;
+      if(button){button.disabled=false;button.textContent='⇧ 实训任务下发';}
+      const online=document.getElementById('onlineCount')?.textContent||'00';
+      toast('任务下发完成：当前 '+online+' 台设备在线运行');
+      const state=document.getElementById('systemState');
+      if(state)state.textContent='运行中';
+      return;
+    }
+    const device=available[index++];
+    if(!device.isConnected||!device.classList.contains('ready')){setTimeout(startNext,350);return;}
+    const badge=device.querySelector('.status');
+    device.classList.add('starting');
+    if(badge)badge.textContent='启动中…';
+    setTimeout(()=>{
+      setDeviceState(device,'running','运行中');
+      toast('HPY-RS03 实训台 '+device.dataset.device+' 已启动');
+      setTimeout(startNext,420);
+    },750);
+  };
+  startNext();
+}
 function drawLineChart(id,values,color){const c=document.getElementById(id),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(60,135,151,.25)';ctx.lineWidth=1;for(let y=20;y<h;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}const max=Math.max(...values)+10,min=Math.min(...values)-10;ctx.beginPath();values.forEach((v,i)=>{const x=15+i*(w-30)/(values.length-1),y=h-18-(v-min)/(max-min)*(h-38);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.strokeStyle=color;ctx.lineWidth=3;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;values.forEach((v,i)=>{const x=15+i*(w-30)/(values.length-1),y=h-18-(v-min)/(max-min)*(h-38);ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fillStyle='#b9ffff';ctx.fill();});}
 function drawBars(id,values){const c=document.getElementById(id),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.font='10px Arial';values.forEach((v,i)=>{const bw=31,gap=23,x=12+i*(bw+gap),bh=v/100*(h-35),y=h-22-bh;ctx.fillStyle='#12bfd2';ctx.shadowColor='#10cddd';ctx.shadowBlur=7;ctx.fillRect(x,y,bw,bh);ctx.shadowBlur=0;ctx.fillStyle='#9edee5';ctx.fillText(v+'%',x,y-5);});}
 drawLineChart('loadChart',[38,45,57,53,69,74,66,82,88,73,79],'#22dce8');
 drawBars('effChart',[82,91,76,64,88,95,79]);
+updateEquipmentCounters();
 setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.floor(Math.random()*6),temp=(36.3+Math.random()*.6).toFixed(1);document.getElementById('rpm').textContent=rpm;document.getElementById('load').textContent=load;document.getElementById('temp').textContent=temp;},1800);
 </script>
 </body>
