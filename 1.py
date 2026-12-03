@@ -89,6 +89,27 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .toast{position:absolute;z-index:10;left:50%;top:82px;transform:translateX(-50%);padding:9px 18px;background:rgba(4,42,55,.96);border:1px solid #1bbdca;color:#cfffff;font-size:11px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
 .legend{position:absolute;z-index:2;left:50%;top:112px;transform:translateX(-50%);font-size:9px;color:#77b9c4;letter-spacing:1px;white-space:nowrap}
+
+.video-demo-entry{margin-top:13px;padding:9px 10px;border:1px solid rgba(31,219,226,.48);background:linear-gradient(100deg,rgba(0,128,145,.24),rgba(5,38,52,.65));display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;color:#c9fbff;font-size:10px;transition:.2s}
+.video-demo-entry:hover{border-color:#20e8ed;background:rgba(0,170,190,.30);box-shadow:0 0 13px rgba(0,220,230,.18)}
+.video-demo-entry .demo-left{display:flex;align-items:center;gap:8px}
+.video-demo-entry .demo-play{width:27px;height:27px;border:1px solid rgba(36,224,232,.65);border-radius:50%;display:grid;place-items:center;color:#27e5e8;font-size:12px}
+.video-demo-entry small{display:block;color:#69b9c4;font-size:8px;margin-top:3px}
+.video-modal-mask{display:none;position:absolute;z-index:30;inset:0;background:rgba(0,7,13,.84);align-items:center;justify-content:center;padding:24px}
+.video-modal-mask.show{display:flex}
+.video-modal{width:min(900px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#092b3b,#061925);border:1px solid rgba(31,219,226,.72);box-shadow:0 0 34px rgba(0,190,210,.24);padding:16px}
+.video-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(31,219,226,.28);padding-bottom:11px;margin-bottom:12px}
+.video-modal-title{font-size:14px;color:#d7ffff;letter-spacing:1px}
+.video-modal-sub{font-size:9px;color:#68b9c5;margin-top:4px}
+.video-close{border:1px solid rgba(31,219,226,.45);background:rgba(0,90,110,.22);color:#bffaff;font-size:18px;width:32px;height:32px;cursor:pointer}
+.video-stage{background:#020a10;border:1px solid rgba(31,219,226,.25);min-height:220px;display:grid;place-items:center}
+.video-stage video{display:block;width:100%;max-height:66vh;background:#000}
+.video-empty{padding:42px 18px;text-align:center;color:#8bcbd2;font-size:12px;line-height:2}
+.video-empty b{display:block;color:#d7ffff;font-size:14px;margin-bottom:8px}
+.video-hint{font-size:10px;color:#72b9c2;line-height:1.8;margin-top:10px}
+.video-hint code{color:#b9ffff;background:rgba(0,0,0,.25);padding:2px 5px}
+@media(max-width:760px){.video-modal-mask{padding:8px}.video-modal{padding:10px}.video-stage{min-height:180px}}
+
 .modal-mask{display:none;position:absolute;z-index:20;inset:0;background:rgba(0,8,14,.72);align-items:center;justify-content:center}
 .modal-mask.show{display:flex}.modal{width:min(520px,90vw);background:#082638;border:1px solid #20c9d6;box-shadow:0 0 30px #08798b;padding:18px}
 .modal-head{display:flex;justify-content:space-between;border-bottom:1px solid #1b6677;padding-bottom:10px;color:#cfffff}
@@ -138,6 +159,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <div class="section-label">实训负荷趋势</div>
   <canvas id="loadChart" class="chart" width="420" height="150"></canvas>
   <div class="chart-labels"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span></div>
+  <div class="section-label">教学资源</div>
+  <div class="video-demo-entry" onclick="openVideoDemo()">
+    <div class="demo-left"><div class="demo-play">▶</div><div><b>视频操作演示</b><small>HPY-RS03 实训操作教学</small></div></div>
+    <span style="color:#55dce2;font-size:17px">›</span>
+  </div>
 </div>
 
 <div class="panel right">
@@ -179,6 +205,27 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
  <div class="bottom-card"><label>平均实训效率</label><strong>96.8</strong><small>%</small></div>
  <div class="bottom-card"><label>系统运行状态</label><strong id="systemState">正常</strong><small>教学实训运行中</small></div>
 </div>
+
+<div class="video-modal-mask" id="videoModal" onclick="closeVideoDemo(event)">
+  <div class="video-modal" onclick="event.stopPropagation()">
+    <div class="video-modal-head">
+      <div><div class="video-modal-title">▶ 视频操作演示</div><div class="video-modal-sub">HPY-RS03 恒佩优立式一体化实训控制台 · 操作教学</div></div>
+      <button class="video-close" onclick="closeVideoDemo()">✕</button>
+    </div>
+    <div class="video-stage">
+      <video id="operationVideo" controls playsinline preload="metadata" style="display:none">
+        <source id="operationVideoSource" src="__VIDEO_DATA_URL__" type="video/mp4">
+        您的浏览器不支持 HTML5 视频播放。
+      </video>
+      <div class="video-empty" id="videoEmpty">
+        <b>暂未添加操作演示视频</b>
+        请将 MP4 视频命名为 <code>操作演示.mp4</code>，放在本程序 <code>.py</code> 文件同一目录后重新运行。
+      </div>
+    </div>
+    <div class="video-hint">支持播放、暂停、进度拖动、音量调节和全屏。关闭播放器后将返回数字孪生主界面。</div>
+  </div>
+</div>
+
 <div class="modal-mask" id="modalMask" onclick="closePanel(event)"><div class="modal" onclick="event.stopPropagation()"><div class="modal-head"><b id="modalTitle">模块详情</b><button class="close-btn" onclick="closePanel()">✕</button></div><div id="modalBody" class="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 </div>
@@ -478,6 +525,29 @@ let alarmOn=false,patrolOn=false,taskNo=826;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),1900);}
 function selectDevice(el,n){document.querySelectorAll('.device').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');document.getElementById('modalTitle').textContent='HPY-RS03 实训台 '+String(n).padStart(2,'0');document.getElementById('modalBody').innerHTML='<p>设备型号：HPY-RS03 恒佩优立式一体化实训控制台</p><p>设备状态：'+(n===4?'待检查':'运行中')+'</p><p>控制组件：数控显示屏、实体按键、急停按钮、手轮、三色信号灯</p><p>当前主轴转速：3200 rpm　设备温度：36.5 ℃</p><p>说明：当前数据为演示数据，可接入实训设备控制系统获取实时状态。</p>';document.getElementById('modalMask').classList.add('show');}
 function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 恒佩优立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 128 人次，已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
+
+function openVideoDemo(){
+  const mask=document.getElementById('videoModal');
+  const video=document.getElementById('operationVideo');
+  const empty=document.getElementById('videoEmpty');
+  const source=document.getElementById('operationVideoSource');
+  const hasVideo=source && source.getAttribute('src') && source.getAttribute('src')!=='__VIDEO_DATA_URL__';
+  mask.classList.add('show');
+  if(hasVideo){
+    video.style.display='block';empty.style.display='none';video.load();
+    const playPromise=video.play();
+    if(playPromise && typeof playPromise.catch==='function')playPromise.catch(()=>{});
+  }else{
+    video.pause();video.style.display='none';empty.style.display='block';
+  }
+}
+function closeVideoDemo(e){
+  if(e && e.target.id!=='videoModal')return;
+  const video=document.getElementById('operationVideo');
+  video.pause();
+  document.getElementById('videoModal').classList.remove('show');
+}
+
 function closePanel(e){if(!e||e.target.id==='modalMask')document.getElementById('modalMask').classList.remove('show');}
 function resetCameraView(){window.dispatchEvent(new Event('reset-twin-camera'));toast('三维视角已复位');}
 function toggleAlarm(){alarmOn=!alarmOn;document.getElementById('alarmBtn').classList.toggle('active',alarmOn);toast(alarmOn?'已展开设备告警：工位04状态待确认':'设备告警提示已收起');}
@@ -492,4 +562,16 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
 </body>
 </html>
 """
+# 可选：将同目录下的“操作演示.mp4”嵌入页面，供弹出式播放器播放。
+# 未提供视频时，平台仍可正常运行，点击入口会显示添加视频的提示。
+from pathlib import Path
+import base64
+
+_video_file = Path(__file__).with_name("操作演示.mp4")
+if _video_file.is_file():
+    _video_b64 = base64.b64encode(_video_file.read_bytes()).decode("ascii")
+    html = html.replace("__VIDEO_DATA_URL__", "data:video/mp4;base64," + _video_b64)
+else:
+    html = html.replace("__VIDEO_DATA_URL__", "")
+
 components.html(html, height=960, scrolling=False)
