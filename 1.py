@@ -21,6 +21,70 @@ st.markdown("""
 .stApp{background:#04131e!important}
 .block-container{padding:0!important;max-width:100%!important}
 iframe{border:0!important}
+
+/* 自动对刀演示弹窗 */
+.tool-demo-mask{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(1,9,18,.82);backdrop-filter:blur(12px)}
+.tool-demo-mask.show{display:flex}
+.tool-demo-window{width:min(980px,96vw);max-height:92vh;overflow:auto;border:1px solid rgba(52,205,222,.34);border-radius:18px;background:linear-gradient(145deg,#0b2030 0%,#071521 70%,#0a1b29 100%);box-shadow:0 28px 100px rgba(0,0,0,.62),0 0 42px rgba(21,190,211,.12);color:#e8f8fb}
+.tool-demo-header{display:flex;justify-content:space-between;align-items:flex-start;padding:23px 26px 17px;border-bottom:1px solid rgba(115,195,210,.14)}
+.tool-demo-kicker{font-size:10px;letter-spacing:2px;color:#41cbd8;font-weight:800}
+.tool-demo-header h2{margin:7px 0 3px;font-size:23px;letter-spacing:1px;color:#f1fcff}
+.tool-demo-header p{margin:0;color:#86aab8;font-size:12px}
+.tool-demo-close{border:1px solid rgba(150,207,218,.2);background:#102b3b;color:#a9d6df;border-radius:9px;width:34px;height:34px;cursor:pointer}
+.tool-demo-statusbar{margin:16px 26px 0;padding:11px 14px;display:flex;align-items:center;gap:10px;border:1px solid rgba(67,197,214,.2);border-radius:9px;background:rgba(15,55,69,.46);font-size:12px}
+.tool-demo-live{width:8px;height:8px;border-radius:50%;background:#4ce2b5;box-shadow:0 0 12px #4ce2b5}
+.tool-demo-step{margin-left:auto;color:#7faab7;font-size:10px;letter-spacing:1px}
+.tool-demo-main{display:grid;grid-template-columns:1.25fr .9fr;gap:17px;padding:18px 26px}
+.tool-demo-visual,.tool-demo-side{border:1px solid rgba(110,184,199,.16);border-radius:12px;background:rgba(6,22,34,.62);padding:15px}
+.tool-visual-label,.tool-demo-label{font-size:11px;color:#8bb5c1;letter-spacing:.6px;font-weight:700;margin-bottom:12px}
+.tool-machine-scene{height:205px;position:relative;overflow:hidden;border-radius:9px;background:radial-gradient(ellipse at 50% 78%,rgba(28,116,139,.22),transparent 54%),linear-gradient(180deg,#0c2636,#071521);border:1px solid rgba(80,176,196,.13)}
+.tool-machine-scene:after{content:"";position:absolute;left:0;right:0;bottom:31px;height:1px;background:rgba(89,184,203,.28)}
+.tool-spindle{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:66px;height:65px;background:linear-gradient(90deg,#526b78,#b7cbd0 45%,#435b68);border:1px solid #7898a2;border-radius:7px 7px 3px 3px;box-shadow:0 5px 18px #0008;z-index:2}
+.tool-spindle-cap{height:12px;background:linear-gradient(90deg,#304955,#d0e0e2,#344c59);border-radius:6px 6px 0 0}
+.tool-bit{position:absolute;left:29px;top:63px;width:8px;height:65px;background:linear-gradient(90deg,#718c96,#e0edef,#617d88);border-radius:0 0 2px 2px;transition:transform 1.5s ease}
+.tool-tip{position:absolute;left:30px;top:125px;width:6px;height:8px;background:#e4f5f7;clip-path:polygon(0 0,100% 0,50% 100%)}
+.tool-setter{position:absolute;left:calc(50% - 57px);bottom:17px;width:114px;height:48px;z-index:1;text-align:center}
+.tool-setter-top{height:8px;background:linear-gradient(90deg,#d6e4e6,#7e9ca5,#e5f0f1);border-radius:3px;box-shadow:0 0 14px rgba(74,208,225,.3)}
+.tool-setter-body{margin:0 auto;width:76px;height:31px;background:linear-gradient(90deg,#334f5c,#829da5,#263f4c);border:1px solid #72939e;border-top:0}
+.tool-setter span{font-size:8px;letter-spacing:1px;color:#6f9aa8;display:block;margin-top:3px}
+.tool-travel-line{position:absolute;top:143px;left:calc(50% + 25px);height:1px;width:70px;background:rgba(73,197,213,.45)}
+.tool-travel-line i{display:block;width:7px;height:7px;border-radius:50%;background:#4ce2b5;box-shadow:0 0 9px currentColor;transform:translate(0,-3px);transition:all 1s}
+.tool-contact-glow{position:absolute;left:50%;bottom:58px;width:90px;height:24px;transform:translateX(-50%);border-radius:50%;background:transparent;transition:all .4s}
+.tool-contact-glow.triggered{background:rgba(255,76,93,.24);box-shadow:0 0 25px rgba(255,76,93,.55)}
+.tool-distance-row{display:flex;justify-content:space-between;margin:13px 1px 7px;color:#8baeb9;font-size:11px}
+.tool-distance-row b{font-size:15px;color:#eafcff;font-variant-numeric:tabular-nums}
+.tool-distance-track{height:6px;background:#173444;border-radius:8px;overflow:hidden}
+.tool-distance-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#43dfb0,#f2b84c,#ff586a);border-radius:8px;transition:width 1s}
+.tool-demo-caption{font-size:11px;color:#a9c7cf;line-height:1.6;margin-top:12px;min-height:34px}
+.tool-demo-lamps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:20px}
+.demo-lamp{padding:10px 5px 8px;text-align:center;border:1px solid rgba(125,183,196,.15);border-radius:8px;background:rgba(12,38,52,.7);opacity:.45}
+.demo-lamp i{display:block;width:15px;height:15px;margin:0 auto 6px;border-radius:50%;background:#42545b;border:2px solid #71818a}
+.demo-lamp span{display:block;font-size:11px;color:#d9eef1;font-weight:700}
+.demo-lamp small{display:block;font-size:9px;color:#7e9eaa;margin-top:3px}
+.demo-lamp.active{opacity:1;border-color:rgba(86,203,217,.45);background:rgba(18,65,77,.6)}
+.demo-lamp.green.active i{background:#43e1ad;box-shadow:0 0 16px #43e1ad;border-color:#b5ffe4}
+.demo-lamp.amber.active i{background:#ffbd4e;box-shadow:0 0 16px #ffbd4e;border-color:#ffe4a9}
+.demo-lamp.red.active i{background:#ff5367;box-shadow:0 0 16px #ff5367;border-color:#ffc0c7}
+.demo-coordinate-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.demo-coordinate-grid>div{padding:10px 7px;border-radius:7px;background:#0b2a3a;border:1px solid rgba(103,180,195,.12)}
+.demo-coordinate-grid small{display:block;color:#7fa6b2;font-size:9px;margin-bottom:7px}
+.demo-coordinate-grid b{font-size:13px;color:#e8fbff;font-variant-numeric:tabular-nums}
+.demo-coordinate-grid em{font-style:normal;font-size:9px;color:#7b9ca8;margin-left:2px}
+.demo-offset-card{margin-top:9px;padding:12px;border-radius:8px;border:1px solid rgba(63,209,174,.22);background:rgba(20,81,72,.18)}
+.demo-offset-card small,.demo-offset-card span{display:block;color:#81aaa9;font-size:9px}
+.demo-offset-card strong{display:block;margin:5px 0;color:#65e6bc;font-size:17px}
+.tool-demo-timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 26px 17px}
+.demo-stage{display:flex;align-items:center;gap:8px;color:#6f929f;font-size:10px;padding:8px;border-bottom:2px solid #183746}
+.demo-stage i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#173747;color:#8bb5c0;font-size:9px}
+.demo-stage.active{color:#dffaff;border-color:#35cbd9}.demo-stage.active i{background:#1c7180;color:#fff;box-shadow:0 0 12px #20b6c9}
+.tool-demo-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 26px;border-top:1px solid rgba(115,195,210,.14)}
+.tool-demo-footnote{font-size:10px;color:#7195a2}
+.tool-demo-restart{border:1px solid #28bfd0;background:linear-gradient(135deg,#11788b,#0d5368);color:#eaffff;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer}
+.tool-demo-restart:disabled{opacity:.55;cursor:wait}
+.tool-demo-report{margin:0 26px 20px;padding:12px 15px;border:1px solid rgba(69,224,177,.3);border-radius:9px;background:rgba(25,109,80,.18)}
+.tool-demo-report[hidden]{display:none}.tool-demo-report b{display:block;color:#62e8b7;font-size:13px}.tool-demo-report span{display:block;color:#9bc8bc;font-size:10px;margin-top:5px}
+@media(max-width:680px){.tool-demo-mask{padding:8px}.tool-demo-main{grid-template-columns:1fr;padding:12px}.tool-demo-header{padding:16px}.tool-demo-statusbar{margin:12px 16px 0}.tool-demo-timeline{padding:0 12px 12px}.tool-demo-footer{padding:12px 16px}.tool-demo-window{max-height:96vh}.tool-demo-header h2{font-size:19px}}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -541,6 +605,51 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
  <div class="bottom-card"><label>系统运行状态</label><strong id="systemState">待启动</strong><small id="systemStateHint">等待实训任务下发</small></div>
 </div>
 
+
+<div class="tool-demo-mask" id="toolDemoModal" onclick="closeToolDemo(event)">
+  <section class="tool-demo-window" onclick="event.stopPropagation()">
+    <header class="tool-demo-header">
+      <div><div class="tool-demo-kicker">CNC TOOL SETTER · LIVE SIMULATION</div><h2>自动对刀过程监控</h2><p>HPY-RS03 数控实训台 · 自动对刀单元</p></div>
+      <button class="tool-demo-close" onclick="closeToolDemo()">✕</button>
+    </header>
+    <div class="tool-demo-statusbar"><span class="tool-demo-live"></span><b id="demoStageTitle">准备就绪 · 等待启动</b><span class="tool-demo-step" id="demoStageStep">STAGE 01 / 04</span></div>
+    <div class="tool-demo-main">
+      <div class="tool-demo-visual">
+        <div class="tool-visual-label">刀具与对刀仪位置示意</div>
+        <div class="tool-machine-scene">
+          <div class="tool-spindle"><div class="tool-spindle-cap"></div><div class="tool-bit"></div><div class="tool-tip"></div></div>
+          <div class="tool-travel-line"><i id="demoTravelMarker"></i></div>
+          <div class="tool-setter"><div class="tool-setter-top"></div><div class="tool-setter-body"></div><span>TOOL SETTER</span></div>
+          <div class="tool-contact-glow" id="demoContactGlow"></div>
+        </div>
+        <div class="tool-distance-row"><span>当前安全距离</span><b id="demoDistance">8.00 mm</b></div>
+        <div class="tool-distance-track"><i id="demoDistanceBar"></i></div>
+        <div class="tool-demo-caption" id="demoStageMessage">刀尖位于安全接近区间，尚未接触对刀面。</div>
+      </div>
+      <div class="tool-demo-side">
+        <div class="tool-demo-label">三色信号灯状态</div>
+        <div class="tool-demo-lamps">
+          <div class="demo-lamp green active" id="demoLampGreen"><i></i><span>绿灯</span><small>安全接近</small></div>
+          <div class="demo-lamp amber" id="demoLampAmber"><i></i><span>橙灯</span><small>临近触发</small></div>
+          <div class="demo-lamp red" id="demoLampRed"><i></i><span>红灯</span><small>触发记录</small></div>
+        </div>
+        <div class="tool-demo-label">实时坐标 / 触发数据</div>
+        <div class="demo-coordinate-grid">
+          <div><small>X 坐标</small><b id="demoCoordX">--.---</b><em>mm</em></div>
+          <div><small>Y 坐标</small><b id="demoCoordY">--.---</b><em>mm</em></div>
+          <div><small>Z 坐标</small><b id="demoCoordZ">等待触发</b><em>mm</em></div>
+        </div>
+        <div class="demo-offset-card"><small>刀长补偿计算</small><strong id="demoOffset">等待红灯触发</strong><span id="demoOffsetHint">触发后自动锁存坐标并计算</span></div>
+      </div>
+    </div>
+    <div class="tool-demo-timeline">
+      <div class="demo-stage active" id="demoStep1"><i>01</i><span>安全接近</span></div><div class="demo-stage" id="demoStep2"><i>02</i><span>临近提醒</span></div><div class="demo-stage" id="demoStep3"><i>03</i><span>触发采样</span></div><div class="demo-stage" id="demoStep4"><i>04</i><span>结果确认</span></div>
+    </div>
+    <div class="tool-demo-footer"><div class="tool-demo-footnote" id="demoFooterNote">演示数据为模拟值，用于展示对刀流程。</div><button class="tool-demo-restart" id="demoRestartBtn" onclick="startToolSetterDemo()">▶ 开始演示</button></div>
+    <div class="tool-demo-report" id="demoReport" hidden><b>✓ 对刀检测完成</b><span>触发信号已记录 · 坐标已锁存 · 刀长补偿已生成</span></div>
+  </section>
+</div>
+
 <div class="video-modal-mask" id="videoModal" onclick="closeVideoDemo(event)">
   <div class="video-modal" onclick="event.stopPropagation()">
     <div class="video-modal-head">
@@ -912,30 +1021,82 @@ function toggleToolBeep(){
     toast('对刀触发蜂鸣提示已开启');
   }else toast('蜂鸣提示已关闭');
 }
+function closeToolDemo(e){
+  if(e && e.target.id!=='toolDemoModal')return;
+  document.getElementById('toolDemoModal').classList.remove('show');
+}
+function setDemoLamp(state){
+  ['green','amber','red'].forEach(name=>{
+    const el=document.getElementById('demoLamp'+name.charAt(0).toUpperCase()+name.slice(1));
+    if(el)el.classList.toggle('active',name===state);
+  });
+}
+function setDemoStage(stage,title,message,distance,step){
+  const titleEl=document.getElementById('demoStageTitle');
+  if(titleEl)titleEl.textContent=title;
+  const stepEl=document.getElementById('demoStageStep');
+  if(stepEl)stepEl.textContent='STAGE '+String(stage).padStart(2,'0')+' / 04';
+  const msg=document.getElementById('demoStageMessage');
+  if(msg)msg.textContent=message;
+  const dist=document.getElementById('demoDistance');
+  if(dist)dist.textContent=distance;
+  const bar=document.getElementById('demoDistanceBar');
+  if(bar)bar.style.width=(stage===1?'100%':stage===2?'48%':stage===3?'0%':'0%');
+  const marker=document.getElementById('demoTravelMarker');
+  if(marker)marker.style.transform='translate('+ (stage===1?'0':stage===2?'28px':stage===3?'65px':'65px') +',-3px)';
+  [1,2,3,4].forEach(n=>{
+    const el=document.getElementById('demoStep'+n);
+    if(el)el.classList.toggle('active',n<=stage);
+  });
+  const glow=document.getElementById('demoContactGlow');
+  if(glow)glow.classList.toggle('triggered',stage>=3);
+  const note=document.getElementById('demoFooterNote');
+  if(note)note.textContent=step;
+}
 function startToolSetterDemo(){
   if(toolDemoRunning){toast('对刀演示正在进行');return;}
   toolDemoRunning=true;toolDemoTimers.forEach(clearTimeout);toolDemoTimers=[];
-  const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=true;btn.textContent='⏳ 对刀演示中';}
-  const coord=document.getElementById('toolCoord'),offset=document.getElementById('toolOffset');
-  if(coord)coord.textContent='等待红灯触发…';if(offset)offset.textContent='待计算';
+  const modal=document.getElementById('toolDemoModal');
+  if(modal)modal.classList.add('show');
+  const btn=document.getElementById('toolDemoBtn');
+  if(btn){btn.disabled=true;btn.textContent='⏳ 对刀演示中';}
+  const restart=document.getElementById('demoRestartBtn');
+  if(restart){restart.disabled=true;restart.textContent='⏳ 演示进行中';}
+  const report=document.getElementById('demoReport');if(report)report.hidden=true;
+  ['demoCoordX','demoCoordY','demoCoordZ'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='等待触发';});
+  const offset=document.getElementById('demoOffset');if(offset)offset.textContent='等待红灯触发';
+  const offsetHint=document.getElementById('demoOffsetHint');if(offsetHint)offsetHint.textContent='触发后自动锁存坐标并计算';
+  setDemoLamp('green');
+  setDemoStage(1,'安全接近区间 · 绿灯常亮','刀尖正在靠近对刀面，尚未接触。系统确认处于安全接近区间。','8.00 mm','绿灯：安全接近，刀尖未触碰对刀面。');
   setToolSetterState('green','绿灯：刀尖正在靠近对刀面，保持安全距离，尚未接触。');
   toolDemoTimers.push(setTimeout(()=>{
+    setDemoLamp('amber');
+    setDemoStage(2,'临近对刀点 · 橙灯提醒','刀尖进入临近位置提醒区间，系统提示减速并准备采样。','0.80 mm','橙灯：临近触发点，提醒操作者注意进给。');
     setToolSetterState('amber','橙灯：刀尖已进入临近区间，即将到达对刀触发点，请减速观察。');
   },2600));
   toolDemoTimers.push(setTimeout(()=>{
-    setToolSetterState('red','红灯：已接触对刀面，触发信号到达，系统已锁存当前坐标。');
-    const x='X -12.438',y='Y 3.216',z='Z -86.520';
-    if(coord)coord.textContent=x+'  '+y+'  '+z;
-    if(offset)offset.textContent='Z补偿 -86.520 mm';
+    setDemoLamp('red');
+    setDemoStage(3,'对刀触发 · 红灯亮起','刀尖已压到对刀面，触发信号到达。系统锁存当前机床坐标。','0.00 mm','红灯：触发信号已到达，正在锁存坐标并计算刀长补偿。');
+    const x='-12.438',y='3.216',z='-86.520';
+    const coord=document.getElementById('toolCoord'),offsetSmall=document.getElementById('toolOffset');
+    if(coord)coord.textContent='X '+x+'  Y '+y+'  Z '+z;
+    if(offsetSmall)offsetSmall.textContent='Z补偿 '+z+' mm';
+    const dx=document.getElementById('demoCoordX'),dy=document.getElementById('demoCoordY'),dz=document.getElementById('demoCoordZ');
+    if(dx)dx.textContent=x;if(dy)dy.textContent=y;if(dz)dz.textContent=z;
+    const off=document.getElementById('demoOffset');if(off)off.textContent='-86.520 mm';
+    const oh=document.getElementById('demoOffsetHint');if(oh)oh.textContent='示例刀长补偿值 · 已生成记录';
     playToolBeep();
     const now=new Date().toLocaleTimeString('zh-CN',{hour12:false});
-    const list=document.getElementById('toolEvent');
-    if(list)list.textContent='['+now+'] 对刀触发已记录：X -12.438 / Y 3.216 / Z -86.520；可用于刀长测量与刀补计算。';
+    const event=document.getElementById('toolEvent');
+    if(event)event.textContent='['+now+'] 对刀触发已记录：X '+x+' / Y '+y+' / Z '+z+'；可用于刀长测量与刀补计算。';
   },4700));
   toolDemoTimers.push(setTimeout(()=>{
+    setDemoStage(4,'对刀完成 · 结果已确认','本次对刀演示结束。触发坐标已记录，刀长补偿结果已生成。','已触发','检测完成：坐标锁存成功，结果已写入本次演示记录。');
     setToolSetterState('green','绿灯：本次触发坐标已保存，检测流程结束，等待下一次对刀。');
+    const report=document.getElementById('demoReport');if(report)report.hidden=false;
     toolDemoRunning=false;
     if(btn){btn.disabled=false;btn.textContent='↻ 再次演示对刀';}
+    if(restart){restart.disabled=false;restart.textContent='↻ 重新演示';}
   },6900));
 }
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),1900);}
