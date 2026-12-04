@@ -915,7 +915,7 @@ function selectDevice(el,n){
   if(n===4){runDevice04Check();return;}
   const currentState=el.classList.contains('running')?'运行中':el.classList.contains('ready')?'正常·待运行':'启动中';
   openDeviceModal('HPY-RS03 实训台 '+String(n).padStart(2,'0'),
-    '<p>设备型号：HPY-RS03 恒佩优立式一体化实训控制台</p>'+
+    '<p>设备型号：HPY-RS03 立式一体化实训控制台</p>'+
     '<p>设备状态：'+currentState+'</p>'+
     '<p>控制组件：数控显示屏、实体按键、急停按钮、手轮、三色信号灯</p>'+
     '<p>当前主轴转速：'+(currentState==='运行中'?'3200':'0')+' rpm　设备温度：36.5 ℃</p>'+
