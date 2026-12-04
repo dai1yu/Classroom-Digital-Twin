@@ -281,6 +281,33 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 
 .section-note{margin-left:auto;font-size:8px!important;color:#4e8995!important;letter-spacing:.8px!important}
 
+.tool-card{padding:11px;border:1px solid rgba(49,190,203,.25);border-radius:3px;background:linear-gradient(145deg,rgba(10,51,65,.66),rgba(4,25,38,.82));box-shadow:inset 0 1px 0 rgba(195,247,255,.035)}
+.tool-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#d8fbff;font-size:11px}
+.tool-card-head>div{display:flex;align-items:center;gap:7px}
+.tool-live-dot{width:7px;height:7px;border-radius:50%;background:#45e0b1;box-shadow:0 0 9px #45e0b1}
+.tool-station-tag{font-size:8px;color:#69aeb9;letter-spacing:1px}
+.tool-signal-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:11px 0}
+.tool-signal{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 3px;border:1px solid rgba(88,151,163,.17);border-radius:3px;background:rgba(3,25,37,.56);opacity:.46;transition:.2s}
+.tool-signal i{width:11px;height:11px;border-radius:50%;background:#263a43;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.tool-signal span{font-size:9px;color:#b9e2e7}.tool-signal small{font-size:7px;color:#6e9ea8;white-space:nowrap}
+.tool-signal.active{opacity:1;transform:translateY(-1px);background:rgba(15,66,78,.55)}
+#signalGreen.active{border-color:rgba(57,226,172,.5)}#signalGreen.active i{background:#32e0a5;box-shadow:0 0 12px #32e0a5}
+#signalAmber.active{border-color:rgba(255,190,77,.55)}#signalAmber.active i{background:#ffbd4d;box-shadow:0 0 12px #ffbd4d}
+#signalRed.active{border-color:rgba(255,91,102,.58)}#signalRed.active i{background:#ff5968;box-shadow:0 0 12px #ff5968}
+.tool-coordinate{display:grid;grid-template-columns:1.45fr 1fr;gap:7px;margin:8px 0}
+.tool-coordinate>div{padding:8px;border:1px solid rgba(60,148,161,.16);background:rgba(2,20,31,.5);min-width:0}
+.tool-coordinate small{display:block;color:#6faab4;font-size:8px;margin-bottom:5px}
+.tool-coordinate b{display:block;color:#dffaff;font-size:10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tool-event{min-height:34px;padding:7px 8px;border-left:2px solid #3cdbac;background:rgba(32,155,122,.08);color:#9bdacb;font-size:9px;line-height:1.6}
+.tool-event.warning{border-left-color:#ffbd4d;background:rgba(166,117,32,.10);color:#f0cc8b}
+.tool-event.triggered{border-left-color:#ff5968;background:rgba(157,43,55,.13);color:#ffb0b6}
+.tool-actions{display:flex;gap:6px;margin-top:9px}
+.tool-actions button{flex:1;min-width:0;padding:7px 5px;border-radius:2px;font-size:8px;cursor:pointer}
+.tool-demo-btn{border:1px solid rgba(38,212,205,.48);background:rgba(0,131,145,.22);color:#bdfaff}
+.tool-beep-btn{border:1px solid rgba(117,152,164,.28);background:rgba(22,49,61,.58);color:#9ec7ce}
+.tool-note{margin-top:8px;color:#648f99;font-size:7px;line-height:1.6}
+
+
 
 /* ===== 面板精细化升级：层次、信息密度与可读性 ===== */
 .panel{
@@ -476,6 +503,28 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <div class="alert">10:12:08　工位04 急停状态待确认</div>
   <div class="alert ok">09:48:21　工位02 实训任务完成</div>
   <div class="alert ok">09:32:06　监控网络连接正常</div>
+  <div class="section-label">自动对刀检测 <span class="section-note">TOOL SETTER</span></div>
+  <div class="tool-card">
+    <div class="tool-card-head">
+      <div><span class="tool-live-dot" id="toolLiveDot"></span><b id="toolStateTitle">安全接近区间</b></div>
+      <span class="tool-station-tag">STATION 01</span>
+    </div>
+    <div class="tool-signal-row">
+      <div class="tool-signal active" id="signalGreen"><i></i><span>绿灯</span><small>安全接近</small></div>
+      <div class="tool-signal" id="signalAmber"><i></i><span>橙灯</span><small>临近对刀点</small></div>
+      <div class="tool-signal" id="signalRed"><i></i><span>红灯</span><small>触发记录</small></div>
+    </div>
+    <div class="tool-coordinate">
+      <div><small>触发坐标 X / Y / Z</small><b id="toolCoord">等待触发信号</b></div>
+      <div><small>刀长补偿记录</small><b id="toolOffset">--</b></div>
+    </div>
+    <div class="tool-event" id="toolEvent">刀尖正在接近对刀面，当前处于安全距离</div>
+    <div class="tool-actions">
+      <button class="tool-demo-btn" id="toolDemoBtn" onclick="startToolSetterDemo()">▶ 启动对刀演示</button>
+      <button class="tool-beep-btn" id="toolBeepBtn" onclick="toggleToolBeep()">♫ 蜂鸣关闭</button>
+    </div>
+    <div class="tool-note">演示逻辑：绿＝安全接近；橙＝临近触发点；红＝接触对刀面并记录坐标。模拟信号，非真实机床测量。</div>
+  </div>
 </div>
 
 <div class="actionbar">
@@ -547,6 +596,14 @@ controls.minPolarAngle=.18;
 controls.update();
 const defaultPos=new THREE.Vector3(16.2,9.1,21.8);
 const defaultTarget=new THREE.Vector3(0,1.95,-0.5);
+window.setToolTowerState=(index,state)=>{
+ const tower=toolTowerLights[index];if(!tower)return;
+ const active={green:state==='green',amber:state==='amber',red:state==='red'};
+ Object.entries(tower).forEach(([name,lens])=>{
+   lens.material.emissiveIntensity=active[name]?1.15:.055;
+   lens.material.color.setHex(name==='green'?0x24e6a5:name==='amber'?0xffbf4b:0xf0444e);
+ });
+};
 
 scene.add(new THREE.HemisphereLight(0xc8f3ff,0x253b45,2.45));
 const key=new THREE.DirectionalLight(0xf1fbff,3.25);key.position.set(-12,24,15);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-24;key.shadow.camera.right=24;key.shadow.camera.top=24;key.shadow.camera.bottom=-24;scene.add(key);
@@ -611,6 +668,7 @@ for(const z of [6.5,7.2])box(scene,0,.028,z,25,.025,.035,safety,false);
 // Console materials and equipment groups
 const cabinet=mat(0xa9bec3,.66,.31), cabinetDark=mat(0x344f5b,.72,.30), black=mat(0x101d26,.52,.32), screenMat=new THREE.MeshStandardMaterial({color:0x061a27,emissive:0x079bb7,emissiveIntensity:.82,metalness:.25,roughness:.16}), keyMat=mat(0xd5e4e6,.42,.26), red=mat(0xf0444e,.18,.24,0x79151c), green=mat(0x24e6a5,.12,.2,0x08754d), amber=mat(0xffbf4b,.12,.22,0x7b4a0a);
 const stations=[];
+const toolTowerLights={};
 function makeConsole(x,z,index){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  // HPY-RS03: white one-piece mobile training console, based on the supplied reference photos
@@ -681,11 +739,15 @@ function makeConsole(x,z,index){
  // side-mounted coiled cable and protective conduit, routed down cabinet
  const cableCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(1.12,2.95,-.30),new THREE.Vector3(1.28,2.72,-.12),new THREE.Vector3(1.28,2.15,.15),new THREE.Vector3(1.30,1.25,.34),new THREE.Vector3(1.28,.35,.48)]);
  const cable=new THREE.Mesh(new THREE.TubeGeometry(cableCurve,42,.035,8,false),rubber);g.add(cable);
- // top mast and three-colour stack light
- cylinder(g,-.86,3.34,-.34,.045,.045,.24,silver,16);
- for(const [yy,material] of [[3.48,redButton],[3.62,amberLed],[3.76,greenLed]]){
-   const lamp=cylinder(g,-.86,yy,-.34,.085,.085,.115,material,20);stations.push(lamp);
- }
+ // industrial three-colour stack light: green bottom, amber middle, red top
+ cylinder(g,-.86,3.34,-.34,.052,.052,.24,silver,18);
+ cylinder(g,-.86,3.57,-.34,.115,.115,.52,black,24);
+ const towerGreen=cylinder(g,-.86,3.43,-.34,.086,.086,.115,greenLed,24);
+ const towerAmber=cylinder(g,-.86,3.57,-.34,.086,.086,.115,amberLed,24);
+ const towerRed=cylinder(g,-.86,3.71,-.34,.086,.086,.115,redButton,24);
+ for(const lens of [towerGreen,towerAmber,towerRed]){lens.material= lens.material.clone();lens.material.emissiveIntensity=.08;}
+ towerGreen.material.emissiveIntensity=.95;
+ toolTowerLights[index]={green:towerGreen,amber:towerAmber,red:towerRed};
  // ventilation slots, tiny screws and feet detail
  for(let i=0;i<8;i++)box(g,.48+i*.09,.40,.777,.055,.018,.012,black,false);
  for(const xx of [-.95,.95])for(const yy of [.30,1.55]){const screw=cylinder(g,xx,yy,.79,.025,.025,.018,silver,12);screw.rotation.x=Math.PI/2;}
@@ -808,6 +870,74 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 function updateClock(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleDateString('zh-CN')+' '+d.toLocaleTimeString('zh-CN',{hour12:false});document.getElementById('camTime').textContent='CAM-01　'+d.toLocaleTimeString('zh-CN',{hour12:false});}
 updateClock();setInterval(updateClock,1000);
 let alarmOn=false,patrolOn=false,taskNo=826;
+let toolDemoRunning=false,toolBeepEnabled=false,toolAudioContext=null,toolDemoTimers=[];
+function setToolSetterState(state,message){
+  ['Green','Amber','Red'].forEach(name=>{
+    const el=document.getElementById('signal'+name);
+    if(el)el.classList.toggle('active',name.toLowerCase()===state);
+  });
+  const title=document.getElementById('toolStateTitle');
+  const dot=document.getElementById('toolLiveDot');
+  const event=document.getElementById('toolEvent');
+  if(title)title.textContent=state==='green'?'安全接近区间':state==='amber'?'临近对刀点':'对刀触发 · 坐标已记录';
+  if(dot)dot.style.background=state==='green'?'#45e0b1':state==='amber'?'#ffbd4d':'#ff5968';
+  if(dot)dot.style.boxShadow='0 0 9px '+(state==='green'?'#45e0b1':state==='amber'?'#ffbd4d':'#ff5968');
+  if(event){event.className='tool-event'+(state==='amber'?' warning':state==='red'?' triggered':'');event.textContent=message;}
+  if(window.setToolTowerState)window.setToolTowerState(1,state);
+}
+function playToolBeep(){
+  if(!toolBeepEnabled)return;
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return;
+    if(!toolAudioContext)toolAudioContext=new Ctx();
+    if(toolAudioContext.state==='suspended')toolAudioContext.resume();
+    [0,0.19].forEach(delay=>{
+      const osc=toolAudioContext.createOscillator(),gain=toolAudioContext.createGain();
+      osc.type='sine';osc.frequency.value=880;
+      gain.gain.setValueAtTime(.0001,toolAudioContext.currentTime+delay);
+      gain.gain.exponentialRampToValueAtTime(.10,toolAudioContext.currentTime+delay+.015);
+      gain.gain.exponentialRampToValueAtTime(.0001,toolAudioContext.currentTime+delay+.12);
+      osc.connect(gain);gain.connect(toolAudioContext.destination);
+      osc.start(toolAudioContext.currentTime+delay);osc.stop(toolAudioContext.currentTime+delay+.13);
+    });
+  }catch(e){}
+}
+function toggleToolBeep(){
+  toolBeepEnabled=!toolBeepEnabled;
+  const btn=document.getElementById('toolBeepBtn');
+  if(btn)btn.textContent=toolBeepEnabled?'♫ 蜂鸣开启':'♫ 蜂鸣关闭';
+  if(toolBeepEnabled){
+    try{const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx){toolAudioContext=toolAudioContext||new Ctx();toolAudioContext.resume();}}catch(e){}
+    toast('对刀触发蜂鸣提示已开启');
+  }else toast('蜂鸣提示已关闭');
+}
+function startToolSetterDemo(){
+  if(toolDemoRunning){toast('对刀演示正在进行');return;}
+  toolDemoRunning=true;toolDemoTimers.forEach(clearTimeout);toolDemoTimers=[];
+  const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=true;btn.textContent='⏳ 对刀演示中';}
+  const coord=document.getElementById('toolCoord'),offset=document.getElementById('toolOffset');
+  if(coord)coord.textContent='等待红灯触发…';if(offset)offset.textContent='待计算';
+  setToolSetterState('green','绿灯：刀尖正在靠近对刀面，保持安全距离，尚未接触。');
+  toolDemoTimers.push(setTimeout(()=>{
+    setToolSetterState('amber','橙灯：刀尖已进入临近区间，即将到达对刀触发点，请减速观察。');
+  },2600));
+  toolDemoTimers.push(setTimeout(()=>{
+    setToolSetterState('red','红灯：已接触对刀面，触发信号到达，系统已锁存当前坐标。');
+    const x='X -12.438',y='Y 3.216',z='Z -86.520';
+    if(coord)coord.textContent=x+'  '+y+'  '+z;
+    if(offset)offset.textContent='Z补偿 -86.520 mm';
+    playToolBeep();
+    const now=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    const list=document.getElementById('toolEvent');
+    if(list)list.textContent='['+now+'] 对刀触发已记录：X -12.438 / Y 3.216 / Z -86.520；可用于刀长测量与刀补计算。';
+  },4700));
+  toolDemoTimers.push(setTimeout(()=>{
+    setToolSetterState('green','绿灯：本次触发坐标已保存，检测流程结束，等待下一次对刀。');
+    toolDemoRunning=false;
+    if(btn){btn.disabled=false;btn.textContent='↻ 再次演示对刀';}
+  },6900));
+}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),1900);}
 let device04Ready=false,device04Checking=false,device04Timer=null;
 function toggleEquipmentList(){
@@ -849,6 +979,7 @@ function setDeviceState(device,state,label){
     badge.textContent=label;
   }
   updateEquipmentCounters();
+setToolSetterState('green','绿灯：刀尖靠近但未触碰对刀面，处于安全接近区间。');
 }
 function updateDevice04Ready(){
   const device=document.getElementById('device04');
