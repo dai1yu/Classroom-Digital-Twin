@@ -563,9 +563,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .tool-demo-header{padding:15px 22px 12px!important}
 .tool-demo-header h2{font-size:20px!important}
 .tool-demo-statusbar{margin:10px 22px 0!important}
-.tool-demo-main{grid-template-columns:minmax(0,1.72fr) minmax(280px,.72fr)!important;gap:13px!important;padding:12px 22px!important}
+.tool-demo-main{grid-template-columns:minmax(0,1.9fr) minmax(280px,.72fr)!important;gap:13px!important;padding:12px 22px!important}
 .tool-demo-visual,.tool-demo-side{padding:12px!important}
-.tool-machine-scene.tool3d-scene{height:clamp(300px,48vh,560px)!important;min-height:300px!important;background:radial-gradient(ellipse at 50% 55%,#263b47 0%,#101f2a 48%,#06121c 100%)!important;position:relative!important;border:1px solid rgba(113,176,190,.28)!important}
+.tool-machine-scene.tool3d-scene{height:clamp(420px,58vh,680px)!important;min-height:420px!important;background:radial-gradient(ellipse at 50% 55%,#263b47 0%,#101f2a 48%,#06121c 100%)!important;position:relative!important;border:1px solid rgba(113,176,190,.28)!important}
 #tool3DCanvas{width:100%!important;height:100%!important;display:block!important;touch-action:none}
 .tool3d-hud{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;pointer-events:none;color:#cdeaf0;font-size:9px;letter-spacing:1px;text-shadow:0 2px 5px #000}
 .hud-live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#35e0ad;box-shadow:0 0 9px #35e0ad;margin-right:6px}
@@ -591,7 +591,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .tool-feed-scale{display:flex;width:100%;justify-content:space-between;color:#628d99;font-size:8px}
 .tool-demo-footer{padding:10px 22px!important}
 .tool-demo-report{margin:0 22px 12px!important}
-@media(max-width:900px){.tool-demo-mask{padding:4px!important}.tool-demo-window{width:99vw!important;height:98vh!important;max-height:98vh!important}.tool-demo-main{grid-template-columns:1fr!important;padding:8px 12px!important}.tool-machine-scene.tool3d-scene{height:42vh!important;min-height:260px!important}.tool-demo-controls{grid-template-columns:1fr!important;padding:9px 12px!important}.tool-demo-timeline{padding:0 12px 10px!important}.tool-demo-footer{padding:9px 12px!important}}
+@media(max-width:900px){.tool-demo-mask{padding:4px!important}.tool-demo-window{width:99vw!important;height:98vh!important;max-height:98vh!important}.tool-demo-main{grid-template-columns:1fr!important;padding:8px 12px!important}.tool-machine-scene.tool3d-scene{height:48vh!important;min-height:320px!important}.tool-demo-controls{grid-template-columns:1fr!important;padding:9px 12px!important}.tool-demo-timeline{padding:0 12px 10px!important}.tool-demo-footer{padding:9px 12px!important}}
 </style>
 </head>
 <body>
@@ -800,301 +800,122 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
 <script type="module">
-import * as THREE from 'three';
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-
-const canvas=document.getElementById('scene');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
-renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.32;
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x061724);
-scene.fog=new THREE.Fog(0x061724,42,105);
-const camera=new THREE.PerspectiveCamera(39,innerWidth/innerHeight,.1,150);
-camera.position.set(16.2,9.1,21.8);
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,1.95,-0.5);
-controls.enableDamping=true;controls.dampingFactor=.055;
-controls.minDistance=12;controls.maxDistance=39;
-controls.maxPolarAngle=Math.PI*.46;
-controls.minPolarAngle=.18;
-controls.update();
-const defaultPos=new THREE.Vector3(16.2,9.1,21.8);
-const defaultTarget=new THREE.Vector3(0,1.95,-0.5);
-window.setToolTowerState=(index,state)=>{
- const tower=toolTowerLights[index];if(!tower)return;
- const active={green:state==='green',amber:state==='amber',red:state==='red'};
- Object.entries(tower).forEach(([name,lens])=>{
-   lens.material.emissiveIntensity=active[name]?1.15:.055;
-   lens.material.color.setHex(name==='green'?0x24e6a5:name==='amber'?0xffbf4b:0xf0444e);
- });
-};
-
-scene.add(new THREE.HemisphereLight(0xc8f3ff,0x253b45,2.45));
-const key=new THREE.DirectionalLight(0xf1fbff,3.25);key.position.set(-12,24,15);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-24;key.shadow.camera.right=24;key.shadow.camera.top=24;key.shadow.camera.bottom=-24;scene.add(key);
-const cyanLight=new THREE.PointLight(0x00d9e8,52,46);cyanLight.position.set(-9,6,0);scene.add(cyanLight);
-const blueLight=new THREE.PointLight(0x168cff,34,40);blueLight.position.set(10,5,-8);scene.add(blueLight);
-
-const mat=(color,metalness=.25,roughness=.55,emissive=0x000000)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive});
-const floorMat=mat(0x687d83,.12,.78);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,25),floorMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(34,34,0x64818a,0x354f59);grid.position.y=-.055;scene.add(grid);
-const safety=mat(0xe3c34b,.12,.8);
-function box(parent,x,y,z,w,h,d,material,cast=true,receive=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m;}
-function cylinder(parent,x,y,z,r1,r2,h,material,segments=24){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
-function line(parent,a,b,color=0x4b8290,r=.025){const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),new THREE.MeshBasicMaterial({color}));m.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(m);return m;}
-
-// Room shell: walls, windows, door, ceiling beams and industrial lighting
-const wall=mat(0x234958,.24,.62), trim=mat(0x9ab7bf,.62,.38), glass=new THREE.MeshPhysicalMaterial({color:0x28718a,metalness:.28,roughness:.12,transparent:true,opacity:.72});
-box(scene,0,3.35,-10.7,34,6.8,.28,wall);
-box(scene,-16.85,3.35,0,.28,6.8,21.6,wall);
-box(scene,16.85,3.35,0,.28,6.8,21.6,wall);
-// Back wall window row
-for(const x of [-11,-5,1,7]){
- box(scene,x,4.15,-10.52,4.7,2.15,.08,glass,false);
- box(scene,x,5.24,-10.44,4.85,.10,.12,trim);
- box(scene,x,3.06,-10.44,4.85,.10,.12,trim);
- box(scene,x,4.15,-10.43,.10,2.25,.12,trim);
+let tool3d=null;
+function initToolSetter3D(){
+ const canvas=document.getElementById('tool3DCanvas'); if(!canvas||tool3d)return;
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
+ const scene=new T.Scene();scene.background=new T.Color(0x111d26);scene.fog=new T.Fog(0x111d26,18,34);
+ const camera=new T.PerspectiveCamera(34,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(9.8,6.7,12.5);
+ const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(0,2.15,0);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
+ scene.add(new T.HemisphereLight(0xe4f5ff,0x26313a,2.0));
+ const key=new T.DirectionalLight(0xfff3df,3.6);key.position.set(-7,12,9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;key.shadow.bias=-.00025;scene.add(key);
+ const fill=new T.DirectionalLight(0x78c9e8,1.7);fill.position.set(8,7,-6);scene.add(fill);
+ const inner=new T.PointLight(0xd9f5ff,22,12);inner.position.set(0,4.2,2.3);scene.add(inner);
+ const mat=(color,metalness=.3,roughness=.4,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
+ const shell=mat(0xcbd3d5,.36,.3),shellLight=mat(0xe4e8e8,.28,.32),shellDark=mat(0x25333d,.68,.31),graphite=mat(0x111c24,.72,.27),steel=mat(0x89999f,.86,.23),steelBright=mat(0xc5d0d1,.9,.19),rail=mat(0x465963,.82,.27),rubber=mat(0x17232a,.12,.72),glass=new T.MeshPhysicalMaterial({color:0x183746,metalness:.25,roughness:.12,transparent:true,opacity:.42,clearcoat:1}),cyan=mat(0x20cce0,.35,.22,{emissive:0x087b94,emissiveIntensity:.28}),amber=mat(0xe8aa36,.22,.35);
+ function box(p,x,y,z,w,h,d,m,bevel=false){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
+ function cyl(p,x,y,z,r1,r2,h,m,n=32){const o=new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
+ function rod(p,a,b,r,m){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A);const o=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),16),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());o.castShadow=true;p.add(o);return o;}
+ function line(p,a,b,r,m){const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const o=new T.Line(g,new T.LineBasicMaterial({color:m,transparent:true,opacity:.7}));p.add(o);return o;}
+ // Workshop floor and subtle industrial grid
+ const floor=box(scene,0,-.2,0,18,.35,14,mat(0x4a555b,.18,.76));floor.receiveShadow=true;
+ const grid=new T.GridHelper(18,36,0x397080,0x294653);grid.position.y=-.015;grid.material.transparent=true;grid.material.opacity=.28;scene.add(grid);
+ // Machine foundation: cast-iron plinth, feet and chamfer-like stacked skirts
+ box(scene,0,.25,0,8.5,.62,5.15,graphite);
+ box(scene,0,.62,0,8.15,.24,4.85,rail);
+ box(scene,0,.79,0,7.85,.18,4.62,steel);
+ box(scene,0,.91,0,7.55,.12,4.42,shellDark);
+ for(const x of [-3.55,3.55])for(const z of [-1.95,1.95]){cyl(scene,x,.02,z,.22,.24,.34,graphite);cyl(scene,x,.19,z,.16,.18,.08,steel);}
+ // Heavy rear casting and left electrical cabinet
+ box(scene,0,3.15,-1.78,7.6,4.75,.62,shellDark);
+ box(scene,-2.65,3.1,-1.35,2.25,4.35,1.55,shell);
+ box(scene,-2.65,3.1,-.54,2.05,3.35,.08,graphite);
+ box(scene,-2.65,3.1,-.48,1.83,3.02,.035,glass);
+ // Left cabinet ventilation louvers and service hatch
+ box(scene,-2.65,2.95,-.425,1.32,1.85,.035,mat(0x34434b,.55,.45));
+ for(let i=0;i<8;i++)for(let j=0;j<6;j++)box(scene,-3.20+i*.16,2.28+j*.20,-.39,.105,.105,.025,steel);
+ box(scene,-3.46,4.45,-.38,.16,.55,.08,steel);cyl(scene,-3.36,4.4,-.29,.045,.045,.09,graphite,16);
+ // Upper bridge and right support: robust gantry frame
+ box(scene,0,5.48,-1.32,6.75,.58,1.45,shell);
+ box(scene,3.15,3.22,-.75,.66,4.45,2.35,shell);
+ box(scene,3.15,3.25,.47,.5,3.55,.10,shellLight);
+ box(scene,3.15,3.25,.535,.35,3.18,.035,glass);
+ // Front door rails, thick lower sill and polished edges
+ box(scene,-.15,1.27,2.05,7.0,.48,.42,shell);
+ box(scene,-.15,5.03,1.85,7.0,.18,.22,shellLight);
+ for(const x of [-3.42,3.12]){box(scene,x,3.15,1.98,.22,3.65,.25,shellLight);box(scene,x,3.15,2.12,.055,3.3,.035,steel);}
+ // Sliding door glazing panels, leave center opening clear like a real accessible machine
+ box(scene,-1.78,3.22,2.00,2.75,3.42,.10,glass);
+ box(scene,1.78,3.22,2.00,2.35,3.42,.10,glass);
+ for(const x of [-3.08,-.42,.58,2.96]){box(scene,x,3.2,2.08,.045,3.15,.045,steel);}
+ box(scene,-3.02,3.12,2.18,.10,1.08,.12,graphite);box(scene,-3.02,3.12,2.26,.035,.8,.04,steel);
+ // Interior back wall ribs and bright machine work lights
+ for(let x=-2.4;x<=2.4;x+=.8)box(scene,x,3.3,-1.36,.045,3.8,.06,steel);
+ for(const x of [-2.5,2.5]){box(scene,x,4.75,.85,.09,.12,1.65,mat(0xe7f5f5,.05,.2,{emissive:0xa7dce5,emissiveIntensity:.45}));const l=new T.PointLight(0xd7f4ff,5,5);l.position.set(x,4.4,.5);scene.add(l);}
+ // Linear guideways, ball screws and X-axis carriage
+ for(const z of [-1.25,1.25]){box(scene,0,1.06,z,6.9,.12,.24,steel);box(scene,0,1.14,z,.0,.0,.0,steel);for(let x=-3.1;x<=3.1;x+=.38){cyl(scene,x,1.15,z,.035,.035,.055,graphite,12);}}
+ const carriage=new T.Group();carriage.position.set(.35,0,.15);scene.add(carriage);
+ box(carriage,0,1.30,0,3.7,.32,2.55,steel);
+ // T slots, rails and clamps
+ for(let z=-1.05;z<=1.05;z+=.35){box(carriage,0,1.475,z,3.45,.025,.045,graphite);box(carriage,0,1.49,z,3.10,.012,.012,steelBright);}
+ // Rotary trunnion / 4th-5th axis table assembly
+ cyl(carriage,0,1.66,-.05,.86,.86,.30,graphite);cyl(carriage,0,1.84,-.05,.72,.72,.13,steel);cyl(carriage,0,1.94,-.05,.57,.57,.12,rail);
+ const rotary=new T.Group();rotary.position.set(0,2.0,-.05);carriage.add(rotary);
+ cyl(rotary,0,.12,0,.48,.48,.24,steel);cyl(rotary,0,.28,0,.38,.38,.10,graphite);
+ // Workpiece: machined aluminium block with circular bores and stepped bosses
+ box(rotary,0,.58,0,1.28,.52,.92,steelBright);
+ for(const x of [-.39,.39]){cyl(rotary,x,.86,0,.19,.19,.035,graphite);cyl(rotary,x,.88,0,.12,.12,.025,steel);}
+ for(const x of [-.47,.47]){cyl(rotary,x,.37,.48,.07,.07,.16,steel);box(rotary,x,.30,.48,.15,.12,.12,graphite);}
+ // Spindle Z slide and head, detailed tool holder and collet
+ const zAxis=new T.Group();zAxis.position.set(-.2,.48,-.5);scene.add(zAxis);
+ box(zAxis,0,4.65,-1.08,1.85,1.55,1.55,shellDark);
+ box(zAxis,0,4.65,-.25,1.58,1.28,.16,steel);
+ box(zAxis,0,4.65,-.15,1.34,1.05,.08,blueMat());
+ for(const x of [-.69,.69])box(zAxis,x,4.65,-.08,.075,1.1,.08,graphite);
+ // Spindle nose with multiple precision rings
+ cyl(zAxis,0,3.72,.05,.48,.54,.72,steel);cyl(zAxis,0,3.31,.05,.38,.43,.16,graphite);
+ cyl(zAxis,0,3.15,.05,.29,.34,.18,steelBright);cyl(zAxis,0,2.99,.05,.20,.25,.18,graphite);
+ cyl(zAxis,0,2.83,.05,.14,.19,.16,steel);cyl(zAxis,0,2.68,.05,.095,.13,.16,graphite);
+ const toolBody=cyl(zAxis,0,2.39,.05,.07,.10,.48,steelBright,24);
+ cyl(zAxis,0,2.62,.05,.12,.12,.07,graphite,24);
+ const toolTip=new T.Mesh(new T.ConeGeometry(.055,.16,24),steelBright);toolTip.position.set(0,2.07,.05);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
+ // Spindle cooling hoses and cable carrier
+ const hosePts=[new T.Vector3(.78,5.2,-1.35),new T.Vector3(1.0,4.95,-1.0),new T.Vector3(1.02,4.15,-.55),new T.Vector3(.78,3.8,-.15)];
+ zAxis.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hosePts),48,.065,12,false),mat(0x151f26,.35,.36)));
+ for(let i=0;i<8;i++)box(zAxis,-.82,4.1+i*.14,-1.05,.055,.06,1.12,steel);
+ // Coolant nozzles and translucent blue coolant stream
+ rod(scene,[2.25,4.55,.55],[.65,3.35,.25],.055,steel);rod(scene,[2.12,4.5,.6],[.72,3.22,.3],.027,cyan);
+ const coolantCurve=new T.CatmullRomCurve3([new T.Vector3(2.08,4.45,.58),new T.Vector3(1.55,4.12,.5),new T.Vector3(.95,3.5,.32),new T.Vector3(.20,2.85,.1)]);
+ const coolant=new T.Mesh(new T.TubeGeometry(coolantCurve,48,.018,8,false),new T.MeshBasicMaterial({color:0x2ddcf2,transparent:true,opacity:.85}));scene.add(coolant);
+ // Tool setter unit at front-right of the table, with sensor cap and luminous ring
+ const setter=new T.Group();setter.position.set(1.62,1.53,.95);scene.add(setter);
+ cyl(setter,0,.10,0,.43,.43,.20,graphite);cyl(setter,0,.24,0,.34,.34,.09,steel);cyl(setter,0,.34,0,.27,.27,.09,steelBright);
+ cyl(setter,0,.44,0,.22,.22,.10,graphite);cyl(setter,0,.52,0,.28,.28,.07,amber);
+ const sensorTop=cyl(setter,0,.59,0,.24,.24,.07,steelBright);
+ const sensorRing=new T.Mesh(new T.TorusGeometry(.22,.022,12,48),mat(0x35dce8,.45,.2,{emissive:0x0a8391,emissiveIntensity:.2}));sensorRing.rotation.x=Math.PI/2;sensorRing.position.y=.64;setter.add(sensorRing);
+ // Small bolts, seams, service panels, warning decals, feet and chips
+ for(const x of [-3.35,-2.0,2.0,3.35])for(const z of [-1.7,1.7])cyl(scene,x,1.03,z,.045,.045,.035,steelBright,12);
+ for(let i=0;i<14;i++){const chip=box(scene,Math.sin(i*2.4)*2.2,1.03,Math.cos(i*1.7)*1.4,.045,.018,.12,steel);chip.rotation.y=i*.73;}
+ box(scene,-3.8,1.35,2.18,.32,.24,.04,amber);
+ const axisLabels=new T.Group();scene.add(axisLabels);
+ let zTarget=.48,zCurrent=.48,phase='idle',rpm=0,spin=0;
+ const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+ const ro=new ResizeObserver(resize);ro.observe(canvas);
+ function animate(){requestAnimationFrame(animate);controls.update();zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
+  const hit=phase==='contact';sensorRing.material.emissiveIntensity=hit?1.5:.2;sensorRing.material.emissive.setHex(hit?0x23dce8:0x0a8391);
+  coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
+ animate();
+ tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
 }
-// Teaching display wall: large interactive board, side rails and status strip
-box(scene,-1.8,2.55,-10.43,7.4,2.45,.16,mat(0x0b202c,.45,.25),false);
-box(scene,-1.8,2.55,-10.32,7.08,2.12,.035,mat(0x102f40,.25,.2,0x062b3a),false);
-for(let i=0;i<7;i++)box(scene,-4.7+i*.88,3.18,-10.285,.62,.035,.018,mat(0x21c6d5,.1,.25,0x087e92),false);
-for(let i=0;i<4;i++)box(scene,-4.65,2.72-i*.28,-10.285,2.1-i*.25,.025,.018,mat(0x5b9eaa,.1,.35,0x092b38),false);
-box(scene,-1.8,1.28,-10.31,7.5,.08,.10,trim,false);
-// right rear entry door
-box(scene,14.9,1.55,-10.48,2.2,3.05,.12,mat(0x234b5b),false);
-box(scene,14.25,1.55,-10.38,.08,2.6,.08,trim,false);
-cylinder(scene,15.55,1.5,-10.25,.055,.055,.12,mat(0xd8c77b));
-// ceiling rafters and roof ribs
-for(const z of [-9,-5,-1,3,7,10])box(scene,0,6.45,z,34,.18,.18,trim,false);
-for(const x of [-16,-11,-6,-1,4,9,14])box(scene,x,6.42,0,.16,.16,21,trim,false);
-// ventilation ducts
-box(scene,-12,5.95,-1,1.0,.62,18,mat(0x526f79,.65,.5));
-for(const z of [-7,-2,3,8]){box(scene,-12,5.55,z,.52,.62,.52,trim);}
-// LED fixtures
-for(const x of [-10,-3,4,11])for(const z of [-6,2,8]){
- box(scene,x,6.13,z,3.2,.13,.48,mat(0xd7f6fa,.18,.22,0x2c7788),false);
- const lamp=new THREE.PointLight(0xb8f5ff,7.5,10);lamp.position.set(x,5.85,z);scene.add(lamp);
-}
-// Yellow walkway and station outlines
-for(const x of [-14,14])box(scene,x,.015,0,.10,.025,19,safety,false);
-box(scene,0,.018,9,27,.025,.10,safety,false);
-box(scene,0,.018,-8.9,27,.025,.10,safety,false);
-for(const x of [-11,-6,-1,4,9])box(scene,x,.02,0,.045,.025,16,safety,false);
-// Individual machine work bays, aisle arrows and floor reflectors
-for(const x of [-9,-3,3,9]){
- box(scene,x,.028,-4.8,3.25,.028,2.45,mat(0x78969b,.1,.8),false);
- box(scene,x,.035,-6.05,2.7,.025,.045,safety,false);
- box(scene,x,.035,-3.55,2.7,.025,.045,safety,false);
-}
-for(const z of [6.5,7.2])box(scene,0,.028,z,25,.025,.035,safety,false);
-
-// Console materials and equipment groups
-const cabinet=mat(0xa9bec3,.66,.31), cabinetDark=mat(0x344f5b,.72,.30), black=mat(0x101d26,.52,.32), screenMat=new THREE.MeshStandardMaterial({color:0x061a27,emissive:0x079bb7,emissiveIntensity:.82,metalness:.25,roughness:.16}), keyMat=mat(0xd5e4e6,.42,.26), red=mat(0xf0444e,.18,.24,0x79151c), green=mat(0x24e6a5,.12,.2,0x08754d), amber=mat(0xffbf4b,.12,.22,0x7b4a0a);
-const stations=[];
-const toolTowerLights={};
-function makeConsole(x,z,index){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- // HPY-RS03: white one-piece mobile training console, based on the supplied reference photos
- const white=new THREE.MeshStandardMaterial({color:0xe8e9e6,metalness:.16,roughness:.34});
- const whiteSide=new THREE.MeshStandardMaterial({color:0xd8dcda,metalness:.20,roughness:.42});
- const blackGlass=new THREE.MeshPhysicalMaterial({color:0x07131b,metalness:.42,roughness:.12,clearcoat:.9,clearcoatRoughness:.08});
- const darkPanel=new THREE.MeshStandardMaterial({color:0x171e23,metalness:.38,roughness:.34});
- const silver=new THREE.MeshStandardMaterial({color:0x9da8aa,metalness:.78,roughness:.25});
- const rubber=new THREE.MeshStandardMaterial({color:0x171b1e,metalness:.12,roughness:.72});
- const redButton=new THREE.MeshStandardMaterial({color:0xe51d25,metalness:.12,roughness:.28,emissive:0x370000});
- const greenLed=new THREE.MeshStandardMaterial({color:0x26e5a5,emissive:0x087a54,emissiveIntensity:.8});
- const amberLed=new THREE.MeshStandardMaterial({color:0xffc34b,emissive:0x754000,emissiveIntensity:.7});
- const blueLed=new THREE.MeshStandardMaterial({color:0x2ac6ef,emissive:0x075b88,emissiveIntensity:.8});
- // Low, wide wheeled base and broad white cabinet body
- box(g,0,.12,0,2.55,.20,1.72,rubber);
- for(const xx of [-1.02,1.02])for(const zz of [-.62,.62]){
-   const caster=cylinder(g,xx,.10,zz,.105,.105,.10,silver,18);caster.rotation.x=Math.PI/2;
-   cylinder(g,xx,.055,zz,.055,.055,.08,rubber,16);
- }
- box(g,0,.94,-.02,2.35,1.58,1.48,white);
- // front lower access panel, seams and vent grille
- box(g,0,.91,.735,2.12,1.38,.035,whiteSide,false);
- box(g,.52,.91,.765,.72,.74,.025,white,false);
- for(let i=0;i<9;i++)box(g,.20+i*.075,.52,.789,.045,.018,.012,silver,false);
- box(g,-.78,1.48,.765,.06,.23,.035,silver,false);
- // upper sloped monitor housing: angled rear spine with large framed widescreen
- const back=box(g,0,2.30,-.28,2.18,1.54,.18,white);back.rotation.x=-.17;
- // screen frame tilted slightly backward
- const frame=box(g,0,2.52,.00,2.02,1.25,.16,blackGlass);frame.rotation.x=-.12;
- const screen=box(g,0,2.53,.092,1.78,1.00,.025,new THREE.MeshStandardMaterial({color:0x102b36,emissive:0x063344,emissiveIntensity:.48,metalness:.22,roughness:.18}));screen.rotation.x=-.12;
- // screen content lines and status blocks
- for(let i=0;i<5;i++)box(g,-.70+i*.30,2.91,.113,.22,.025,.008,mat(0x4ac5d4,.05,.3,0x0a4b5b),false);
- for(let i=0;i<4;i++)box(g,-.69,2.73-i*.13,.115,.42-i*.035,.018,.008,mat(0x73aeb8,.05,.4,0x092e3a),false);
- box(g,.48,2.70,.116,.42,.38,.012,mat(0x123f50,.1,.25,0x07556b),false);
- // HPY-RS03 model name strip above screen
- box(g,0,3.18,-.005,1.92,.19,.10,whiteSide,false);
- // desk / operator shelf projecting forward
- box(g,0,1.72,.86,2.78,.18,1.02,white);
- box(g,0,1.615,.91,2.70,.055,.94,mat(0x262b2e,.28,.5),false);
- // angled black control deck, with dense real-world button layout
- const deck=box(g,0,1.91,.93,1.78,.10,.68,darkPanel);deck.rotation.x=-.16;
- // panel border
- box(g,0,1.975,.93,1.82,.025,.72,silver,false).rotation.x=-.16;
- // rows of illuminated and physical keys
- for(let r=0;r<3;r++)for(let c=0;c<7;c++){
-   const bx=-.68+c*.225, by=1.93-r*.105;
-   const color=(r===2&&c===1)?redButton:((r===0&&c===5)?amberLed:((c===0&&r===1)?greenLed:keyMat));
-   box(g,bx,by,1.245,.115,.055,.065,color,false);
-   box(g,bx,by+.035,1.282,.09,.012,.012,black,false);
- }
- // rotary selectors and knobs (cylinders face forward)
- for(const [kx,ky,rr] of [[-.64,2.09,.095],[-.28,2.09,.105],[.12,2.09,.085],[.48,2.09,.085],[.72,2.09,.075]]){
-   const collar=cylinder(g,kx,ky,1.20,rr*1.28,rr*1.28,.07,silver,24);collar.rotation.x=Math.PI/2;
-   const knob=cylinder(g,kx,ky,1.25,rr,rr,.10,black,24);knob.rotation.x=Math.PI/2;
-   box(g,kx,ky+rr*.55,1.31,.018,rr*.48,.018,white,false);
- }
- // large emergency stop with yellow safety collar
- const collar=cylinder(g,-.70,1.79,1.22,.19,.19,.09,amberLed,32);collar.rotation.x=Math.PI/2;
- const eStop=cylinder(g,-.70,1.79,1.30,.135,.135,.12,redButton,32);eStop.rotation.x=Math.PI/2;
- // separate manual pulse handwheel mounted on right side of control deck
- const wheel=new THREE.Mesh(new THREE.TorusGeometry(.19,.027,12,36),silver);wheel.position.set(1.05,1.91,1.13);wheel.rotation.x=Math.PI/2;g.add(wheel);
- const hub=cylinder(g,1.05,1.91,1.16,.065,.065,.10,black,24);hub.rotation.x=Math.PI/2;
- const spoke1=box(g,1.05,1.91,1.19,.025,.32,.025,silver,false);const spoke2=box(g,1.05,1.91,1.19,.32,.025,.025,silver,false);
- // keyboard on the work shelf, separate keycaps and space bar
- box(g,-.40,1.69,1.24,1.16,.055,.40,rubber,false);
- for(let r=0;r<4;r++)for(let c=0;c<13;c++)box(g,-.91+c*.085,1.73-r*.025,1.39-r*.085,.064,.018,.055,mat(0x9ca8aa,.12,.45),false);
- box(g,-.42,1.655,1.13,.38,.025,.07,mat(0xb8c0c0,.12,.55),false);
- // side-mounted coiled cable and protective conduit, routed down cabinet
- const cableCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(1.12,2.95,-.30),new THREE.Vector3(1.28,2.72,-.12),new THREE.Vector3(1.28,2.15,.15),new THREE.Vector3(1.30,1.25,.34),new THREE.Vector3(1.28,.35,.48)]);
- const cable=new THREE.Mesh(new THREE.TubeGeometry(cableCurve,42,.035,8,false),rubber);g.add(cable);
- // industrial three-colour stack light: green bottom, amber middle, red top
- cylinder(g,-.86,3.34,-.34,.052,.052,.24,silver,18);
- cylinder(g,-.86,3.57,-.34,.115,.115,.52,black,24);
- const towerGreen=cylinder(g,-.86,3.43,-.34,.086,.086,.115,greenLed,24);
- const towerAmber=cylinder(g,-.86,3.57,-.34,.086,.086,.115,amberLed,24);
- const towerRed=cylinder(g,-.86,3.71,-.34,.086,.086,.115,redButton,24);
- for(const lens of [towerGreen,towerAmber,towerRed]){lens.material= lens.material.clone();lens.material.emissiveIntensity=.08;}
- towerGreen.material.emissiveIntensity=.95;
- toolTowerLights[index]={green:towerGreen,amber:towerAmber,red:towerRed};
- // ventilation slots, tiny screws and feet detail
- for(let i=0;i<8;i++)box(g,.48+i*.09,.40,.777,.055,.018,.012,black,false);
- for(const xx of [-.95,.95])for(const yy of [.30,1.55]){const screw=cylinder(g,xx,yy,.79,.025,.025,.018,silver,12);screw.rotation.x=Math.PI/2;}
- // small manufacturer badge on cabinet front
- box(g,0,1.12,.795,.72,.20,.025,white,false);
- box(g,0,1.13,.815,.58,.09,.012,mat(0x174a7a,.2,.3),false);
- // subtle side service panel
- box(g,1.185,1.02,-.12,.035,.68,.68,whiteSide,false);
- for(let i=0;i<6;i++)box(g,1.21,.78+i*.085,-.12,.018,.025,.44,silver,false);
- stations.push(g);return g;
-}
-// 7 machines arranged in two orderly rows, leaving central aisle
-const pos=[[-9,-4.8],[-3,-4.8],[3,-4.8],[9,-4.8],[-6,3.0],[0,3.0],[6,3.0]];
-pos.forEach((p,i)=>makeConsole(p[0],p[1],i+1));
-
-// Student work tables, chairs and instructor desk
-function makeDesk(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- box(g,0,1.02,0,2.0,.14,1.1,mat(0x5d8490,.5,.48));
- for(const xx of [-.82,.82])for(const zz of [-.38,.38])box(g,xx,.50,zz,.10,1.0,.10,black);
- box(g,0,1.48,-.32,.82,.62,.10,black);box(g,0,1.48,-.255,.72,.48,.025,screenMat,false);
- box(g,0,1.10,.22,.70,.035,.34,mat(0x273d48),false);
-}
-function makeChair(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- box(g,0,.58,0,.58,.14,.58,mat(0x315b6b));
- box(g,0,.96,-.24,.58,.68,.13,mat(0x416f7e));
- for(const xx of [-.22,.22])for(const zz of [-.22,.22])box(g,xx,.29,zz,.055,.55,.055,trim);
-}
-makeDesk(-12,1);makeDesk(12,1);makeDesk(-12,-4);makeDesk(12,-4);
-[[-12,2.2],[-10.3,2.2],[10.3,2.2],[12,2.2],[-12,-2.3],[12,-2.3],[-12,-5.5],[12,-5.5]].forEach(p=>makeChair(...p));
-// student terminal keyboards, desktop lamps and stools
-for(const [x,z] of [[-12,1],[12,1],[-12,-4],[12,-4]]){
- box(scene,x,1.12,z+.23,.72,.045,.28,mat(0x172d38,.45,.35),false);
- for(let k=0;k<5;k++)box(scene,x-.27+k*.135,1.15,z+.23,.09,.018,.13,mat(0x6d8990,.35,.4),false);
- cylinder(scene,x+.72,1.28,z-.25,.055,.055,.34,trim,12);
- const glow=new THREE.PointLight(0x39cfe0,1.2,2);glow.position.set(x+.72,1.55,z-.25);scene.add(glow);
-}
-// teacher podium
-box(scene,-13,.72,7,2.6,1.4,1.5,mat(0x3d6675));box(scene,-13,1.65,6.6,1.0,.65,.12,black);box(scene,-13,1.65,6.53,.88,.52,.025,screenMat,false);
-// CCTV cameras with bracket and lens
-function makeCCTV(x,z,rot=0){
- const g=new THREE.Group();g.position.set(x,5.4,z);g.rotation.y=rot;scene.add(g);
- box(g,0,.15,0,.48,.16,.42,trim);line(g,[0,.1,0],[0,-.08,.38],0x8bb6c0,.035);
- box(g,0,-.16,.55,.42,.26,.52,black);cylinder(g,0,-.16,.83,.12,.12,.10,mat(0x8fbcc7),20);
- const lens=new THREE.Mesh(new THREE.CircleGeometry(.085,20),new THREE.MeshBasicMaterial({color:0x15ddec}));lens.position.set(0,-.16,.89);g.add(lens);
-}
-makeCCTV(-15,-9,.6);makeCCTV(15,-9,2.5);makeCCTV(-15,9,-.6);makeCCTV(15,9,-2.5);
-
-// Human silhouettes for classroom scale
-function limbBetween(parent,a,b,radius,material){
- const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);
- const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,d.length(),12),material);
- mesh.position.copy(A.add(B).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;parent.add(mesh);
- const joint=new THREE.Mesh(new THREE.SphereGeometry(radius*1.02,12,10),material);joint.position.set(...b);joint.castShadow=true;parent.add(joint);return mesh;
-}
-function makePerson(x,z,shirt=0x286b87,pose='standing'){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const skin=new THREE.MeshStandardMaterial({color:0xc99573,roughness:.78});
- const top=new THREE.MeshStandardMaterial({color:shirt,roughness:.72});
- const pants=new THREE.MeshStandardMaterial({color:0x263744,roughness:.82});
- const shoe=new THREE.MeshStandardMaterial({color:0x151e24,roughness:.8});
- const hair=new THREE.MeshStandardMaterial({color:0x20252a,roughness:.9});
- // human proportions, layered torso, neck, head and face
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.48,7,14),top);torso.position.set(0,1.16,0);torso.castShadow=true;g.add(torso);
- const collar=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,8,18),mat(0xd6dfe0,.05,.75));collar.position.set(0,1.40,.02);collar.rotation.x=Math.PI/2;g.add(collar);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.16,14),skin);neck.position.y=1.53;g.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.17,24,20),skin);head.scale.set(.91,1.12,.90);head.position.set(0,1.75,.015);head.castShadow=true;g.add(head);
- // ears, hair cap, brows and eyes add facial definition
- for(const side of [-1,1]){
-  const ear=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),skin);ear.position.set(side*.16,1.75,.005);g.add(ear);
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),black);eye.position.set(side*.055,1.78,.164);g.add(eye);
-  const brow=new THREE.Mesh(new THREE.BoxGeometry(.045,.012,.012),hair);brow.position.set(side*.055,1.81,.16);g.add(brow);
- }
- const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.174,20,12,0,Math.PI*2,0,Math.PI*.58),hair);hairCap.position.set(0,1.82,-.008);g.add(hairCap);
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),skin);nose.position.set(0,1.735,.17);g.add(nose);
- // trousers, knees and shoes; two articulated legs
- for(const side of [-1,1]){
-  const hip=[side*.105,.91,0],knee=[side*.13,.49,.025],ankle=[side*.14,.13,.05];
-  limbBetween(g,hip,knee,.095,pants);limbBetween(g,knee,ankle,.075,pants);
-  const foot=new THREE.Mesh(new THREE.BoxGeometry(.16,.09,.28),shoe);foot.position.set(side*.14,.075,.13);foot.castShadow=true;g.add(foot);
- }
- // arms with shoulder, elbow, forearm and hands; relaxed / operating pose
- for(const side of [-1,1]){
-  const shoulder=[side*.22,1.35,0];
-  const elbow=pose==='operating'?[side*.36,1.12,.28]:[side*.36,1.05,.04];
-  const hand=pose==='operating'?[side*.28,1.12,.55]:[side*.43,.78,.08];
-  limbBetween(g,shoulder,elbow,.075,top);limbBetween(g,elbow,hand,.055,top);
-  const palm=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),skin);palm.position.set(...hand);g.add(palm);
-  for(let f=0;f<3;f++)limbBetween(g,[hand[0]+(f-1)*.018,hand[1]-.015,hand[2]],[hand[0]+(f-1)*.022,hand[1]-.07,hand[2]+.015],.012,skin);
- }
- // safety helmet: hard shell + brim, not a floating sphere
- const helmetShell=new THREE.Mesh(new THREE.SphereGeometry(.205,24,14,0,Math.PI*2,0,Math.PI/2),amber);helmetShell.scale.set(1.05,.72,1.0);helmetShell.position.set(0,1.91,0);g.add(helmetShell);
- const brim=new THREE.Mesh(new THREE.CylinderGeometry(.225,.225,.025,24),amber);brim.position.set(0,1.88,0);g.add(brim);
- // small reflective vest strips
- for(const yy of [1.05,1.24]){const strip=new THREE.Mesh(new THREE.BoxGeometry(.40,.035,.012),mat(0xe7d27b,.1,.45));strip.position.set(0,yy,.225);g.add(strip);}
- return g;
-}
-const people=[makePerson(-10,-1.2,0x286b87,'operating'),makePerson(10,-1.5,0x6a596f,'standing'),makePerson(-13,4,0x326e63,'standing')];
-// Ceiling-mounted camera viewing frustum hints
-const frustumMat=new THREE.LineBasicMaterial({color:0x16d9df,transparent:true,opacity:.18});
-for(const [x,z] of [[-15,-9],[15,-9]]){const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,5.3,z),new THREE.Vector3(x-2,1.0,z+3),new THREE.Vector3(x+2,1.0,z+3),new THREE.Vector3(x,5.3,z)]);scene.add(new THREE.Line(geo,frustumMat));}
-
-let patrol=false, alarm=false, taskNo=826;
-window.addEventListener('reset-twin-camera',()=>{camera.position.copy(defaultPos);controls.target.copy(defaultTarget);controls.update();});
-window.addEventListener('twin-patrol',e=>{patrol=!!e.detail;});
-let last=0;
-function animate(t){
- requestAnimationFrame(animate);
- const sec=t*.001;
- stations.forEach((lamp,i)=>{if(lamp.material && lamp.material.emissive) lamp.material.emissiveIntensity=.55+.25*Math.sin(sec*2+i*.4);});
- if(patrol){people[0].position.x=-10+Math.sin(sec*.55)*2.3;people[0].position.z=-1.2+Math.cos(sec*.55)*1.0;}
- controls.update();renderer.render(scene,camera);
-}
-requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
+window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
+window.updateToolSetter3D=(z,phase,rpm)=>{if(tool3d){tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);}};
+window.addEventListener('resize',()=>tool3d&&tool3d.resize());
 </script>
 
 <script type="module">
