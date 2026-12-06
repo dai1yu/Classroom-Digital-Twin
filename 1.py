@@ -576,13 +576,13 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .axis-value span{font-size:8px;color:#8daeb8}
 .axis-value b{font-size:12px;font-variant-numeric:tabular-nums;color:#e4fbff}
 .axis-value em{font-style:normal;font-size:8px;color:#82aab4}
-.axis-x i{color:#ff6868}.axis-y i{color:#62e39c}.axis-z i{color:#62b8ff}
+.axis-x i{color:#58aaff}.axis-y i{color:#ffad45}.axis-z i{color:#ff5656}
 .axis-rpm{padding-top:6px;margin-top:4px;border-top:1px solid #ffffff18;color:#91b5c0}
 .axis-rpm b{color:#e4fbff}
 .tool3d-axis-legend{position:absolute;left:12px;top:42px;display:flex;gap:7px;flex-wrap:wrap;padding:7px 9px;border:1px solid #6b9eaa55;border-radius:6px;background:#061824d9;color:#d7edf1;font-size:9px;pointer-events:none}
 .tool3d-axis-legend span{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .axis-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-.axis-x-dot{background:#ff6868;box-shadow:0 0 8px #ff6868}.axis-y-dot{background:#62e39c;box-shadow:0 0 8px #62e39c}.axis-z-dot{background:#62b8ff;box-shadow:0 0 8px #62b8ff}
+.axis-x-dot{background:#58aaff;box-shadow:0 0 8px #58aaff}.axis-y-dot{background:#ffad45;box-shadow:0 0 8px #ffad45}.axis-z-dot{background:#ff5656;box-shadow:0 0 8px #ff5656}
 .tool3d-help{position:absolute;left:11px;bottom:10px;font-size:9px;color:#9bbcc5;background:rgba(4,17,26,.7);padding:5px 8px;border-radius:3px;pointer-events:none}
 .tool3d-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;color:rgba(106,221,230,.18);pointer-events:none}
 .tool-demo-visual{min-width:0}
@@ -1170,9 +1170,32 @@ function initToolSetter3D(){
  // Interior back wall ribs and bright machine work lights
  for(let x=-2.4;x<=2.4;x+=.8)box(scene,x,3.3,-1.36,.045,3.8,.06,steel);
  for(const x of [-2.5,2.5]){box(scene,x,4.75,.85,.09,.12,1.65,mat(0xe7f5f5,.05,.2,{emissive:0xa7dce5,emissiveIntensity:.45}));const l=new T.PointLight(0xd7f4ff,5,5);l.position.set(x,4.4,.5);scene.add(l);}
- // Linear guideways, ball screws and X-axis carriage
- for(const z of [-1.25,1.25]){box(scene,0,1.06,z,6.9,.12,.24,steel);box(scene,0,1.14,z,.0,.0,.0,steel);for(let x=-3.1;x<=3.1;x+=.38){cyl(scene,x,1.15,z,.035,.035,.055,graphite,12);}}
- const carriage=new T.Group();carriage.position.set(.35,0,.15);scene.add(carriage);
+ // 真实三轴叠层运动机构：Y轴底层滑台沿机床前后(Z世界轴)移动，X轴工作台在其上左右移动
+ // 固定Y向精密导轨（机床前后方向），安装在底座上
+ for(const x of [-2.35,2.35]){
+  box(scene,x,1.04,0,.22,.16,3.55,steel);
+  box(scene,x,1.13,0,.105,.055,3.28,steelBright);
+  for(let z=-1.48;z<=1.48;z+=.34)cyl(scene,x,1.17,z,.035,.035,.045,graphite,12);
+ }
+ // Y向滚珠丝杆与后端伺服驱动
+ rod(scene,[0,.98,-1.58],[0,.98,1.58],.055,steelBright);
+ cyl(scene,0,.98,-1.72,.16,.16,.24,graphite,24);
+ // Y轴鞍座：整块底层滑台连同X轴机构前后移动
+ const ySaddle=new T.Group();ySaddle.position.set(0,0,.15);scene.add(ySaddle);
+ box(ySaddle,0,1.12,0,5.35,.18,3.28,graphite);
+ for(const x of [-2.35,2.35]){
+  box(ySaddle,x,1.27,0,.48,.16,.72,steel);
+  box(ySaddle,x,1.36,0,.24,.08,.48,steelBright);
+ }
+ // X向导轨与滚珠丝杆安装在Y轴鞍座上，随Y轴一起前后运动
+ for(const z of [-1.18,1.18]){
+  box(ySaddle,0,1.25,z,5.45,.12,.20,steel);
+  box(ySaddle,0,1.33,z,5.15,.045,.095,steelBright);
+  for(let x=-2.45;x<=2.45;x+=.38)cyl(ySaddle,x,1.37,z,.032,.032,.045,graphite,12);
+ }
+ rod(ySaddle,[-2.62,1.18,0],[2.62,1.18,0],.045,steelBright);
+ // X轴工作台滑座：工作台、夹具和工件全部随X轴左右移动
+ const carriage=new T.Group();carriage.position.set(.35,0,0);ySaddle.add(carriage);
  box(carriage,0,1.30,0,3.7,.32,2.55,steel);
  // T slots, rails and clamps
  for(let z=-1.05;z<=1.05;z+=.35){box(carriage,0,1.475,z,3.45,.025,.045,graphite);box(carriage,0,1.49,z,3.10,.012,.012,steelBright);}
@@ -1310,37 +1333,36 @@ function initToolSetter3D(){
  for(const x of [-3.35,-2.0,2.0,3.35])for(const z of [-1.7,1.7])cyl(scene,x,1.03,z,.045,.045,.035,steelBright,12);
  for(let i=0;i<14;i++){const chip=box(scene,Math.sin(i*2.4)*2.2,1.03,Math.cos(i*1.7)*1.4,.045,.018,.12,steel);chip.rotation.y=i*.73;}
  box(scene,-3.8,1.35,2.18,.32,.24,.04,amber);
- // 三轴方向标识：X=机床左右，Y=机床前后（世界坐标+Z），Z=主轴上下（世界坐标+Y）
+ // XYZ运动轨迹严格对应机床机械结构：X蓝色左右、Y橙色前后、Z红色上下
  const axisLabels=new T.Group();scene.add(axisLabels);
- const axisOrigin=new T.Vector3(-3.05,1.18,2.42);
  const axisSpecs=[
-  {name:'X',desc:'左右',dir:new T.Vector3(1,0,0),color:0xff5555},
-  {name:'Y',desc:'前后',dir:new T.Vector3(0,0,1),color:0x45e58d},
-  {name:'Z',desc:'上下',dir:new T.Vector3(0,1,0),color:0x4aaeff}
+  {name:'X',desc:'左右 · 工作台',origin:new T.Vector3(-2.65,1.92,2.12),dir:new T.Vector3(1,0,0),length:2.25,color:0x58aaff},
+  {name:'Y',desc:'前后 · 鞍座',origin:new T.Vector3(-3.18,1.48,-1.18),dir:new T.Vector3(0,0,1),length:2.65,color:0xffad45},
+  {name:'Z',desc:'上下 · 主轴箱',origin:new T.Vector3(3.55,2.12,.12),dir:new T.Vector3(0,1,0),length:2.85,color:0xff5656}
  ];
  axisSpecs.forEach(spec=>{
-  const arrow=new T.ArrowHelper(spec.dir,axisOrigin,.95,spec.color,.24,.14);axisLabels.add(arrow);
-  const cv=document.createElement('canvas');cv.width=256;cv.height=96;const cx=cv.getContext('2d');
-  cx.fillStyle='#071923';cx.fillRect(0,0,256,96);cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.strokeRect(2,2,252,92);
-  cx.fillStyle='#'+spec.color.toString(16).padStart(6,'0');cx.font='bold 48px Arial';cx.fillText(spec.name,16,61);
-  cx.fillStyle='#e7f7fa';cx.font='bold 25px Arial';cx.fillText(spec.desc,90,58);
+  const arrow=new T.ArrowHelper(spec.dir,spec.origin,spec.length,spec.color,.34,.19);axisLabels.add(arrow);
+  const cv=document.createElement('canvas');cv.width=320;cv.height=96;const cx=cv.getContext('2d');
+  cx.fillStyle='#071923';cx.fillRect(0,0,320,96);cx.strokeStyle='#ffffff66';cx.lineWidth=3;cx.strokeRect(2,2,316,92);
+  cx.fillStyle='#'+spec.color.toString(16).padStart(6,'0');cx.font='bold 52px Arial';cx.fillText(spec.name,16,64);
+  cx.fillStyle='#e7f7fa';cx.font='bold 24px Arial';cx.fillText(spec.desc,104,59);
   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
   const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-  sprite.position.copy(axisOrigin).add(spec.dir.clone().multiplyScalar(1.22));sprite.scale.set(.72,.27,1);axisLabels.add(sprite);
+  sprite.position.copy(spec.origin).add(spec.dir.clone().multiplyScalar(spec.length+.35));sprite.scale.set(.95,.29,1);axisLabels.add(sprite);
  });
- // 轴向地面投影导向线，帮助辨认工作台运动方向
- const axisLine=(a,b,color)=>{const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const m=new T.LineBasicMaterial({color,transparent:true,opacity:.8});const l=new T.Line(g,m);axisLabels.add(l);};
- axisLine([-3.05,1.17,2.42],[-1.7,1.17,2.42],0xff5555);
- axisLine([-3.05,1.17,2.42],[-3.05,1.17,3.75],0x45e58d);
- axisLine([-3.05,1.17,2.42],[-3.05,2.55,2.42],0x4aaeff);
+ // 三轴轨迹线与导轨平行，直接对应各自的机械运动方向
+ const axisLine=(a,b,color)=>{const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const m=new T.LineBasicMaterial({color,transparent:true,opacity:.92});const l=new T.Line(g,m);axisLabels.add(l);};
+ axisLine([-2.65,1.91,2.12],[2.15,1.91,2.12],0x58aaff);
+ axisLine([-3.18,1.47,-1.18],[-3.18,1.47,1.75],0xffad45);
+ axisLine([3.55,2.12,.12],[3.55,5.15,.12],0xff5656);
  let zTarget=.48,zCurrent=.48,xTarget=.35,xCurrent=.35,yTarget=.15,yCurrent=.15,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
- function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;carriage.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
+ function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
   const hit=phase==='contact';sensorRing.material.emissiveIntensity=hit?1.5:.2;sensorRing.material.emissive.setHex(hit?0x23dce8:0x0a8391);
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.025;yTarget=.15+(y-3.216)*.025;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.025;yTarget=.15+(y-3.216)*.025;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
