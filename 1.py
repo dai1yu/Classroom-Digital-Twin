@@ -569,8 +569,20 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 #tool3DCanvas{width:100%!important;height:100%!important;display:block!important;touch-action:none}
 .tool3d-hud{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;pointer-events:none;color:#cdeaf0;font-size:9px;letter-spacing:1px;text-shadow:0 2px 5px #000}
 .hud-live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#35e0ad;box-shadow:0 0 9px #35e0ad;margin-right:6px}
-.tool3d-axis-readout{position:absolute;right:10px;top:42px;padding:10px 12px;background:rgba(4,18,28,.78);border:1px solid rgba(81,167,185,.28);border-radius:5px;color:#86b7c2;font-size:9px;line-height:2.0;pointer-events:none}
-.tool3d-axis-readout b{color:#dffaff;font-size:11px;font-variant-numeric:tabular-nums}
+.tool3d-axis-readout{position:absolute;right:10px;top:42px;width:190px;padding:10px 12px;background:rgba(4,18,28,.88);border:1px solid rgba(81,167,185,.38);border-radius:7px;color:#86b7c2;font-size:9px;line-height:1.5;pointer-events:none;box-shadow:0 8px 24px #0007}
+.axis-readout-title{font-size:9px;letter-spacing:1px;color:#b9e8ed;margin-bottom:7px}
+.axis-value{display:grid;grid-template-columns:18px 1fr auto 18px;align-items:center;gap:4px;padding:5px 0;border-top:1px solid #ffffff12}
+.axis-value i{font-style:normal;font-size:13px;font-weight:900}
+.axis-value span{font-size:8px;color:#8daeb8}
+.axis-value b{font-size:12px;font-variant-numeric:tabular-nums;color:#e4fbff}
+.axis-value em{font-style:normal;font-size:8px;color:#82aab4}
+.axis-x i{color:#ff6868}.axis-y i{color:#62e39c}.axis-z i{color:#62b8ff}
+.axis-rpm{padding-top:6px;margin-top:4px;border-top:1px solid #ffffff18;color:#91b5c0}
+.axis-rpm b{color:#e4fbff}
+.tool3d-axis-legend{position:absolute;left:12px;top:42px;display:flex;gap:7px;flex-wrap:wrap;padding:7px 9px;border:1px solid #6b9eaa55;border-radius:6px;background:#061824d9;color:#d7edf1;font-size:9px;pointer-events:none}
+.tool3d-axis-legend span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.axis-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.axis-x-dot{background:#ff6868;box-shadow:0 0 8px #ff6868}.axis-y-dot{background:#62e39c;box-shadow:0 0 8px #62e39c}.axis-z-dot{background:#62b8ff;box-shadow:0 0 8px #62b8ff}
 .tool3d-help{position:absolute;left:11px;bottom:10px;font-size:9px;color:#9bbcc5;background:rgba(4,17,26,.7);padding:5px 8px;border-radius:3px;pointer-events:none}
 .tool3d-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;color:rgba(106,221,230,.18);pointer-events:none}
 .tool-demo-visual{min-width:0}
@@ -735,7 +747,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
         <div class="tool-machine-scene tool3d-scene" id="toolMachineScene">
           <canvas id="tool3DCanvas" aria-label="可旋转的数控加工中心三维仿真"></canvas>
           <div class="tool3d-hud"><span><i class="hud-live"></i> CNC MACHINE · 3D LIVE</span><span id="demoMachineState">READY</span></div>
-          <div class="tool3d-axis-readout">X <b id="demoReadoutX">0.000</b> mm<br>Y <b id="demoReadoutY">0.000</b> mm<br>Z <b id="demoReadoutZ">8.000</b> mm<br>SPINDLE <b id="demoReadoutRPM">0</b> rpm</div>
+          <div class="tool3d-axis-readout"><div class="axis-readout-title">三轴实时位置 · MACHINE COORD</div><div class="axis-value axis-x"><i>X</i><span>左右 / 左右导轨</span><b id="demoReadoutX">0.000</b><em>mm</em></div><div class="axis-value axis-y"><i>Y</i><span>前后 / 纵向工作台</span><b id="demoReadoutY">0.000</b><em>mm</em></div><div class="axis-value axis-z"><i>Z</i><span>上下 / 主轴滑枕</span><b id="demoReadoutZ">8.000</b><em>mm</em></div><div class="axis-rpm">主轴转速 <b id="demoReadoutRPM">0</b> rpm</div></div>
+          <div class="tool3d-axis-legend"><span><i class="axis-dot axis-x-dot"></i><b>X</b> 左右移动</span><span><i class="axis-dot axis-y-dot"></i><b>Y</b> 前后移动</span><span><i class="axis-dot axis-z-dot"></i><b>Z</b> 上下移动</span></div>
           <div class="tool3d-help">鼠标拖动旋转 · 滚轮缩放 · 右键平移</div>
           <div class="tool3d-crosshair">＋</div>
         </div>
@@ -1297,7 +1310,29 @@ function initToolSetter3D(){
  for(const x of [-3.35,-2.0,2.0,3.35])for(const z of [-1.7,1.7])cyl(scene,x,1.03,z,.045,.045,.035,steelBright,12);
  for(let i=0;i<14;i++){const chip=box(scene,Math.sin(i*2.4)*2.2,1.03,Math.cos(i*1.7)*1.4,.045,.018,.12,steel);chip.rotation.y=i*.73;}
  box(scene,-3.8,1.35,2.18,.32,.24,.04,amber);
+ // 三轴方向标识：X=机床左右，Y=机床前后（世界坐标+Z），Z=主轴上下（世界坐标+Y）
  const axisLabels=new T.Group();scene.add(axisLabels);
+ const axisOrigin=new T.Vector3(-3.05,1.18,2.42);
+ const axisSpecs=[
+  {name:'X',desc:'左右',dir:new T.Vector3(1,0,0),color:0xff5555},
+  {name:'Y',desc:'前后',dir:new T.Vector3(0,0,1),color:0x45e58d},
+  {name:'Z',desc:'上下',dir:new T.Vector3(0,1,0),color:0x4aaeff}
+ ];
+ axisSpecs.forEach(spec=>{
+  const arrow=new T.ArrowHelper(spec.dir,axisOrigin,.95,spec.color,.24,.14);axisLabels.add(arrow);
+  const cv=document.createElement('canvas');cv.width=256;cv.height=96;const cx=cv.getContext('2d');
+  cx.fillStyle='#071923';cx.fillRect(0,0,256,96);cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.strokeRect(2,2,252,92);
+  cx.fillStyle='#'+spec.color.toString(16).padStart(6,'0');cx.font='bold 48px Arial';cx.fillText(spec.name,16,61);
+  cx.fillStyle='#e7f7fa';cx.font='bold 25px Arial';cx.fillText(spec.desc,90,58);
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sprite.position.copy(axisOrigin).add(spec.dir.clone().multiplyScalar(1.22));sprite.scale.set(.72,.27,1);axisLabels.add(sprite);
+ });
+ // 轴向地面投影导向线，帮助辨认工作台运动方向
+ const axisLine=(a,b,color)=>{const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const m=new T.LineBasicMaterial({color,transparent:true,opacity:.8});const l=new T.Line(g,m);axisLabels.add(l);};
+ axisLine([-3.05,1.17,2.42],[-1.7,1.17,2.42],0xff5555);
+ axisLine([-3.05,1.17,2.42],[-3.05,1.17,3.75],0x45e58d);
+ axisLine([-3.05,1.17,2.42],[-3.05,2.55,2.42],0x4aaeff);
  let zTarget=.48,zCurrent=.48,xTarget=.35,xCurrent=.35,yTarget=.15,yCurrent=.15,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
@@ -1305,7 +1340,7 @@ function initToolSetter3D(){
   const hit=phase==='contact';sensorRing.material.emissiveIntensity=hit?1.5:.2;sensorRing.material.emissive.setHex(hit?0x23dce8:0x0a8391);
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,setAxes(x,y){xTarget=.35+(x+12.438)*.025;yTarget=.15+(y-3.216)*.025;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.025;yTarget=.15+(y-3.216)*.025;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
