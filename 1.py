@@ -1450,7 +1450,7 @@ function updateToolDemoReadout(stage,x,y,z,dist,rpm){
  demoManualX=x;demoManualY=y;demoManualZ=z;
  put('demoReadoutX',x.toFixed(3));put('demoReadoutY',y.toFixed(3));put('demoReadoutZ',z.toFixed(3));
  put('demoDistance',Math.max(0,dist).toFixed(2)+' mm');put('demoReadoutRPM',String(rpm));
- if(window.updateToolSetter3D)window.updateToolSetter3D(x,y,z,stage>=3?'contact':stage===2?'near':'approach',rpm);
+ if(window.updateToolSetter3D)window.updateToolSetter3D(x,y,z,stage===3?'contact':stage===2?'near':'approach',rpm);
 }
 function setDemoStage(stage,title,message,distance,step){
  const titleEl=document.getElementById('demoStageTitle');if(titleEl)titleEl.textContent=title;
