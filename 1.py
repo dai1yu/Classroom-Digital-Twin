@@ -1199,15 +1199,58 @@ function initToolSetter3D(){
  box(carriage,0,1.30,0,3.7,.32,2.55,steel);
  // T slots, rails and clamps
  for(let z=-1.05;z<=1.05;z+=.35){box(carriage,0,1.475,z,3.45,.025,.045,graphite);box(carriage,0,1.49,z,3.10,.012,.012,steelBright);}
- // Rotary trunnion / 4th-5th axis table assembly
- cyl(carriage,0,1.66,-.05,.86,.86,.30,graphite);cyl(carriage,0,1.84,-.05,.72,.72,.13,steel);cyl(carriage,0,1.94,-.05,.57,.57,.12,rail);
- const rotary=new T.Group();rotary.position.set(0,2.0,-.05);carriage.add(rotary);
- cyl(rotary,0,.12,0,.48,.48,.24,steel);cyl(rotary,0,.28,0,.38,.38,.10,graphite);
- // Workpiece: machined aluminium block with circular bores and stepped bosses
- box(rotary,0,.58,0,1.28,.52,.92,steelBright);
- for(const x of [-.39,.39]){cyl(rotary,x,.86,0,.19,.19,.035,graphite);cyl(rotary,x,.88,0,.12,.12,.025,steel);}
- for(const x of [-.47,.47]){cyl(rotary,x,.37,.48,.07,.07,.16,steel);box(rotary,x,.30,.48,.15,.12,.12,graphite);}
- // Spindle Z slide and head, detailed tool holder and collet
+ // 三轴立式加工中心：不设置旋转工作台，采用标准X/Y直线移动工作台
+ // Y轴鞍座上布置两条精密直线导轨、滑块与中央滚珠丝杆
+ for(const x of [-1.92,1.92]){
+  box(ySaddle,x,1.43,0,.16,.12,2.72,steelBright);
+  for(const z of [-1.05,-.35,.35,1.05])box(ySaddle,x,1.52,z,.34,.12,.42,graphite);
+ }
+ rod(ySaddle,[0,1.42,-1.28],[0,1.42,1.28],.055,steelBright);
+ // X轴工作台：厚重铸铁台面、两侧支撑滑块和清晰可见的T型槽
+ box(carriage,0,1.58,0,3.82,.28,2.42,steel);
+ box(carriage,0,1.735,0,3.66,.055,2.28,steelBright);
+ for(let z=-.98;z<=.99;z+=.39){
+  box(carriage,0,1.77,z,3.45,.026,.075,graphite);
+  box(carriage,0,1.785,z,3.22,.012,.018,steelBright);
+ }
+ for(const x of [-1.72,1.72])for(const z of [-.86,.86]){
+  box(carriage,x,1.49,z,.34,.14,.42,graphite);
+  box(carriage,x,1.57,z,.22,.055,.30,steelBright);
+ }
+ // X轴丝杆端部轴承座与联轴器
+ box(carriage,-1.94,1.40,0,.16,.22,.34,graphite);
+ box(carriage,1.94,1.40,0,.16,.22,.34,graphite);
+ // 标准机用平口虎钳：固定钳口、活动钳口、导轨和丝杆
+ box(carriage,0,1.94,-.04,2.10,.22,.92,graphite);
+ box(carriage,-.70,2.12,-.04,.20,.34,1.00,steel);
+ box(carriage,.70,2.12,-.04,.20,.34,1.00,steel);
+ box(carriage,0,2.30,-.04,1.25,.12,.72,steelBright);
+ box(carriage,0,2.42,-.04,.92,.18,.48,steel);
+ // 工件：带台阶与钻孔的铝合金加工件，直接夹持在虎钳上
+ box(carriage,0,2.56,-.04,1.12,.22,.58,steelBright);
+ for(const x of [-.34,0,.34]){
+  cyl(carriage,x,2.68,-.04,.085,.085,.025,graphite,24);
+  cyl(carriage,x,2.695,-.04,.048,.048,.014,steel,24);
+ }
+ // 钳口压板、紧固螺栓与底部定位键
+ for(const x of [-.88,.88]){
+  cyl(carriage,x,2.05,-.04,.085,.085,.10,steelBright,20);
+  box(carriage,x,2.12,-.04,.22,.06,.14,graphite);
+ }
+ // Z轴立柱与主轴箱：立柱固定，主轴箱沿垂直精密导轨上下运动
+ // 后部厚重立柱采用箱形铸件结构，形成参考图中的门式支撑轮廓
+ box(scene,1.62,3.38,-1.55,2.05,4.95,.88,shellDark);
+ box(scene,1.62,3.40,-1.04,1.72,4.52,.16,shell);
+ // 立柱正面的两条Z轴淬硬导轨与滚柱滑块
+ for(const x of [.92,2.32]){
+  box(scene,x,3.45,-.925,.13,4.30,.10,steelBright);
+  box(scene,x,3.45,-.84,.07,4.08,.045,rail);
+  for(let y=1.62;y<=5.30;y+=.52)box(scene,x, y,-.77,.24,.30,.16,graphite);
+ }
+ // Z轴滚珠丝杆与上端伺服电机
+ rod(scene,[1.62,1.58,-.72],[1.62,5.52,-.72],.065,steelBright);
+ cyl(scene,1.62,5.60,-.72,.20,.20,.28,graphite,24);
+ // 主轴箱作为独立Z轴滑动部件，连同主轴、刀柄、刀具整体上下移动
  const zAxis=new T.Group();zAxis.position.set(1.62,.48,.95);scene.add(zAxis);
  box(zAxis,0,4.65,-1.08,1.85,1.55,1.55,shellDark);
  box(zAxis,0,4.65,-.25,1.58,1.28,.16,steel);
@@ -1228,8 +1271,8 @@ function initToolSetter3D(){
  rod(scene,[2.25,4.55,.55],[.65,3.35,.25],.055,steel);rod(scene,[2.12,4.5,.6],[.72,3.22,.3],.027,cyan);
  const coolantCurve=new T.CatmullRomCurve3([new T.Vector3(2.08,4.45,.58),new T.Vector3(1.55,4.12,.5),new T.Vector3(.95,3.5,.32),new T.Vector3(.20,2.85,.1)]);
  const coolant=new T.Mesh(new T.TubeGeometry(coolantCurve,48,.018,8,false),new T.MeshBasicMaterial({color:0x2ddcf2,transparent:true,opacity:.85}));scene.add(coolant);
- // Tool setter unit at front-right of the table, with sensor cap and luminous ring
- const setter=new T.Group();setter.position.set(1.27,1.53,.80);carriage.add(setter);
+ // 自动对刀仪安装在工作台右前侧独立基座上，检测时刀尖沿Z轴下降触发
+ const setter=new T.Group();setter.position.set(1.48,1.86,.78);carriage.add(setter);
  cyl(setter,0,.10,0,.43,.43,.20,graphite);cyl(setter,0,.24,0,.34,.34,.09,steel);cyl(setter,0,.34,0,.27,.27,.09,steelBright);
  cyl(setter,0,.44,0,.22,.22,.10,graphite);cyl(setter,0,.52,0,.28,.28,.07,amber);
  const sensorTop=cyl(setter,0,.59,0,.24,.24,.07,steelBright);
@@ -1276,30 +1319,36 @@ function initToolSetter3D(){
    box(scene,x,3.2,2.515,.025,.54,.025,steelBright);
  }
  for(const x of [-3.1,3.1])for(const y of [1.72,4.58])cyl(scene,x,y,2.39,.055,.055,.045,graphite,20);
- // Accordion way covers behind the table, segmented black steel bellows
- for(let i=0;i<13;i++){
-   const xx=-2.85+i*.475;
-   box(scene,xx,1.73,-1.10,.055,.58,.48,graphite);
-   box(scene,xx,1.73,-.84,.025,.58,.035,steel);
+ // Y轴伸缩式防护风琴罩：随鞍座前后伸缩的分节钢板护罩
+ for(const x of [-2.18,2.18]){
+  for(let i=0;i<10;i++){
+   const zz=-1.45+i*.27;
+   box(scene,x,1.20,zz,.32,.30,.045,graphite);
+   box(scene,x,1.36,zz,.32,.025,.025,steel);
+  }
  }
+ // 主轴立柱侧面的电缆拖链，连接固定立柱与移动主轴箱
+ const chainPts=[new T.Vector3(2.62,5.25,-.65),new T.Vector3(2.88,4.9,-.2),new T.Vector3(2.88,3.5,.05),new T.Vector3(2.62,2.9,.25)];
+ const cable=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(chainPts),40,.075,10,false),graphite);scene.add(cable);
+ for(let i=0;i<16;i++)box(scene,2.88,4.85-i*.12,-.18,.18,.055,.18,steel);
  // Precision vice on the machine table with fixed/moving jaws and T-slot clamps
  box(carriage,0,1.78,.10,2.18,.24,1.05,graphite);
  box(carriage,-.72,1.98,.10,.22,.32,1.12,steel);
  box(carriage,.72,1.98,.10,.22,.32,1.12,steel);
  box(carriage,0,2.13,.10,1.35,.10,.78,steelBright);
  for(const x of [-.88,.88]){cyl(carriage,x,1.91,.10,.10,.10,.12,steelBright,24);cyl(carriage,x,2.08,.10,.055,.055,.08,graphite,20);}
- // Machined aluminium component: stepped flange, drilled bores and milled pockets
- box(rotary,0,.91,.02,1.38,.18,.98,steelBright);
- for(const x of [-.43,0,.43]){
-   cyl(rotary,x,1.015,.02,.105,.105,.035,graphite,28);
-   cyl(rotary,x,1.035,.02,.064,.064,.018,steel,24);
+ // 真实加工件细节：工件直接安装在X轴虎钳中，不存在A/B旋转轴
+ for(const x of [-.43,.43]){
+  cyl(carriage,x,2.68,-.04,.075,.075,.025,graphite,24);
+  cyl(carriage,x,2.695,-.04,.045,.045,.014,steel,24);
  }
- for(const x of [-.52,.52])for(const z of [-.31,.31]){
-   cyl(rotary,x,.94,z,.055,.055,.06,graphite,18);
+ // 虎钳底座定位螺栓与压板细节
+ for(const x of [-.92,.92])for(const z of [-.30,.30]){
+  cyl(carriage,x,1.77,z,.045,.045,.035,graphite,16);
  }
- // Tool setter guard and calibration puck on the front-right table corner
- box(scene,2.18,1.27,1.38,.86,.12,.72,graphite);
- box(scene,2.18,1.36,1.38,.68,.08,.55,steel);
+ // 对刀仪周边防护底座与校准块，随工作台X/Y定位移动
+ box(carriage,1.48,1.72,.78,.74,.12,.66,graphite);
+ box(carriage,1.48,1.80,.78,.58,.06,.50,steel);
  // Fine scale strips, fasteners and recessed access panels on both enclosure cheeks
  for(const side of [-1,1]){
    const sx=side*4.09;
