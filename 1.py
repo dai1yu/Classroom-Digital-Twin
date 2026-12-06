@@ -743,7 +743,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div class="tool-demo-statusbar"><span class="tool-demo-live"></span><b id="demoStageTitle">准备就绪 · 等待启动</b><span class="tool-demo-step" id="demoStageStep">STAGE 01 / 04</span></div>
     <div class="tool-demo-main">
       <div class="tool-demo-visual">
-        <div class="tool-visual-label">五轴结构化仿真视图 · 立式加工中心 / 自动对刀单元</div>
+        <div class="tool-visual-label">三轴立式加工中心仿真视图 · 立式加工中心 / 自动对刀单元</div>
         <div class="tool-machine-scene tool3d-scene" id="toolMachineScene">
           <canvas id="tool3DCanvas" aria-label="可旋转的数控加工中心三维仿真"></canvas>
           <div class="tool3d-hud"><span><i class="hud-live"></i> CNC MACHINE · 3D LIVE</span><span id="demoMachineState">READY</span></div>
@@ -1123,9 +1123,9 @@ function initToolSetter3D(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
  const scene=new T.Scene();scene.background=new T.Color(0x111d26);scene.fog=new T.Fog(0x111d26,18,34);
- const camera=new T.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(10.8,6.7,11.2);
- const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(0,2.65,-.10);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
- scene.add(new T.HemisphereLight(0xe4f5ff,0x26313a,2.35));
+ const camera=new T.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(10.5,7.2,11.8);
+ const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(0,2.35,.05);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
+ scene.add(new T.HemisphereLight(0xeaf5fa,0x26343b,2.0));
  const key=new T.DirectionalLight(0xfff3df,3.6);key.position.set(-7,12,9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;key.shadow.bias=-.00025;scene.add(key);
  const fill=new T.DirectionalLight(0x78c9e8,1.7);fill.position.set(8,7,-6);scene.add(fill);
  const inner=new T.PointLight(0xd9f5ff,22,12);inner.position.set(0,4.2,2.3);scene.add(inner);
@@ -1135,283 +1135,201 @@ function initToolSetter3D(){
  function cyl(p,x,y,z,r1,r2,h,m,n=32){const o=new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
  function rod(p,a,b,r,m){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A);const o=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),16),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());o.castShadow=true;p.add(o);return o;}
  function line(p,a,b,r,m){const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const o=new T.Line(g,new T.LineBasicMaterial({color:m,transparent:true,opacity:.7}));p.add(o);return o;}
- // Workshop floor and subtle industrial grid
- const floor=box(scene,0,-.2,0,18,.35,14,mat(0x4a555b,.18,.76));floor.receiveShadow=true;
- const grid=new T.GridHelper(18,36,0x397080,0x294653);grid.position.y=-.015;grid.material.transparent=true;grid.material.opacity=.28;scene.add(grid);
- // Machine foundation: cast-iron plinth, feet and chamfer-like stacked skirts
- box(scene,0,.25,0,8.5,.62,5.15,graphite);
- box(scene,0,.62,0,8.15,.24,4.85,rail);
- box(scene,0,.79,0,7.85,.18,4.62,steel);
- box(scene,0,.91,0,7.55,.12,4.42,shellDark);
- for(const x of [-3.55,3.55])for(const z of [-1.95,1.95]){cyl(scene,x,.02,z,.22,.24,.34,graphite);cyl(scene,x,.19,z,.16,.18,.08,steel);}
- // Heavy rear casting and left electrical cabinet
- box(scene,0,3.15,-1.78,7.6,4.75,.62,shellDark);
- box(scene,-2.65,3.1,-1.35,2.25,4.35,1.55,shell);
- box(scene,-2.65,3.1,-.54,2.05,3.35,.08,graphite);
- box(scene,-2.65,3.1,-.48,1.83,3.02,.035,glass);
- // Left cabinet ventilation louvers and service hatch
- box(scene,-2.65,2.95,-.425,1.32,1.85,.035,mat(0x34434b,.55,.45));
- for(let i=0;i<8;i++)for(let j=0;j<6;j++)box(scene,-3.20+i*.16,2.28+j*.20,-.39,.105,.105,.025,steel);
- box(scene,-3.46,4.45,-.38,.16,.55,.08,steel);cyl(scene,-3.36,4.4,-.29,.045,.045,.09,graphite,16);
- // Upper bridge and right support: robust gantry frame
- box(scene,0,5.48,-1.32,6.75,.58,1.45,shell);
- box(scene,3.15,3.22,-.75,.66,4.45,2.35,shell);
- box(scene,3.15,3.25,.47,.5,3.55,.10,shellLight);
- box(scene,3.15,3.25,.535,.35,3.18,.035,glass);
- // Front door rails, thick lower sill and polished edges
- box(scene,-.15,1.27,2.05,7.0,.48,.42,shell);
- box(scene,-.15,5.03,1.85,7.0,.18,.22,shellLight);
- for(const x of [-3.42,3.12]){box(scene,x,3.15,1.98,.22,3.65,.25,shellLight);box(scene,x,3.15,2.12,.055,3.3,.035,steel);}
- // Sliding door glazing panels, leave center opening clear like a real accessible machine
- box(scene,-1.78,3.22,2.00,2.75,3.42,.10,glass);
- box(scene,1.78,3.22,2.00,2.35,3.42,.10,glass);
- for(const x of [-3.08,-.42,.58,2.96]){box(scene,x,3.2,2.08,.045,3.15,.045,steel);}
- box(scene,-3.02,3.12,2.18,.10,1.08,.12,graphite);box(scene,-3.02,3.12,2.26,.035,.8,.04,steel);
- // Interior back wall ribs and bright machine work lights
- for(let x=-2.4;x<=2.4;x+=.8)box(scene,x,3.3,-1.36,.045,3.8,.06,steel);
- for(const x of [-2.5,2.5]){box(scene,x,4.75,.85,.09,.12,1.65,mat(0xe7f5f5,.05,.2,{emissive:0xa7dce5,emissiveIntensity:.45}));const l=new T.PointLight(0xd7f4ff,5,5);l.position.set(x,4.4,.5);scene.add(l);}
- // 真实三轴叠层运动机构：Y轴底层滑台沿机床前后(Z世界轴)移动，X轴工作台在其上左右移动
- // 固定Y向精密导轨（机床前后方向），安装在底座上
- for(const x of [-2.35,2.35]){
-  box(scene,x,1.04,0,.22,.16,3.55,steel);
-  box(scene,x,1.13,0,.105,.055,3.28,steelBright);
-  for(let z=-1.48;z<=1.48;z+=.34)cyl(scene,x,1.17,z,.035,.035,.045,graphite,12);
+ // OPEN-FRAME 3-AXIS VERTICAL MACHINING CENTRE — rebuilt to match the user's reference
+ // Coordinate convention: X = left/right (world X), Y = front/back (world Z), Z = spindle up/down (world Y).
+ scene.background=new T.Color(0x182832);scene.fog=new T.Fog(0x182832,24,42);
+ camera.position.set(10.5,7.2,11.8);controls.target.set(0,2.35,.05);controls.minDistance=7.5;controls.maxDistance=20;
+ scene.add(new T.HemisphereLight(0xeaf5fa,0x26343b,2.0));
+ const key=new T.DirectionalLight(0xfff1dc,3.2);key.position.set(-7,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;scene.add(key);
+ const fill=new T.DirectionalLight(0x8bcfe8,1.55);fill.position.set(8,7,-7);scene.add(fill);
+ const rim=new T.DirectionalLight(0xffffff,1.25);rim.position.set(-2,8,-8);scene.add(rim);
+ const inner=new T.PointLight(0xd9f5ff,13,10);inner.position.set(0,4.2,.25);scene.add(inner);
+ // Floor and realistic industrial ground plane
+ const floor=box(scene,0,-.24,0,20,.35,16,mat(0x566168,.12,.82));floor.receiveShadow=true;
+ const grid=new T.GridHelper(20,40,0x477080,0x344d58);grid.position.y=-.055;grid.material.transparent=true;grid.material.opacity=.18;scene.add(grid);
+ // Wide cast-iron base and levelling feet
+ box(scene,0,.28,0,8.25,.62,5.15,graphite);
+ box(scene,0,.62,0,8.05,.18,4.96,rail);
+ box(scene,0,.76,0,7.82,.13,4.72,steel);
+ box(scene,0,.85,0,7.55,.12,4.48,shellDark);
+ for(const x of [-3.35,3.35])for(const z of [-1.92,1.92]){
+  box(scene,x,.08,z,.62,.16,.62,graphite);
+  cyl(scene,x,.015,z,.22,.25,.18,steel,24);
+  cyl(scene,x,.12,z,.18,.18,.10,graphite,24);
  }
- // Y向滚珠丝杆与后端伺服驱动
- rod(scene,[0,.98,-1.58],[0,.98,1.58],.055,steelBright);
- cyl(scene,0,.98,-1.72,.16,.16,.24,graphite,24);
- // Y轴鞍座：整块底层滑台连同X轴机构前后移动
- const ySaddle=new T.Group();ySaddle.position.set(0,0,.15);scene.add(ySaddle);
- box(ySaddle,0,1.12,0,5.35,.18,3.28,graphite);
- for(const x of [-2.35,2.35]){
-  box(ySaddle,x,1.27,0,.48,.16,.72,steel);
-  box(ySaddle,x,1.36,0,.24,.08,.48,steelBright);
+ // Rear vertical column: substantial one-piece casting, no enclosure, no sliding glass doors
+ box(scene,0,3.42,-1.83,3.35,5.15,.98,shellDark);
+ box(scene,0,3.48,-1.28,2.88,4.90,.18,shell);
+ box(scene,0,5.99,-1.75,3.62,.34,1.18,shellLight);
+ // Column side ribs and machined front mounting face
+ for(const x of [-1.52,1.52]){
+  box(scene,x,3.45,-1.22,.22,4.65,.32,steel);
+  box(scene,x,3.45,-1.02,.10,4.42,.10,rail);
  }
- // X向导轨与滚珠丝杆安装在Y轴鞍座上，随Y轴一起前后运动
- for(const z of [-1.18,1.18]){
-  box(ySaddle,0,1.25,z,5.45,.12,.20,steel);
-  box(ySaddle,0,1.33,z,5.15,.045,.095,steelBright);
-  for(let x=-2.45;x<=2.45;x+=.38)cyl(ySaddle,x,1.37,z,.032,.032,.045,graphite,12);
+ box(scene,0,3.55,-1.12,1.72,4.42,.12,steel);
+ // Z axis guide rails, blocks, ballscrew and servo motor mounted to the column
+ for(const x of [-.91,.91]){
+  box(scene,x,3.57,-.99,.15,4.25,.14,steelBright);
+  box(scene,x,3.57,-.89,.075,4.02,.065,rail);
+  for(let y=1.72;y<=5.48;y+=.62)box(scene,x,y,-.78,.30,.34,.22,graphite);
  }
- rod(ySaddle,[-2.62,1.18,0],[2.62,1.18,0],.045,steelBright);
- // X轴工作台滑座：工作台、夹具和工件全部随X轴左右移动
- const carriage=new T.Group();carriage.position.set(.35,0,0);ySaddle.add(carriage);
- box(carriage,0,1.30,0,3.7,.32,2.55,steel);
- // T slots, rails and clamps
- for(let z=-1.05;z<=1.05;z+=.35){box(carriage,0,1.475,z,3.45,.025,.045,graphite);box(carriage,0,1.49,z,3.10,.012,.012,steelBright);}
- // 三轴立式加工中心：不设置旋转工作台，采用标准X/Y直线移动工作台
- // Y轴鞍座上布置两条精密直线导轨、滑块与中央滚珠丝杆
- for(const x of [-1.92,1.92]){
-  box(ySaddle,x,1.43,0,.16,.12,2.72,steelBright);
-  for(const z of [-1.05,-.35,.35,1.05])box(ySaddle,x,1.52,z,.34,.12,.42,graphite);
+ rod(scene,[0,1.48,-.76],[0,5.78,-.76],.065,steelBright);
+ cyl(scene,0,5.88,-.76,.25,.25,.34,graphite,28);
+ cyl(scene,0,6.10,-.76,.18,.18,.14,steel,24);
+ // Y-axis fixed precision rails on the base, running front-to-back (world Z)
+ for(const x of [-2.38,2.38]){
+  box(scene,x,1.02,.05,.24,.18,3.72,steel);
+  box(scene,x,1.13,.05,.12,.065,3.48,steelBright);
+  for(let z=-1.48;z<=1.55;z+=.38)box(scene,x,1.19,z,.19,.10,.24,graphite);
  }
- rod(ySaddle,[0,1.42,-1.28],[0,1.42,1.28],.055,steelBright);
- // X轴工作台：厚重铸铁台面、两侧支撑滑块和清晰可见的T型槽
- box(carriage,0,1.58,0,3.82,.28,2.42,steel);
- box(carriage,0,1.735,0,3.66,.055,2.28,steelBright);
- for(let z=-.98;z<=.99;z+=.39){
-  box(carriage,0,1.77,z,3.45,.026,.075,graphite);
-  box(carriage,0,1.785,z,3.22,.012,.018,steelBright);
- }
- for(const x of [-1.72,1.72])for(const z of [-.86,.86]){
-  box(carriage,x,1.49,z,.34,.14,.42,graphite);
-  box(carriage,x,1.57,z,.22,.055,.30,steelBright);
- }
- // X轴丝杆端部轴承座与联轴器
- box(carriage,-1.94,1.40,0,.16,.22,.34,graphite);
- box(carriage,1.94,1.40,0,.16,.22,.34,graphite);
- // 标准机用平口虎钳：固定钳口、活动钳口、导轨和丝杆
- box(carriage,0,1.94,-.04,2.10,.22,.92,graphite);
- box(carriage,-.70,2.12,-.04,.20,.34,1.00,steel);
- box(carriage,.70,2.12,-.04,.20,.34,1.00,steel);
- box(carriage,0,2.30,-.04,1.25,.12,.72,steelBright);
- box(carriage,0,2.42,-.04,.92,.18,.48,steel);
- // 工件：带台阶与钻孔的铝合金加工件，直接夹持在虎钳上
- box(carriage,0,2.56,-.04,1.12,.22,.58,steelBright);
- for(const x of [-.34,0,.34]){
-  cyl(carriage,x,2.68,-.04,.085,.085,.025,graphite,24);
-  cyl(carriage,x,2.695,-.04,.048,.048,.014,steel,24);
- }
- // 钳口压板、紧固螺栓与底部定位键
- for(const x of [-.88,.88]){
-  cyl(carriage,x,2.05,-.04,.085,.085,.10,steelBright,20);
-  box(carriage,x,2.12,-.04,.22,.06,.14,graphite);
- }
- // Z轴立柱与主轴箱：立柱固定，主轴箱沿垂直精密导轨上下运动
- // 后部厚重立柱采用箱形铸件结构，形成参考图中的门式支撑轮廓
- box(scene,1.62,3.38,-1.55,2.05,4.95,.88,shellDark);
- box(scene,1.62,3.40,-1.04,1.72,4.52,.16,shell);
- // 立柱正面的两条Z轴淬硬导轨与滚柱滑块
- for(const x of [.92,2.32]){
-  box(scene,x,3.45,-.925,.13,4.30,.10,steelBright);
-  box(scene,x,3.45,-.84,.07,4.08,.045,rail);
-  for(let y=1.62;y<=5.30;y+=.52)box(scene,x, y,-.77,.24,.30,.16,graphite);
- }
- // Z轴滚珠丝杆与上端伺服电机
- rod(scene,[1.62,1.58,-.72],[1.62,5.52,-.72],.065,steelBright);
- cyl(scene,1.62,5.60,-.72,.20,.20,.28,graphite,24);
- // 主轴箱作为独立Z轴滑动部件，连同主轴、刀柄、刀具整体上下移动
- const zAxis=new T.Group();zAxis.position.set(1.62,.48,.95);scene.add(zAxis);
- box(zAxis,0,4.65,-1.08,1.85,1.55,1.55,shellDark);
- box(zAxis,0,4.65,-.25,1.58,1.28,.16,steel);
- box(zAxis,0,4.65,-.15,1.34,1.05,.08,blueMat());
- for(const x of [-.69,.69])box(zAxis,x,4.65,-.08,.075,1.1,.08,graphite);
- // Spindle nose with multiple precision rings
- cyl(zAxis,0,3.72,.05,.48,.54,.72,steel);cyl(zAxis,0,3.31,.05,.38,.43,.16,graphite);
- cyl(zAxis,0,3.15,.05,.29,.34,.18,steelBright);cyl(zAxis,0,2.99,.05,.20,.25,.18,graphite);
- cyl(zAxis,0,2.83,.05,.14,.19,.16,steel);cyl(zAxis,0,2.68,.05,.095,.13,.16,graphite);
- const toolBody=cyl(zAxis,0,2.39,.05,.07,.10,.48,steelBright,24);
- cyl(zAxis,0,2.62,.05,.12,.12,.07,graphite,24);
- const toolTip=new T.Mesh(new T.ConeGeometry(.055,.16,24),steelBright);toolTip.position.set(0,2.07,.05);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
- // Spindle cooling hoses and cable carrier
- const hosePts=[new T.Vector3(.78,5.2,-1.35),new T.Vector3(1.0,4.95,-1.0),new T.Vector3(1.02,4.15,-.55),new T.Vector3(.78,3.8,-.15)];
- zAxis.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hosePts),48,.065,12,false),mat(0x151f26,.35,.36)));
- for(let i=0;i<8;i++)box(zAxis,-.82,4.1+i*.14,-1.05,.055,.06,1.12,steel);
- // Coolant nozzles and translucent blue coolant stream
- rod(scene,[2.25,4.55,.55],[.65,3.35,.25],.055,steel);rod(scene,[2.12,4.5,.6],[.72,3.22,.3],.027,cyan);
- const coolantCurve=new T.CatmullRomCurve3([new T.Vector3(2.08,4.45,.58),new T.Vector3(1.55,4.12,.5),new T.Vector3(.95,3.5,.32),new T.Vector3(.20,2.85,.1)]);
- const coolant=new T.Mesh(new T.TubeGeometry(coolantCurve,48,.018,8,false),new T.MeshBasicMaterial({color:0x2ddcf2,transparent:true,opacity:.85}));scene.add(coolant);
- // 自动对刀仪安装在工作台右前侧独立基座上，检测时刀尖沿Z轴下降触发
- const setter=new T.Group();setter.position.set(1.48,1.86,.78);carriage.add(setter);
- cyl(setter,0,.10,0,.43,.43,.20,graphite);cyl(setter,0,.24,0,.34,.34,.09,steel);cyl(setter,0,.34,0,.27,.27,.09,steelBright);
- cyl(setter,0,.44,0,.22,.22,.10,graphite);cyl(setter,0,.52,0,.28,.28,.07,amber);
- const sensorTop=cyl(setter,0,.59,0,.24,.24,.07,steelBright);
- const sensorRing=new T.Mesh(new T.TorusGeometry(.22,.022,12,48),mat(0x35dce8,.45,.2,{emissive:0x0a8391,emissiveIntensity:.2}));sensorRing.rotation.x=Math.PI/2;sensorRing.position.y=.64;setter.add(sensorRing);
- // Realistic CNC exterior details: upper roof, side service doors and control pendant
- box(scene,0,5.86,-1.48,7.72,.22,3.65,shellLight);
- box(scene,3.82,2.95,-.35,.20,3.55,2.65,shellDark);
- box(scene,3.94,2.92,-.28,.08,2.65,2.05,shell);
- for(let y=1.85;y<=4.05;y+=.22)box(scene,4.0,y,-.28,.035,.045,1.7,steel);
- // Operator control pendant mounted on the right front corner
- const pendant=new T.Group();pendant.position.set(4.05,3.55,1.12);pendant.rotation.y=-.18;scene.add(pendant);
- box(pendant,0,0,0,.72,1.18,.22,graphite);
- box(pendant,0,.28,.125,.56,.42,.035,mat(0x102c39,.5,.18));
- box(pendant,0,.28,.148,.49,.34,.018,mat(0x1b7182,.3,.22,{emissive:0x0a4251,emissiveIntensity:.65}));
- for(let i=0;i<3;i++)for(let j=0;j<3;j++)cyl(pendant,-.19+j*.19,-.18-i*.14,.15,.035,.035,.035,[amber,steelBright,cyan][(i+j)%3],16);
- cyl(pendant,.22,-.48,.15,.065,.065,.045,amber,20);
- // Front apron, sliding-door bottom rail and safety-window frame
- box(scene,0,1.62,2.22,6.85,.16,.16,steel);
- box(scene,0,4.94,2.18,6.82,.12,.12,steel);
- for(const x of [-3.28,3.28])for(const y of [1.55,4.78])cyl(scene,x,y,2.30,.055,.055,.035,graphite,16);
- // Work light reflections and fine guideway hardware
- for(const z of [-1.24,1.24])for(let x=-2.95;x<=2.95;x+=.58)cyl(scene,x,1.22,z,.045,.045,.045,steelBright,16);
- // Coolant return tray and chip conveyor lip
- box(scene,0,.98,-1.72,6.55,.10,.32,graphite);
- box(scene,0,1.03,-1.91,6.2,.08,.10,steel);
- // High-detail vertical machining centre enclosure: solid side castings and open safety doors
- // Outer side cheeks with stepped shoulders and dark lower casting
- box(scene,-3.92,3.05,-.55,.30,3.85,3.55,shellLight);
- box(scene,3.92,3.05,-.55,.30,3.85,3.55,shellLight);
- box(scene,-3.78,1.28,.82,.48,.30,2.15,shellDark);
- box(scene,3.78,1.28,.82,.48,.30,2.15,shellDark);
- // Heavy front sliding-door frames; glass panels sit partially open to reveal machining
- box(scene,-2.18,3.18,2.34,.10,3.36,.16,steelBright);
- box(scene,-.78,3.18,2.34,.10,3.36,.16,steelBright);
- box(scene,-1.48,4.82,2.34,1.48,.10,.16,steelBright);
- box(scene,-1.48,1.53,2.34,1.48,.10,.16,steelBright);
- box(scene,1.72,3.18,2.34,.10,3.36,.16,steelBright);
- box(scene,2.92,3.18,2.34,.10,3.36,.16,steelBright);
- box(scene,2.32,4.82,2.34,1.30,.10,.16,steelBright);
- box(scene,2.32,1.53,2.34,1.30,.10,.16,steelBright);
- // Door handles, recessed pulls, safety interlock and rubber seals
- for(const x of [-2.02,-.94,1.88,2.76]){
-   box(scene,x,3.2,2.47,.065,.72,.07,graphite);
-   box(scene,x,3.2,2.515,.025,.54,.025,steelBright);
- }
- for(const x of [-3.1,3.1])for(const y of [1.72,4.58])cyl(scene,x,y,2.39,.055,.055,.045,graphite,20);
- // Y轴伸缩式防护风琴罩：随鞍座前后伸缩的分节钢板护罩
- for(const x of [-2.18,2.18]){
-  for(let i=0;i<10;i++){
-   const zz=-1.45+i*.27;
-   box(scene,x,1.20,zz,.32,.30,.045,graphite);
-   box(scene,x,1.36,zz,.32,.025,.025,steel);
+ // Y-axis moving saddle, lower layer. This whole assembly travels front/back.
+ const ySaddle=new T.Group();ySaddle.position.set(0,0,.12);scene.add(ySaddle);
+ box(ySaddle,0,1.30,0,5.45,.28,3.52,graphite);
+ box(ySaddle,0,1.46,0,5.18,.12,3.26,steel);
+ for(const x of [-2.30,2.30]){
+  for(const z of [-1.18,1.18]){
+   box(ySaddle,x,1.54,z,.46,.18,.62,steel);
+   box(ySaddle,x,1.65,z,.26,.07,.44,steelBright);
   }
  }
- // 主轴立柱侧面的电缆拖链，连接固定立柱与移动主轴箱
- const chainPts=[new T.Vector3(2.62,5.25,-.65),new T.Vector3(2.88,4.9,-.2),new T.Vector3(2.88,3.5,.05),new T.Vector3(2.62,2.9,.25)];
- const cable=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(chainPts),40,.075,10,false),graphite);scene.add(cable);
- for(let i=0;i<16;i++)box(scene,2.88,4.85-i*.12,-.18,.18,.055,.18,steel);
- // Precision vice on the machine table with fixed/moving jaws and T-slot clamps
- box(carriage,0,1.78,.10,2.18,.24,1.05,graphite);
- box(carriage,-.72,1.98,.10,.22,.32,1.12,steel);
- box(carriage,.72,1.98,.10,.22,.32,1.12,steel);
- box(carriage,0,2.13,.10,1.35,.10,.78,steelBright);
- for(const x of [-.88,.88]){cyl(carriage,x,1.91,.10,.10,.10,.12,steelBright,24);cyl(carriage,x,2.08,.10,.055,.055,.08,graphite,20);}
- // 真实加工件细节：工件直接安装在X轴虎钳中，不存在A/B旋转轴
- for(const x of [-.43,.43]){
-  cyl(carriage,x,2.68,-.04,.075,.075,.025,graphite,24);
-  cyl(carriage,x,2.695,-.04,.045,.045,.014,steel,24);
+ // Y ballscrew with end bearing blocks
+ rod(ySaddle,[0,1.40,-1.52],[0,1.40,1.52],.052,steelBright);
+ box(ySaddle,0,1.40,-1.63,.48,.38,.28,graphite);
+ box(ySaddle,0,1.40,1.63,.48,.38,.28,graphite);
+ // X-axis guideways and ballscrew mounted ON the moving Y saddle
+ for(const z of [-1.16,1.16]){
+  box(ySaddle,0,1.66,z,5.38,.15,.22,steel);
+  box(ySaddle,0,1.76,z,5.12,.055,.10,steelBright);
+  for(let x=-2.35;x<=2.35;x+=.46)box(ySaddle,x,1.82,z,.22,.10,.26,graphite);
  }
- // 虎钳底座定位螺栓与压板细节
- for(const x of [-.92,.92])for(const z of [-.30,.30]){
-  cyl(carriage,x,1.77,z,.045,.045,.035,graphite,16);
+ rod(ySaddle,[-2.58,1.58,0],[2.58,1.58,0],.052,steelBright);
+ // X-axis table carriage: upper layer travels left/right independently
+ const carriage=new T.Group();carriage.position.set(.35,0,0);ySaddle.add(carriage);
+ box(carriage,0,1.82,0,4.18,.34,2.72,graphite);
+ box(carriage,0,2.02,0,4.02,.12,2.56,steel);
+ box(carriage,0,2.12,0,3.92,.10,2.46,steelBright);
+ // Clearly machined T slots across the table surface
+ for(let z=-1.08;z<=1.081;z+=.36){
+  box(carriage,0,2.18,z,3.68,.026,.075,graphite);
+  box(carriage,0,2.195,z,3.42,.012,.018,steelBright);
  }
- // 对刀仪周边防护底座与校准块，随工作台X/Y定位移动
- box(carriage,1.48,1.72,.78,.74,.12,.66,graphite);
- box(carriage,1.48,1.80,.78,.58,.06,.50,steel);
- // Fine scale strips, fasteners and recessed access panels on both enclosure cheeks
- for(const side of [-1,1]){
-   const sx=side*4.09;
-   box(scene,sx,3.08,-.48,.025,1.95,1.55,graphite);
-   for(let i=0;i<8;i++)box(scene,sx+side*.018,2.25+i*.22,-.48,.025,.035,1.28,steel);
-   for(let y of [1.55,4.55])for(let z of [-1.75,1.55])cyl(scene,side*4.10,y,z,.045,.045,.035,steelBright,16);
+ // T-slot end details and table clamps
+ for(const x of [-1.78,1.78])for(const z of [-.90,.90]){
+  cyl(carriage,x,2.19,z,.055,.055,.045,graphite,16);
+  cyl(carriage,x,2.23,z,.032,.032,.035,steelBright,16);
  }
- // Real workshop environment beyond the machine enclosure
- box(scene,0,4.0,-7.0,18,.18,.18,steel);
- box(scene,0,2.25,-7.08,18,3.35,.16,mat(0x66757b,.22,.72));
- for(let x=-7.5;x<=7.5;x+=2.5){
-   box(scene,x,4.05,-6.96,.075,3.65,.12,steel);
-   box(scene,x,2.55,-6.96,2.25,1.65,.035,glass);
+ // Proper machine vise mounted on the flat table (not a rotary platter)
+ box(carriage,0,2.32,-.10,2.35,.22,1.02,graphite);
+ box(carriage,-.80,2.52,-.10,.22,.36,1.10,steel);
+ box(carriage,.80,2.52,-.10,.22,.36,1.10,steel);
+ box(carriage,0,2.70,-.10,1.48,.12,.86,steelBright);
+ box(carriage,0,2.83,-.10,1.16,.18,.68,steel);
+ // Machined aluminium test workpiece with visible bores and stepped shoulders
+ box(carriage,0,2.98,-.10,1.26,.22,.72,steelBright);
+ box(carriage,0,3.12,-.10,.82,.08,.52,steel);
+ for(const x of [-.36,0,.36]){
+  cyl(carriage,x,3.17,-.10,.095,.095,.025,graphite,24);
+  cyl(carriage,x,3.185,-.10,.052,.052,.015,steel,24);
  }
- for(let x=-6;x<=6;x+=4){
-   box(scene,x,5.35,-5.8,2.0,.08,.55,mat(0xe8f0ec,.08,.24,{emissive:0xc4e5ec,emissiveIntensity:.55}));
-   const wl=new T.PointLight(0xd9f3ff,2.2,7);wl.position.set(x,5.0,-4.6);scene.add(wl);
+ for(const x of [-.96,.96]){
+  cyl(carriage,x,2.48,-.10,.09,.09,.12,steelBright,20);
+  box(carriage,x,2.56,-.10,.24,.06,.15,graphite);
  }
- // Rear tool cabinets and steel workbench, visible through the machine opening
- box(scene,-5.8,1.1,-5.5,2.25,.16,.85,rail);
- box(scene,-5.8,1.75,-5.82,1.9,1.12,.12,shellDark);
- for(let i=0;i<6;i++)box(scene,-6.55+i*.30,1.9,-5.72,.18,.32,.06,steel);
- box(scene,5.55,1.08,-5.45,2.4,.14,.92,rail);
- box(scene,5.55,1.65,-5.75,2.05,1.0,.12,shell);
- for(let i=0;i<5;i++)cyl(scene,4.82+i*.34,2.25,-5.65,.075,.075,.35,amber,18);
- // Machine status beacon mounted on the roof
- cyl(scene,3.12,6.05,-1.25,.12,.12,.12,graphite,24);
- cyl(scene,3.12,6.19,-1.25,.095,.095,.16,amber,24);
- const beaconGlow=new T.PointLight(0x37d9bd,1.4,2.5);beaconGlow.position.set(3.12,6.35,-1.25);scene.add(beaconGlow);
- // Small bolts, seams, service panels, warning decals, feet and chips
- for(const x of [-3.35,-2.0,2.0,3.35])for(const z of [-1.7,1.7])cyl(scene,x,1.03,z,.045,.045,.035,steelBright,12);
- for(let i=0;i<14;i++){const chip=box(scene,Math.sin(i*2.4)*2.2,1.03,Math.cos(i*1.7)*1.4,.045,.018,.12,steel);chip.rotation.y=i*.73;}
- box(scene,-3.8,1.35,2.18,.32,.24,.04,amber);
- // XYZ运动轨迹严格对应机床机械结构：X蓝色左右、Y橙色前后、Z红色上下
+ // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
+ const zAxis=new T.Group();zAxis.position.set(0,.48,-.62);scene.add(zAxis);
+ box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
+ box(zAxis,0,4.55,.72,1.58,1.42,.12,shell);
+ box(zAxis,0,4.55,.80,1.32,1.12,.06,steel);
+ for(const x of [-.70,.70])box(zAxis,x,4.55,.87,.08,1.26,.08,graphite);
+ // Spindle motor cap, spindle cartridge, taper, tool holder and end mill
+ cyl(zAxis,0,5.52,-.04,.55,.55,.42,graphite,36);
+ cyl(zAxis,0,5.25,-.04,.46,.48,.22,steel,36);
+ cyl(zAxis,0,4.12,.10,.43,.48,.72,steelBright,36);
+ cyl(zAxis,0,3.72,.10,.34,.40,.18,graphite,32);
+ cyl(zAxis,0,3.54,.10,.25,.30,.20,steelBright,32);
+ cyl(zAxis,0,3.36,.10,.17,.22,.18,graphite,28);
+ cyl(zAxis,0,3.18,.10,.115,.15,.18,steel,24);
+ const toolBody=cyl(zAxis,0,2.91,.10,.075,.105,.38,steelBright,24);
+ cyl(zAxis,0,3.12,.10,.13,.13,.08,graphite,24);
+ const toolTip=new T.Mesh(new T.ConeGeometry(.058,.16,24),steelBright);toolTip.position.set(0,2.64,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
+ // Twin coolant nozzles and flexible coolant hoses
+ const hoseMat=mat(0x17232a,.38,.36);
+ const hosePts=[new T.Vector3(.62,5.12,.72),new T.Vector3(.82,4.88,.55),new T.Vector3(.76,4.28,.34),new T.Vector3(.42,3.95,.20)];
+ zAxis.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hosePts),40,.055,12,false),hoseMat));
+ rod(zAxis,[.68,4.22,.70],[.30,3.42,.24],.045,steel);
+ rod(zAxis,[.70,4.18,.70],[.34,3.34,.24],.022,cyan);
+ // Realistic tool setter on the table, aligned beneath the spindle approach path
+ const setter=new T.Group();setter.position.set(1.48,2.18,.78);carriage.add(setter);
+ cyl(setter,0,.10,0,.34,.34,.18,graphite);
+ cyl(setter,0,.23,0,.29,.29,.10,steel);
+ cyl(setter,0,.34,0,.23,.23,.10,steelBright);
+ cyl(setter,0,.43,0,.19,.19,.08,graphite);
+ cyl(setter,0,.51,0,.24,.24,.07,amber);
+ const sensorTop=cyl(setter,0,.58,0,.21,.21,.06,steelBright);
+ const sensorRing=new T.Mesh(new T.TorusGeometry(.19,.018,12,48),mat(0x35dce8,.45,.2,{emissive:0x0a8391,emissiveIntensity:.2}));sensorRing.rotation.x=Math.PI/2;sensorRing.position.y=.62;setter.add(sensorRing);
+ // Table way covers: segmented telescopic guards, visibly connected to the saddle
+ for(const x of [-2.48,2.48]){
+  for(let i=0;i<9;i++){
+   const z=-1.35+i*.31;
+   box(ySaddle,x,1.52,z,.30,.22,.045,graphite);
+   box(ySaddle,x,1.64,z,.30,.025,.025,steelBright);
+  }
+ }
+ // Column-mounted cable carrier, routed beside rather than through the spindle
+ const chainPts=[new T.Vector3(1.25,5.55,-.78),new T.Vector3(1.55,5.20,-.52),new T.Vector3(1.55,3.75,-.40),new T.Vector3(1.25,3.25,-.25)];
+ const cable=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(chainPts),36,.07,10,false),graphite);scene.add(cable);
+ for(let i=0;i<15;i++)box(scene,1.53,5.12-i*.12,-.42,.14,.045,.14,steel);
+ // Base-side electrical cabinet, separated from the machining envelope (no front glass enclosure)
+ box(scene,-3.45,1.82,-1.18,1.02,1.72,1.42,shell);
+ box(scene,-3.45,1.82,-.44,.88,1.42,.055,graphite);
+ box(scene,-3.45,1.82,-.40,.76,1.26,.025,mat(0x1b3440,.42,.24));
+ for(let i=0;i<8;i++)box(scene,-3.45,1.34+i*.14,-.36,.56,.025,.025,steel);
+ // Compact control pendant on the right side of the machine
+ const pendant=new T.Group();pendant.position.set(3.78,3.02,.62);pendant.rotation.y=-.18;scene.add(pendant);
+ box(pendant,0,0,0,.62,1.12,.20,graphite);
+ box(pendant,0,.25,.115,.48,.40,.035,mat(0x102c39,.5,.18));
+ box(pendant,0,.25,.14,.42,.32,.018,mat(0x1b7182,.3,.22,{emissive:0x0a4251,emissiveIntensity:.55}));
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)cyl(pendant,-.15+j*.15,-.18-i*.13,.14,.027,.027,.03,[amber,steelBright,cyan][(i+j)%3],16);
+ // Work light and status beacon on the column crown
+ box(scene,0,6.22,-1.10,2.55,.12,.18,steelBright);
+ const workLamp=new T.PointLight(0xd7f4ff,5,6);workLamp.position.set(0,5.65,.55);scene.add(workLamp);
+ cyl(scene,1.28,6.25,-1.55,.11,.11,.12,graphite,20);
+ cyl(scene,1.28,6.39,-1.55,.085,.085,.16,amber,20);
+ const beaconGlow=new T.PointLight(0xffb84a,1.2,2.4);beaconGlow.position.set(1.28,6.48,-1.55);scene.add(beaconGlow);
+ // Visible bolts and machined seams on castings
+ for(const x of [-1.45,1.45])for(const y of [1.42,5.40])cyl(scene,x,y,-1.05,.045,.045,.04,steelBright,16);
+ for(const x of [-3.35,3.35])for(const z of [-1.8,1.8])cyl(scene,x,.91,z,.045,.045,.035,steelBright,16);
+ // A few restrained chips on the tray, avoiding clutter around the workpiece
+ for(let i=0;i<10;i++){const chip=box(scene,Math.sin(i*2.4)*2.0,1.02,Math.cos(i*1.7)*1.25,.04,.015,.10,steel);chip.rotation.y=i*.73;}
+ // XYZ axis visualization follows the real machine travel directions
  const axisLabels=new T.Group();scene.add(axisLabels);
  const axisSpecs=[
-  {name:'X',desc:'左右 · 工作台',origin:new T.Vector3(-2.65,1.92,2.12),dir:new T.Vector3(1,0,0),length:2.25,color:0x58aaff},
-  {name:'Y',desc:'前后 · 鞍座',origin:new T.Vector3(-3.18,1.48,-1.18),dir:new T.Vector3(0,0,1),length:2.65,color:0xffad45},
-  {name:'Z',desc:'上下 · 主轴箱',origin:new T.Vector3(3.55,2.12,.12),dir:new T.Vector3(0,1,0),length:2.85,color:0xff5656}
+  {name:'X',desc:'左右 · 工作台',origin:new T.Vector3(-3.45,1.35,2.55),dir:new T.Vector3(1,0,0),length:2.55,color:0x2455ff},
+  {name:'Y',desc:'前后 · 鞍座',origin:new T.Vector3(-3.55,1.18,-1.65),dir:new T.Vector3(0,0,1),length:3.05,color:0xffa51e},
+  {name:'Z',desc:'上下 · 主轴箱',origin:new T.Vector3(2.20,2.25,-.55),dir:new T.Vector3(0,1,0),length:3.10,color:0xe52b2b}
  ];
  axisSpecs.forEach(spec=>{
-  const arrow=new T.ArrowHelper(spec.dir,spec.origin,spec.length,spec.color,.34,.19);axisLabels.add(arrow);
+  const arrow=new T.ArrowHelper(spec.dir,spec.origin,spec.length,spec.color,.38,.22);axisLabels.add(arrow);
   const cv=document.createElement('canvas');cv.width=320;cv.height=96;const cx=cv.getContext('2d');
   cx.fillStyle='#071923';cx.fillRect(0,0,320,96);cx.strokeStyle='#ffffff66';cx.lineWidth=3;cx.strokeRect(2,2,316,92);
   cx.fillStyle='#'+spec.color.toString(16).padStart(6,'0');cx.font='bold 52px Arial';cx.fillText(spec.name,16,64);
   cx.fillStyle='#e7f7fa';cx.font='bold 24px Arial';cx.fillText(spec.desc,104,59);
   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
   const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-  sprite.position.copy(spec.origin).add(spec.dir.clone().multiplyScalar(spec.length+.35));sprite.scale.set(.95,.29,1);axisLabels.add(sprite);
+  sprite.position.copy(spec.origin).add(spec.dir.clone().multiplyScalar(spec.length+.38));sprite.scale.set(1.02,.30,1);axisLabels.add(sprite);
  });
- // 三轴轨迹线与导轨平行，直接对应各自的机械运动方向
- const axisLine=(a,b,color)=>{const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const m=new T.LineBasicMaterial({color,transparent:true,opacity:.92});const l=new T.Line(g,m);axisLabels.add(l);};
- axisLine([-2.65,1.91,2.12],[2.15,1.91,2.12],0x58aaff);
- axisLine([-3.18,1.47,-1.18],[-3.18,1.47,1.75],0xffad45);
- axisLine([3.55,2.12,.12],[3.55,5.15,.12],0xff5656);
- let zTarget=.48,zCurrent=.48,xTarget=.35,xCurrent=.35,yTarget=.15,yCurrent=.15,phase='idle',rpm=0,spin=0;
+ const axisLine=(a,b,color)=>{const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const m=new T.LineBasicMaterial({color,transparent:true,opacity:.95});axisLabels.add(new T.Line(g,m));};
+ axisLine([-3.45,1.35,2.55],[2.30,1.35,2.55],0x2455ff);
+ axisLine([-3.55,1.18,-1.65],[-3.55,1.18,1.55],0xffa51e);
+ axisLine([2.20,2.25,-.55],[2.20,5.55,-.55],0xe52b2b);
+ let zTarget=.48,zCurrent=.48,xTarget=.35,xCurrent=.35,yTarget=.12,yCurrent=.12,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
  function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
   const hit=phase==='contact';sensorRing.material.emissiveIntensity=hit?1.5:.2;sensorRing.material.emissive.setHex(hit?0x23dce8:0x0a8391);
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.025;yTarget=.15+(y-3.216)*.025;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.025;yTarget=.12+(y-3.216)*.025;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
