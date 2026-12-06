@@ -1326,7 +1326,7 @@ function initToolSetter3D(){
   const hit=phase==='contact';sensorRing.material.emissiveIntensity=hit?1.5:.2;sensorRing.material.emissive.setHex(hit?0x23dce8:0x0a8391);
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.025;yTarget=.12+(y-3.216)*.025;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.045;yTarget=.12+(y-3.216)*.045;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
@@ -1474,43 +1474,45 @@ function runToolDemoFrame(){
  const now=performance.now(),dt=Math.min(.08,(now-toolDemoLastTick)/1000||0);toolDemoLastTick=now;
  toolDemoElapsed+=dt*(demoFeed/60);
  const t=toolDemoElapsed;
- let stage=1,z=8,dist=8,rpm=1200,x=-32.438,y=15.216;
- // 40 秒标准流程（进给倍率 60%）；各轴采用连续插值，避免瞬移。
- // 0-8s：X/Y 工作台定位；8-20s：Z 轴从安全高度缓慢下降。
- if(t<8){const p=Math.max(0,Math.min(1,t/8));x=-32.438+20*p;y=15.216-12*p;}
+ let stage=1,z=8,dist=8,rpm=1200,x=-32.438,y=15.216,sub='X';
+ // 46 秒完整流程：X 左右定位 -> Y 前后定位 -> Z 下降 -> 触发 -> 退刀。
+ // 0-7s：只移动 X 轴，Y/Z 保持；7-14s：只移动 Y 轴，X/Z 保持。
+ if(t<7){const p=t/7;x=-32.438+20*p;sub='X';}
+ else if(t<14){x=-12.438;const p=(t-7)/7;y=15.216-12*p;sub='Y';}
  else{x=-12.438;y=3.216;}
- if(t>=8&&t<20){const p=(t-8)/12;z=8-p*7.2;dist=z;}
- // 20-30s：进入橙灯临近区，低速接近对刀面。
- if(t>=20&&t<30){stage=2;const p=(t-20)/10;z=.8-p*.8;dist=Math.max(0,z);rpm=300;}
- // 30-34s：红灯触发并保持，让观众看清坐标锁存。
- if(t>=30&&t<34){stage=3;z=-.12;dist=0;rpm=0;}
- // 34-40s：Z 轴缓慢退回安全高度；完成后再结束演示。
- if(t>=34&&t<40){stage=4;const p=(t-34)/6;z=-.12+8.12*p;dist=Math.max(0,z);rpm=0;}
- if(t>=40){stage=4;z=8;dist=8;rpm=0;}
+ // 14-26s：X/Y 已定位，Z 轴从 8 mm 安全高度下降至 0.8 mm。
+ if(t>=14&&t<26){const p=(t-14)/12;z=8-p*7.2;dist=z;sub='Z';}
+ // 26-36s：橙灯区低速接近；36-40s：红灯触发并保持。
+ if(t>=26&&t<36){stage=2;const p=(t-26)/10;z=.8-p*.8;dist=Math.max(0,z);rpm=300;sub='Z';}
+ if(t>=36&&t<40){stage=3;z=-.12;dist=0;rpm=0;sub='触发';}
+ // 40-46s：Z 轴退回安全高度。
+ if(t>=40&&t<46){stage=4;const p=(t-40)/6;z=-.12+8.12*p;dist=Math.max(0,z);rpm=0;sub='退刀';}
+ if(t>=46){stage=4;z=8;dist=8;rpm=0;}
  updateToolDemoReadout(stage,x,y,z,dist,rpm);
  const stageText=[
-  ['XY 轴定位 · 安全接近','X 轴工作台左右移动、Y 轴工作台前后移动，随后 Z 轴从安全高度缓慢下降；请观察三个方向的运动。','绿灯：X/Y 定位并完成安全接近，刀尖尚未接触对刀面。'],
+  ['三轴定位 · '+(sub==='X'?'X 轴左右移动':sub==='Y'?'Y 轴前后移动':'Z 轴安全下降'),sub==='X'?'第一步：仅 X 轴工作台沿左右导轨移动，Y 轴和 Z 轴保持不动。':sub==='Y'?'第二步：X 轴已到位并保持，Y 轴鞍座沿前后导轨移动。':'第三步：X/Y 定位完成，Z 轴主轴滑枕从安全高度缓慢下降。','绿灯：三轴定位阶段，按 X、Y、Z 顺序逐轴运动，刀尖尚未触碰对刀面。'],
   ['Z 轴临近对刀点 · 橙灯提醒','X/Y 轴保持定位，Z 轴主轴滑枕低速缓慢进给，逐步接近对刀仪测量面。','橙灯：进入临近触发区，低速进给，请观察刀尖与测量面的距离变化。'],
   ['对刀触发 · 红灯亮起','刀尖接触对刀仪测量面，触发信号锁存当前坐标，主轴停止并保持触发状态。','红灯：接触信号到达，坐标已锁存；保持数秒供观察。'],
   ['退回安全位 · 结果确认','Z 轴正在缓慢回升至安全高度；测量坐标与刀长补偿值已生成，等待退刀完成。','退刀中：Z 轴回到安全高度后，本次自动对刀流程完成。']
  ];
- const prev=window._toolDemoStage||0;
- if(stage!==prev){
-  window._toolDemoStage=stage;setDemoLamp(stage===1?'green':stage===2?'amber':stage===3?'red':'green');
+ const prev=window._toolDemoStage||0,prevSub=window._toolDemoSubstage||'';
+ if(stage!==prev||sub!==prevSub){
+  window._toolDemoStage=stage;window._toolDemoSubstage=sub;
+  setDemoLamp(stage===1?'green':stage===2?'amber':stage===3?'red':'green');
   setDemoStage(stage,stageText[stage-1][0],stageText[stage-1][1],stage===4?'退刀中 · '+dist.toFixed(2)+' mm':dist.toFixed(2)+' mm',stageText[stage-1][2]);
   setToolSetterState(stage===1?'green':stage===2?'amber':stage===3?'red':'green',stageText[stage-1][2]);
  }
  if(stage===3&&prev!==3){
-  const x='-12.438',y='3.216',zz='-86.520';
+  const cx='-12.438',cy='3.216',cz='-86.520';
   const coord=document.getElementById('toolCoord'),offsetSmall=document.getElementById('toolOffset');
-  if(coord)coord.textContent='X '+x+'  Y '+y+'  Z '+zz;if(offsetSmall)offsetSmall.textContent='Z补偿 '+zz+' mm';
-  ['demoCoordX','demoCoordY','demoCoordZ'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.textContent=[x,y,zz][i];});
-  const off=document.getElementById('demoOffset');if(off)off.textContent=zz+' mm';
+  if(coord)coord.textContent='X '+cx+'  Y '+cy+'  Z '+cz;if(offsetSmall)offsetSmall.textContent='Z补偿 '+cz+' mm';
+  ['demoCoordX','demoCoordY','demoCoordZ'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.textContent=[cx,cy,cz][i];});
+  const off=document.getElementById('demoOffset');if(off)off.textContent=cz+' mm';
   const oh=document.getElementById('demoOffsetHint');if(oh)oh.textContent='仿真刀长补偿 · 已生成记录';
-  const event=document.getElementById('toolEvent');if(event)event.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'] 对刀触发已记录：X '+x+' / Y '+y+' / Z '+zz+'。';
+  const event=document.getElementById('toolEvent');if(event)event.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'] 对刀触发已记录：X '+cx+' / Y '+cy+' / Z '+cz+'。';
   playToolBeep();
  }
- if(t>=40&&prev!==5){window._toolDemoStage=5;finishToolSetterDemo();const machine=document.getElementById('demoMachineState');if(machine)machine.textContent='CYCLE COMPLETE';}
+ if(t>=46&&prev!==5){window._toolDemoStage=5;finishToolSetterDemo();const machine=document.getElementById('demoMachineState');if(machine)machine.textContent='CYCLE COMPLETE';}
 }
 function startToolSetterDemo(){
  if(toolDemoRunning){toast('对刀演示正在进行');return;}
@@ -1539,7 +1541,7 @@ function pauseToolSetterDemo(){
 }
 function resetToolSetterDemo(){
  if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
- toolDemoRunning=false;toolDemoPaused=false;toolDemoElapsed=0;window._toolDemoStage=0;
+ toolDemoRunning=false;toolDemoPaused=false;toolDemoElapsed=0;window._toolDemoStage=0;window._toolDemoSubstage='';
  const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=false;btn.textContent='▶ 启动对刀演示';}
  const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=false;restart.textContent='▶ 开始演示';}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
