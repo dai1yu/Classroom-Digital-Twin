@@ -580,7 +580,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .demo-offset-card{margin-top:2px}
 .tool-demo-timeline{padding:0 22px 12px}
 .demo-stage{padding:7px 8px}
-.tool-demo-controls{display:grid!important;grid-template-columns:1.1fr 1.45fr 1fr;gap:10px!important;align-items:end;padding:10px 22px!important;border-top:1px solid rgba(115,195,210,.10)}
+.tool-demo-controls{display:grid!important;grid-template-columns:.8fr 1fr 1fr 1fr 1fr;gap:10px!important;align-items:end;padding:10px 22px!important;border-top:1px solid rgba(115,195,210,.10)}
 .tool-control-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .tool-control-group>label{width:100%;font-size:9px;color:#8bb5c1;margin-bottom:1px}
 .tool-control-group label b{float:right;color:#4fe1d1}
@@ -591,7 +591,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .tool-feed-scale{display:flex;width:100%;justify-content:space-between;color:#628d99;font-size:8px}
 .tool-demo-footer{padding:10px 22px!important}
 .tool-demo-report{margin:0 22px 12px!important}
-@media(max-width:900px){.tool-demo-mask{padding:4px!important}.tool-demo-window{width:99vw!important;height:98vh!important;max-height:98vh!important}.tool-demo-main{grid-template-columns:1fr!important;padding:8px 12px!important}.tool-machine-scene.tool3d-scene{height:48vh!important;min-height:320px!important}.tool-demo-controls{grid-template-columns:1fr!important;padding:9px 12px!important}.tool-demo-timeline{padding:0 12px 10px!important}.tool-demo-footer{padding:9px 12px!important}}
+@media(max-width:1100px){.tool-demo-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}}\n@media(max-width:900px){.tool-demo-mask{padding:4px!important}.tool-demo-window{width:99vw!important;height:98vh!important;max-height:98vh!important}.tool-demo-main{grid-template-columns:1fr!important;padding:8px 12px!important}.tool-machine-scene.tool3d-scene{height:48vh!important;min-height:320px!important}.tool-demo-controls{grid-template-columns:1fr!important;padding:9px 12px!important}.tool-demo-timeline{padding:0 12px 10px!important}.tool-demo-footer{padding:9px 12px!important}}
 </style>
 </head>
 <body>
@@ -764,7 +764,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     </div>
     <div class="demo-manual tool-demo-controls">
       <div class="tool-control-group"><label>自动循环控制</label><button class="demo-jog primary" id="demoPauseBtn" onclick="pauseToolSetterDemo()">Ⅱ 暂停</button><button class="demo-jog" onclick="resetToolSetterDemo()">↺ 复位</button></div>
-      <div class="tool-control-group"><label>手动点动 Z 轴</label><button class="demo-jog" onclick="jogToolAxis(-1)">Z − 1.0</button><button class="demo-jog" onclick="jogToolAxis(-0.1)">Z − 0.1</button><button class="demo-jog" onclick="jogToolAxis(0.1)">Z + 0.1</button><button class="demo-jog" onclick="jogToolAxis(1)">Z + 1.0</button></div>
+      <div class="tool-control-group axis-jog-group"><label>手动点动 X 轴 · 工作台左右</label><button class="demo-jog" onclick="jogToolAxis('x',-1)">X − 1.0</button><button class="demo-jog" onclick="jogToolAxis('x',-.1)">X − 0.1</button><button class="demo-jog" onclick="jogToolAxis('x',.1)">X + 0.1</button><button class="demo-jog" onclick="jogToolAxis('x',1)">X + 1.0</button></div>
+<div class="tool-control-group axis-jog-group"><label>手动点动 Y 轴 · 工作台前后</label><button class="demo-jog" onclick="jogToolAxis('y',-1)">Y − 1.0</button><button class="demo-jog" onclick="jogToolAxis('y',-.1)">Y − 0.1</button><button class="demo-jog" onclick="jogToolAxis('y',.1)">Y + 0.1</button><button class="demo-jog" onclick="jogToolAxis('y',1)">Y + 1.0</button></div>
+<div class="tool-control-group axis-jog-group"><label>手动点动 Z 轴 · 主轴上下</label><button class="demo-jog" onclick="jogToolAxis('z',-1)">Z − 1.0</button><button class="demo-jog" onclick="jogToolAxis('z',-.1)">Z − 0.1</button><button class="demo-jog" onclick="jogToolAxis('z',.1)">Z + 0.1</button><button class="demo-jog" onclick="jogToolAxis('z',1)">Z + 1.0</button></div>
       <div class="tool-control-group tool-feed-group"><label for="demoFeedRate">进给倍率 <b id="demoFeedValue">60%</b></label><input id="demoFeedRate" type="range" min="10" max="100" value="60" oninput="setDemoFeed(this.value)"><div class="tool-feed-scale"><span>慢速 10%</span><span>快速 100%</span></div></div>
     </div>
     <div class="tool-demo-footer"><div class="tool-demo-footnote" id="demoFooterNote">演示数据为模拟值，用于展示对刀流程。</div><button class="tool-demo-restart" id="demoRestartBtn" onclick="startToolSetterDemo()">▶ 开始演示</button></div>
@@ -1191,7 +1193,7 @@ function initToolSetter3D(){
  const coolantCurve=new T.CatmullRomCurve3([new T.Vector3(2.08,4.45,.58),new T.Vector3(1.55,4.12,.5),new T.Vector3(.95,3.5,.32),new T.Vector3(.20,2.85,.1)]);
  const coolant=new T.Mesh(new T.TubeGeometry(coolantCurve,48,.018,8,false),new T.MeshBasicMaterial({color:0x2ddcf2,transparent:true,opacity:.85}));scene.add(coolant);
  // Tool setter unit at front-right of the table, with sensor cap and luminous ring
- const setter=new T.Group();setter.position.set(1.62,1.53,.95);scene.add(setter);
+ const setter=new T.Group();setter.position.set(1.27,1.53,.80);carriage.add(setter);
  cyl(setter,0,.10,0,.43,.43,.20,graphite);cyl(setter,0,.24,0,.34,.34,.09,steel);cyl(setter,0,.34,0,.27,.27,.09,steelBright);
  cyl(setter,0,.44,0,.22,.22,.10,graphite);cyl(setter,0,.52,0,.28,.28,.07,amber);
  const sensorTop=cyl(setter,0,.59,0,.24,.24,.07,steelBright);
@@ -1296,18 +1298,18 @@ function initToolSetter3D(){
  for(let i=0;i<14;i++){const chip=box(scene,Math.sin(i*2.4)*2.2,1.03,Math.cos(i*1.7)*1.4,.045,.018,.12,steel);chip.rotation.y=i*.73;}
  box(scene,-3.8,1.35,2.18,.32,.24,.04,amber);
  const axisLabels=new T.Group();scene.add(axisLabels);
- let zTarget=.48,zCurrent=.48,phase='idle',rpm=0,spin=0;
+ let zTarget=.48,zCurrent=.48,xTarget=.35,xCurrent=.35,yTarget=.15,yCurrent=.15,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
- function animate(){requestAnimationFrame(animate);controls.update();zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
+ function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;carriage.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
   const hit=phase==='contact';sensorRing.material.emissiveIntensity=hit?1.5:.2;sensorRing.material.emissive.setHex(hit?0x23dce8:0x0a8391);
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,setAxes(x,y){xTarget=.35+(x+12.438)*.025;yTarget=.15+(y-3.216)*.025;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
-window.updateToolSetter3D=(z,phase,rpm)=>{if(tool3d){tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);}};
+window.updateToolSetter3D=(x,y,z,phase,rpm)=>{if(tool3d){tool3d.setAxes(x,y);tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);}};
 window.addEventListener('resize',()=>tool3d&&tool3d.resize());
 </script>
 
@@ -1363,18 +1365,20 @@ function closeToolDemo(e){
   document.getElementById('toolDemoModal').classList.remove('show');
   if(toolDemoRunning)pauseToolSetterDemo();
 }
-let demoManualZ=8.0,demoFeed=60;
-function jogToolAxis(delta){
-  if(toolDemoRunning){toast('自动对刀运行中，请先等待流程结束');return;}
-  demoManualZ=Math.max(-2,Math.min(30,demoManualZ+delta));
-  const z=demoManualZ.toFixed(3);
-  const readout=document.getElementById('demoReadoutZ');if(readout)readout.textContent=z;
-  const distance=document.getElementById('demoDistance');if(distance)distance.textContent=Math.max(0,demoManualZ).toFixed(2)+' mm';
-  const bit=document.getElementById('demoToolBit');if(bit)bit.style.height=(90+Math.max(0,8-demoManualZ)*7)+'px';
-  const spindle=document.getElementById('demoSpindle');if(spindle)spindle.style.top=(9+Math.max(0,8-demoManualZ)*.45)+'%';
-  const coord=document.getElementById('demoCoordZ');if(coord)coord.textContent=z;
-  const state=document.getElementById('demoMachineState');if(state)state.textContent='JOG / 手动';
-  toast('Z 轴手动点动：'+z+' mm');
+let demoManualX=-12.438,demoManualY=3.216,demoManualZ=8.0,demoFeed=60;
+function jogToolAxis(axis,delta){
+ if(toolDemoRunning){toast('自动对刀运行中，请先复位后再手动点动');return;}
+ const limits={x:[-80,80],y:[-60,60],z:[-2,30]};
+ if(axis==='x')demoManualX=Math.max(limits.x[0],Math.min(limits.x[1],demoManualX+delta));
+ else if(axis==='y')demoManualY=Math.max(limits.y[0],Math.min(limits.y[1],demoManualY+delta));
+ else demoManualZ=Math.max(limits.z[0],Math.min(limits.z[1],demoManualZ+delta));
+ const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+ put('demoReadoutX',demoManualX.toFixed(3));put('demoReadoutY',demoManualY.toFixed(3));put('demoReadoutZ',demoManualZ.toFixed(3));
+ if(axis==='x')put('demoCoordX',demoManualX.toFixed(3));if(axis==='y')put('demoCoordY',demoManualY.toFixed(3));
+ if(axis==='z'){put('demoCoordZ',demoManualZ.toFixed(3));put('demoDistance',Math.max(0,demoManualZ).toFixed(2)+' mm');}
+ if(window.updateToolSetter3D)window.updateToolSetter3D(demoManualX,demoManualY,demoManualZ,'approach',0);
+ put('demoMachineState','JOG / '+axis.toUpperCase()+' AXIS');
+ toast(axis.toUpperCase()+' 轴手动点动：'+(axis==='x'?demoManualX:axis==='y'?demoManualY:demoManualZ).toFixed(3)+' mm');
 }
 function setDemoFeed(value){
   demoFeed=Number(value)||60;
@@ -1420,11 +1424,12 @@ function setDemoStage(stage,title,message,distance,step){
   if(rpm)rpm.textContent=(stage===1?'1200':stage===2?'450':stage===3?'0':'0');
 }
 let toolDemoElapsed=0,toolDemoLastTick=0,toolDemoPaused=false,toolDemoLoop=null;
-function updateToolDemoReadout(stage,z,dist,rpm){
+function updateToolDemoReadout(stage,x,y,z,dist,rpm){
  const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
- put('demoReadoutZ',z.toFixed(3));put('demoDistance',Math.max(0,dist).toFixed(2)+' mm');put('demoReadoutRPM',String(rpm));
- put('demoReadoutX',stage>=3?'-12.438':'0.000');put('demoReadoutY',stage>=3?'3.216':'0.000');
- if(window.updateToolSetter3D)window.updateToolSetter3D(z,stage>=3?'contact':stage===2?'near':'approach',rpm);
+ demoManualX=x;demoManualY=y;demoManualZ=z;
+ put('demoReadoutX',x.toFixed(3));put('demoReadoutY',y.toFixed(3));put('demoReadoutZ',z.toFixed(3));
+ put('demoDistance',Math.max(0,dist).toFixed(2)+' mm');put('demoReadoutRPM',String(rpm));
+ if(window.updateToolSetter3D)window.updateToolSetter3D(x,y,z,stage>=3?'contact':stage===2?'near':'approach',rpm);
 }
 function setDemoStage(stage,title,message,distance,step){
  const titleEl=document.getElementById('demoStageTitle');if(titleEl)titleEl.textContent=title;
@@ -1448,14 +1453,16 @@ function runToolDemoFrame(){
  const now=performance.now(),dt=Math.min(.08,(now-toolDemoLastTick)/1000||0);toolDemoLastTick=now;
  toolDemoElapsed+=dt*(demoFeed/60);
  const t=toolDemoElapsed;
- let stage=1,z=8-t*1.65,dist=Math.max(0,8-t*1.65),rpm=1200;
- if(t>=3.2&&t<6.2){stage=2;z=.8-(t-3.2)*.24;dist=Math.max(0, .8-(t-3.2)*.24);rpm=450;}
+ let stage=1,z=8,dist=8,rpm=1200,x=-32.438,y=15.216;
+ if(t<2.4){const p=Math.max(0,Math.min(1,t/2.4));x=-32.438+20*p;y=15.216-12*p;}else{x=-12.438;y=3.216;}
+ if(t>=2.4&&t<5.0){const p=(t-2.4)/2.6;z=8-p*7.2;dist=z;}
+ if(t>=5.0&&t<6.2){stage=2;const p=(t-5.0)/1.2;z=.8-p*.8;dist=Math.max(0,z);rpm=450;}
  if(t>=6.2&&t<7.4){stage=3;z=-.12;dist=0;rpm=0;}
  if(t>=7.4){stage=4;z=8;dist=8;rpm=0;}
- updateToolDemoReadout(stage,z,dist,rpm);
+ updateToolDemoReadout(stage,x,y,z,dist,rpm);
  const stageText=[
-  ['安全接近区间 · 绿灯常亮','刀具沿 Z 轴向下接近对刀仪，主轴保持低速旋转，当前仍处于安全距离。','绿灯：安全接近，刀尖尚未触碰对刀面。'],
-  ['临近对刀点 · 橙灯提醒','刀尖进入减速区，进给倍率自动降低，控制系统等待触发窗口。','橙灯：临近触发点，进入低速采样准备。'],
+  ['XY 轴定位 · 安全接近','X 轴工作台左右移动、Y 轴工作台前后移动，先将对刀仪移动到主轴刀尖正下方，再进入 Z 轴接近流程。','绿灯：X/Y 定位完成，刀尖保持安全高度。'],
+  ['Z 轴临近对刀点 · 橙灯提醒','X/Y 轴保持定位，Z 轴主轴滑枕向下进给，进入低速触发窗口。','橙灯：Z 轴进入临近触发区，进给减速。'],
   ['对刀触发 · 红灯亮起','刀尖接触对刀仪测量面，触发信号锁存当前坐标，主轴停止。','红灯：接触信号到达，正在锁存坐标。'],
   ['对刀完成 · 结果已确认','Z 轴退回安全高度，测量坐标与刀长补偿值已写入本次仿真记录。','检测完成：坐标锁存成功，刀长补偿已生成。']
  ];
@@ -1492,7 +1499,7 @@ function startToolSetterDemo(){
  const oh=document.getElementById('demoOffsetHint');if(oh)oh.textContent='触发后自动锁存坐标并计算';
  setDemoLamp('green');setToolSetterState('green','绿灯：刀尖正在靠近对刀面，保持安全距离。');
  setDemoStage(1,'安全接近区间 · 绿灯常亮','仿真机床已启动，主轴与 Z 轴进入自动对刀准备。','8.00 mm','演示数据为模拟值，运动轨迹用于教学展示。');
- updateToolDemoReadout(1,8,8,1200);
+ demoManualX=-32.438;demoManualY=15.216;demoManualZ=8;updateToolDemoReadout(1,demoManualX,demoManualY,8,8,1200);
  toolDemoLoop=setInterval(runToolDemoFrame,40);
 }
 function pauseToolSetterDemo(){
@@ -1510,7 +1517,7 @@ function resetToolSetterDemo(){
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
  setDemoLamp('green');setDemoStage(1,'准备就绪 · 等待启动','机床处于安全待机状态，可开始自动对刀。','8.00 mm','演示数据为模拟值，用于展示对刀流程。');
- updateToolDemoReadout(1,8,8,0);setToolSetterState('green','绿灯：刀尖位于安全接近位置，等待启动。');
+ demoManualX=-12.438;demoManualY=3.216;demoManualZ=8;updateToolDemoReadout(1,demoManualX,demoManualY,8,8,0);setToolSetterState('green','绿灯：刀尖位于安全接近位置，等待启动。');
  ['demoCoordX','demoCoordY','demoCoordZ'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='等待触发';});
  const off=document.getElementById('demoOffset');if(off)off.textContent='等待红灯触发';
  const machine=document.getElementById('demoMachineState');if(machine)machine.textContent='READY';
