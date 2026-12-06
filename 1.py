@@ -810,9 +810,9 @@ function initToolSetter3D(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
  const scene=new T.Scene();scene.background=new T.Color(0x111d26);scene.fog=new T.Fog(0x111d26,18,34);
- const camera=new T.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(9.1,6.0,12.8);
- const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(.15,2.55,.05);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
- scene.add(new T.HemisphereLight(0xe4f5ff,0x26313a,2.0));
+ const camera=new T.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(10.8,6.7,11.2);
+ const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(0,2.65,-.10);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
+ scene.add(new T.HemisphereLight(0xe4f5ff,0x26313a,2.35));
  const key=new T.DirectionalLight(0xfff3df,3.6);key.position.set(-7,12,9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;key.shadow.bias=-.00025;scene.add(key);
  const fill=new T.DirectionalLight(0x78c9e8,1.7);fill.position.set(8,7,-6);scene.add(fill);
  const inner=new T.PointLight(0xd9f5ff,22,12);inner.position.set(0,4.2,2.3);scene.add(inner);
@@ -919,6 +919,80 @@ function initToolSetter3D(){
  // Coolant return tray and chip conveyor lip
  box(scene,0,.98,-1.72,6.55,.10,.32,graphite);
  box(scene,0,1.03,-1.91,6.2,.08,.10,steel);
+ // High-detail vertical machining centre enclosure: solid side castings and open safety doors
+ // Outer side cheeks with stepped shoulders and dark lower casting
+ box(scene,-3.92,3.05,-.55,.30,3.85,3.55,shellLight);
+ box(scene,3.92,3.05,-.55,.30,3.85,3.55,shellLight);
+ box(scene,-3.78,1.28,.82,.48,.30,2.15,shellDark);
+ box(scene,3.78,1.28,.82,.48,.30,2.15,shellDark);
+ // Heavy front sliding-door frames; glass panels sit partially open to reveal machining
+ box(scene,-2.18,3.18,2.34,.10,3.36,.16,steelBright);
+ box(scene,-.78,3.18,2.34,.10,3.36,.16,steelBright);
+ box(scene,-1.48,4.82,2.34,1.48,.10,.16,steelBright);
+ box(scene,-1.48,1.53,2.34,1.48,.10,.16,steelBright);
+ box(scene,1.72,3.18,2.34,.10,3.36,.16,steelBright);
+ box(scene,2.92,3.18,2.34,.10,3.36,.16,steelBright);
+ box(scene,2.32,4.82,2.34,1.30,.10,.16,steelBright);
+ box(scene,2.32,1.53,2.34,1.30,.10,.16,steelBright);
+ // Door handles, recessed pulls, safety interlock and rubber seals
+ for(const x of [-2.02,-.94,1.88,2.76]){
+   box(scene,x,3.2,2.47,.065,.72,.07,graphite);
+   box(scene,x,3.2,2.515,.025,.54,.025,steelBright);
+ }
+ for(const x of [-3.1,3.1])for(const y of [1.72,4.58])cyl(scene,x,y,2.39,.055,.055,.045,graphite,20);
+ // Accordion way covers behind the table, segmented black steel bellows
+ for(let i=0;i<13;i++){
+   const xx=-2.85+i*.475;
+   box(scene,xx,1.73,-1.10,.055,.58,.48,graphite);
+   box(scene,xx,1.73,-.84,.025,.58,.035,steel);
+ }
+ // Precision vice on the machine table with fixed/moving jaws and T-slot clamps
+ box(carriage,0,1.78,.10,2.18,.24,1.05,graphite);
+ box(carriage,-.72,1.98,.10,.22,.32,1.12,steel);
+ box(carriage,.72,1.98,.10,.22,.32,1.12,steel);
+ box(carriage,0,2.13,.10,1.35,.10,.78,steelBright);
+ for(const x of [-.88,.88]){cyl(carriage,x,1.91,.10,.10,.10,.12,steelBright,24);cyl(carriage,x,2.08,.10,.055,.055,.08,graphite,20);}
+ // Machined aluminium component: stepped flange, drilled bores and milled pockets
+ box(rotary,0,.91,.02,1.38,.18,.98,steelBright);
+ for(const x of [-.43,0,.43]){
+   cyl(rotary,x,1.015,.02,.105,.105,.035,graphite,28);
+   cyl(rotary,x,1.035,.02,.064,.064,.018,steel,24);
+ }
+ for(const x of [-.52,.52])for(const z of [-.31,.31]){
+   cyl(rotary,x,.94,z,.055,.055,.06,graphite,18);
+ }
+ // Tool setter guard and calibration puck on the front-right table corner
+ box(scene,2.18,1.27,1.38,.86,.12,.72,graphite);
+ box(scene,2.18,1.36,1.38,.68,.08,.55,steel);
+ // Fine scale strips, fasteners and recessed access panels on both enclosure cheeks
+ for(const side of [-1,1]){
+   const sx=side*4.09;
+   box(scene,sx,3.08,-.48,.025,1.95,1.55,graphite);
+   for(let i=0;i<8;i++)box(scene,sx+side*.018,2.25+i*.22,-.48,.025,.035,1.28,steel);
+   for(let y of [1.55,4.55])for(let z of [-1.75,1.55])cyl(scene,side*4.10,y,z,.045,.045,.035,steelBright,16);
+ }
+ // Real workshop environment beyond the machine enclosure
+ box(scene,0,4.0,-7.0,18,.18,.18,steel);
+ box(scene,0,2.25,-7.08,18,3.35,.16,mat(0x66757b,.22,.72));
+ for(let x=-7.5;x<=7.5;x+=2.5){
+   box(scene,x,4.05,-6.96,.075,3.65,.12,steel);
+   box(scene,x,2.55,-6.96,2.25,1.65,.035,glass);
+ }
+ for(let x=-6;x<=6;x+=4){
+   box(scene,x,5.35,-5.8,2.0,.08,.55,mat(0xe8f0ec,.08,.24,{emissive:0xc4e5ec,emissiveIntensity:.55}));
+   const wl=new T.PointLight(0xd9f3ff,2.2,7);wl.position.set(x,5.0,-4.6);scene.add(wl);
+ }
+ // Rear tool cabinets and steel workbench, visible through the machine opening
+ box(scene,-5.8,1.1,-5.5,2.25,.16,.85,rail);
+ box(scene,-5.8,1.75,-5.82,1.9,1.12,.12,shellDark);
+ for(let i=0;i<6;i++)box(scene,-6.55+i*.30,1.9,-5.72,.18,.32,.06,steel);
+ box(scene,5.55,1.08,-5.45,2.4,.14,.92,rail);
+ box(scene,5.55,1.65,-5.75,2.05,1.0,.12,shell);
+ for(let i=0;i<5;i++)cyl(scene,4.82+i*.34,2.25,-5.65,.075,.075,.35,amber,18);
+ // Machine status beacon mounted on the roof
+ cyl(scene,3.12,6.05,-1.25,.12,.12,.12,graphite,24);
+ cyl(scene,3.12,6.19,-1.25,.095,.095,.16,amber,24);
+ const beaconGlow=new T.PointLight(0x37d9bd,1.4,2.5);beaconGlow.position.set(3.12,6.35,-1.25);scene.add(beaconGlow);
  // Small bolts, seams, service panels, warning decals, feet and chips
  for(const x of [-3.35,-2.0,2.0,3.35])for(const z of [-1.7,1.7])cyl(scene,x,1.03,z,.045,.045,.035,steelBright,12);
  for(let i=0;i<14;i++){const chip=box(scene,Math.sin(i*2.4)*2.2,1.03,Math.cos(i*1.7)*1.4,.045,.018,.12,steel);chip.rotation.y=i*.73;}
