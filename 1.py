@@ -810,8 +810,8 @@ function initToolSetter3D(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
  const scene=new T.Scene();scene.background=new T.Color(0x111d26);scene.fog=new T.Fog(0x111d26,18,34);
- const camera=new T.PerspectiveCamera(34,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(9.8,6.7,12.5);
- const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(0,2.15,0);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
+ const camera=new T.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(9.1,6.0,12.8);
+ const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(.15,2.55,.05);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
  scene.add(new T.HemisphereLight(0xe4f5ff,0x26313a,2.0));
  const key=new T.DirectionalLight(0xfff3df,3.6);key.position.set(-7,12,9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;key.shadow.bias=-.00025;scene.add(key);
  const fill=new T.DirectionalLight(0x78c9e8,1.7);fill.position.set(8,7,-6);scene.add(fill);
@@ -872,7 +872,7 @@ function initToolSetter3D(){
  for(const x of [-.39,.39]){cyl(rotary,x,.86,0,.19,.19,.035,graphite);cyl(rotary,x,.88,0,.12,.12,.025,steel);}
  for(const x of [-.47,.47]){cyl(rotary,x,.37,.48,.07,.07,.16,steel);box(rotary,x,.30,.48,.15,.12,.12,graphite);}
  // Spindle Z slide and head, detailed tool holder and collet
- const zAxis=new T.Group();zAxis.position.set(-.2,.48,-.5);scene.add(zAxis);
+ const zAxis=new T.Group();zAxis.position.set(1.62,.48,.95);scene.add(zAxis);
  box(zAxis,0,4.65,-1.08,1.85,1.55,1.55,shellDark);
  box(zAxis,0,4.65,-.25,1.58,1.28,.16,steel);
  box(zAxis,0,4.65,-.15,1.34,1.05,.08,blueMat());
@@ -898,6 +898,27 @@ function initToolSetter3D(){
  cyl(setter,0,.44,0,.22,.22,.10,graphite);cyl(setter,0,.52,0,.28,.28,.07,amber);
  const sensorTop=cyl(setter,0,.59,0,.24,.24,.07,steelBright);
  const sensorRing=new T.Mesh(new T.TorusGeometry(.22,.022,12,48),mat(0x35dce8,.45,.2,{emissive:0x0a8391,emissiveIntensity:.2}));sensorRing.rotation.x=Math.PI/2;sensorRing.position.y=.64;setter.add(sensorRing);
+ // Realistic CNC exterior details: upper roof, side service doors and control pendant
+ box(scene,0,5.86,-1.48,7.72,.22,3.65,shellLight);
+ box(scene,3.82,2.95,-.35,.20,3.55,2.65,shellDark);
+ box(scene,3.94,2.92,-.28,.08,2.65,2.05,shell);
+ for(let y=1.85;y<=4.05;y+=.22)box(scene,4.0,y,-.28,.035,.045,1.7,steel);
+ // Operator control pendant mounted on the right front corner
+ const pendant=new T.Group();pendant.position.set(4.05,3.55,1.12);pendant.rotation.y=-.18;scene.add(pendant);
+ box(pendant,0,0,0,.72,1.18,.22,graphite);
+ box(pendant,0,.28,.125,.56,.42,.035,mat(0x102c39,.5,.18));
+ box(pendant,0,.28,.148,.49,.34,.018,mat(0x1b7182,.3,.22,{emissive:0x0a4251,emissiveIntensity:.65}));
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)cyl(pendant,-.19+j*.19,-.18-i*.14,.15,.035,.035,.035,[amber,steelBright,cyan][(i+j)%3],16);
+ cyl(pendant,.22,-.48,.15,.065,.065,.045,amber,20);
+ // Front apron, sliding-door bottom rail and safety-window frame
+ box(scene,0,1.62,2.22,6.85,.16,.16,steel);
+ box(scene,0,4.94,2.18,6.82,.12,.12,steel);
+ for(const x of [-3.28,3.28])for(const y of [1.55,4.78])cyl(scene,x,y,2.30,.055,.055,.035,graphite,16);
+ // Work light reflections and fine guideway hardware
+ for(const z of [-1.24,1.24])for(let x=-2.95;x<=2.95;x+=.58)cyl(scene,x,1.22,z,.045,.045,.045,steelBright,16);
+ // Coolant return tray and chip conveyor lip
+ box(scene,0,.98,-1.72,6.55,.10,.32,graphite);
+ box(scene,0,1.03,-1.91,6.2,.08,.10,steel);
  // Small bolts, seams, service panels, warning decals, feet and chips
  for(const x of [-3.35,-2.0,2.0,3.35])for(const z of [-1.7,1.7])cyl(scene,x,1.03,z,.045,.045,.035,steelBright,12);
  for(let i=0;i<14;i++){const chip=box(scene,Math.sin(i*2.4)*2.2,1.03,Math.cos(i*1.7)*1.4,.045,.018,.12,steel);chip.rotation.y=i*.73;}
@@ -918,102 +939,7 @@ window.updateToolSetter3D=(z,phase,rpm)=>{if(tool3d){tool3d.setZ(z);tool3d.setPh
 window.addEventListener('resize',()=>tool3d&&tool3d.resize());
 </script>
 
-<script type="module">
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-let tool3d=null;
-function initToolSetter3D(){
- const canvas=document.getElementById('tool3DCanvas');
- if(!canvas||tool3d)return;
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
- renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
- const scene=new T.Scene();scene.background=new T.Color(0x101e29);scene.fog=new T.Fog(0x101e29,16,34);
- const camera=new T.PerspectiveCamera(34,canvas.clientWidth/canvas.clientHeight,.1,80);
- camera.position.set(8.4,6.1,10.8);
- const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,2.2,0);controls.minDistance=6;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.48;
- scene.add(new T.HemisphereLight(0xd9f2ff,0x25313b,2.1));
- const key=new T.DirectionalLight(0xfff5e8,3.1);key.position.set(-6,11,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
- const fill=new T.PointLight(0x7ed9ee,28,20);fill.position.set(4,5,4);scene.add(fill);
- const inner=new T.PointLight(0xc9e9f3,12,9);inner.position.set(0,4,0);scene.add(inner);
- const mat=(c,m=.35,r=.42)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
- const white=mat(0xdce2e2,.28,.34),white2=mat(0xbfc9cc,.38,.4),dark=mat(0x202c35,.72,.3),steel=mat(0x87969d,.85,.24),rail=mat(0x566a73,.82,.27),black=mat(0x101a21,.45,.25),glass=new T.MeshPhysicalMaterial({color:0x142a35,metalness:.35,roughness:.12,transparent:true,opacity:.32,clearcoat:.9});
- const blue=mat(0x263f52,.62,.29),work=mat(0x9caeb2,.78,.25),amber=mat(0xf4b72f,.2,.35);
- function cube(parent,x,y,z,w,h,d,m){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
- function cyl(parent,x,y,z,r1,r2,h,m,n=32){const o=new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;}
- function rod(parent,a,b,r,m){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A);const o=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),16),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());o.castShadow=true;parent.add(o);return o;}
- const floor=cube(scene,0,-.16,0,13,.25,10,mat(0x3b4850,.25,.72));floor.receiveShadow=true;
- // 重型床身、底座与导轨
- cube(scene,0,.28,0,8.2,.62,4.8,dark);cube(scene,0,.66,0,7.8,.25,4.4,steel);
- cube(scene,0,.82,0,7.1,.12,3.9,rail);
- for(const z of [-1.48,1.48]){cube(scene,0,.94,z,6.7,.12,.18,steel);for(let x=-3;x<=3;x+=.45)cyl(scene,x,1.02,z,.035,.035,.04,dark,12);}
- // 左右立柱与上横梁，形成真实封闭式加工中心门架
- cube(scene,-3.25,3.15,0,.62,5.1,4.2,white);cube(scene,3.25,3.15,0,.62,5.1,4.2,white);
- cube(scene,0,5.55,0,7.0,.62,4.2,white);cube(scene,0,5.22,0,6.6,.12,3.9,white2);
- // 前面门框、深色观察窗和下护板
- cube(scene,-1.55,3.2,2.13,3.35,3.35,.16,white2);cube(scene,1.55,3.2,2.13,3.35,3.35,.16,white2);
- cube(scene,0,3.5,2.02,3.0,2.7,.08,black);cube(scene,0,3.5,2.075,2.78,2.42,.035,glass);
- cube(scene,0,1.22,2.13,6.9,.58,.32,dark);
- // 门把手、导轨、密封条和检修面板
- cube(scene,-3.16,3.15,2.24,.09,1.1,.12,steel);cube(scene,3.16,3.15,2.24,.09,1.1,.12,steel);
- cube(scene,-2.85,4.35,2.22,.42,.18,.09,blue);cube(scene,2.85,4.35,2.22,.42,.18,.09,blue);
- for(let i=0;i<8;i++)cube(scene,-2.8+i*.16,1.25,2.32,.08,.04,.025,steel);
- // 内腔工作台与 T 型槽
- const table=cube(scene,0,1.34,-.05,4.9,.34,2.7,steel);
- for(let z=-1.12;z<=1.12;z+=.42){cube(scene,0,1.52,z,4.55,.025,.045,dark);cube(scene,0,1.535,z,4.15,.012,.012,work);}
- // 虎钳与精密铝工件
- cube(scene,0,1.75,-.18,1.65,.32,1.05,dark);cube(scene,-.62,1.98,-.18,.24,.26,1.05,steel);cube(scene,.62,1.98,-.18,.24,.26,1.05,steel);
- const stock=cube(scene,0,2.24,-.18,1.15,.48,.72,work);
- for(const x of [-.36,.36]){cyl(scene,x,2.50,-.18,.16,.16,.025,dark);cyl(scene,x,2.52,-.18,.10,.10,.018,steel);}
- // 自动对刀仪独立安装在台面右侧
- const setter=new T.Group();setter.position.set(1.78,1.65,.85);scene.add(setter);
- cyl(setter,0,.12,0,.48,.48,.24,dark);cyl(setter,0,.28,0,.37,.37,.10,steel);cyl(setter,0,.39,0,.30,.30,.10,work);
- cyl(setter,0,.52,0,.24,.24,.12,black);cyl(setter,0,.61,0,.30,.30,.08,amber);
- const contactDisc=cyl(setter,0,.70,0,.25,.25,.08,work);
- const ring=new T.Mesh(new T.TorusGeometry(.22,.025,12,40),mat(0x2bd9dc,.4,.22));ring.rotation.x=Math.PI/2;ring.position.y=.75;setter.add(ring);
- // Z 轴滑枕、主轴箱与刀柄组件
- const zAxis=new T.Group();zAxis.position.set(1.78,0,0);scene.add(zAxis);
- cube(zAxis,0,4.55,-.08,1.8,1.45,1.72,blue);cube(zAxis,0,4.55,.82,1.62,1.30,.12,steel);
- for(const x of [-.72,.72])cube(zAxis,x,4.55,.91,.08,1.12,.08,dark);
- const spindle=cyl(zAxis,0,3.70,.12,.43,.52,.72,steel);cyl(zAxis,0,3.25,.12,.32,.36,.22,dark);
- cyl(zAxis,0,3.04,.12,.22,.28,.24,steel);cyl(zAxis,0,2.82,.12,.12,.19,.24,dark);
- const collet=cyl(zAxis,0,2.64,.12,.11,.13,.18,steel);
- const tool=cyl(zAxis,0,2.75,.12,.045,.10,.55,work,20);
- const tip=new T.Mesh(new T.ConeGeometry(.045,.14,20),steel);tip.position.set(0,2.45,.12);tip.rotation.z=Math.PI;zAxis.add(tip);
- // 主轴两侧拉刀孔、螺栓、散热筋与线缆
- for(let i=0;i<7;i++)cube(zAxis,-.84,4.08+i*.14,-.08,.05,.055,1.45,steel);
- for(const x of [-.62,.62])for(const y of [4.1,4.85])cyl(zAxis,x,y,.91,.045,.045,.04,dark,16);
- const cableCurve=new T.CatmullRomCurve3([new T.Vector3(.78,5.1,-.3),new T.Vector3(1.0,4.7,-.1),new T.Vector3(1.0,3.9,.05),new T.Vector3(.85,3.4,.12)]);
- zAxis.add(new T.Mesh(new T.TubeGeometry(cableCurve,40,.055,10,false),black));
- // 透明门内的照明条、底部切屑盘、冷却喷嘴
- for(const x of [-2.55,2.55]){const lamp=cube(scene,x,4.65,1.55,.08,.10,1.3,mat(0xdffcff,.1,.2));const glow=new T.PointLight(0xd7faff,3,5);glow.position.set(x,4.4,1.2);scene.add(glow);}
- cube(scene,0,1.03,.45,5.2,.12,2.6,dark);
- const nozzle=rod(scene,[2.15,4.55,.7],[.55,2.95,.15],.055,steel);
- const coolant=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(2.1,4.5,.7),new T.Vector3(1.5,4.25,.45),new T.Vector3(.8,3.7,.35),new T.Vector3(.1,2.9,.2)]),36,.022,8,false),mat(0x26a8d5,.35,.2));scene.add(coolant);
- // 坐标尺、维护铭牌、警示贴与底脚
- cube(scene,-3.25,1.3,2.24,.46,.38,.03,amber);
- const axisGroup=new T.Group();axisGroup.position.set(0,0,0);scene.add(axisGroup);
- // subtle chips on enclosure floor
- for(let i=0;i<16;i++){const chip=cube(scene,Math.sin(i*2.4)*2.0,1.13,Math.cos(i*1.7)*1.2,.05,.018,.12,mat(0x87999c,.8,.3));chip.rotation.y=i*.7;}
- let zTarget=8,zCurrent=8,phase='idle',rpm=0;
- const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
- const ro=new ResizeObserver(resize);ro.observe(canvas);
- function animate(){
-   requestAnimationFrame(animate);controls.update();
-   zCurrent+=(zTarget-zCurrent)*.08;zAxis.position.y=zCurrent*.06;
-   const active=phase==='contact';
-   ring.material.emissive=new T.Color(active?0x16d9df:0x000000);ring.material.emissiveIntensity=active?.9:0;
-   renderer.render(scene,camera);
- }
- animate();
- tool3d={renderer,scene,camera,controls,zAxis,setter,ring,tip,table,setZ(v){zTarget=v;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
-}
-window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);}};
-window.updateToolSetter3D=(z,phase,rpm)=>{if(!tool3d)return;tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);};
-window.addEventListener('resize',()=>tool3d&&tool3d.resize());
-</script>
+
 <script>
 function updateClock(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleDateString('zh-CN')+' '+d.toLocaleTimeString('zh-CN',{hour12:false});document.getElementById('camTime').textContent='CAM-01　'+d.toLocaleTimeString('zh-CN',{hour12:false});}
 updateClock();setInterval(updateClock,1000);
