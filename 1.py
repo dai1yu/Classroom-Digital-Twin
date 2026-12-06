@@ -1153,14 +1153,14 @@ function initToolSetter3D(){
  const contactDisc=cyl(setter,0,.70,0,.25,.25,.08,work);
  const ring=new T.Mesh(new T.TorusGeometry(.22,.025,12,40),mat(0x2bd9dc,.4,.22));ring.rotation.x=Math.PI/2;ring.position.y=.75;setter.add(ring);
  // Z 轴滑枕、主轴箱与刀柄组件
- const zAxis=new T.Group();zAxis.position.set(-.35,0,0);scene.add(zAxis);
+ const zAxis=new T.Group();zAxis.position.set(1.78,0,0);scene.add(zAxis);
  cube(zAxis,0,4.55,-.08,1.8,1.45,1.72,blue);cube(zAxis,0,4.55,.82,1.62,1.30,.12,steel);
  for(const x of [-.72,.72])cube(zAxis,x,4.55,.91,.08,1.12,.08,dark);
  const spindle=cyl(zAxis,0,3.70,.12,.43,.52,.72,steel);cyl(zAxis,0,3.25,.12,.32,.36,.22,dark);
  cyl(zAxis,0,3.04,.12,.22,.28,.24,steel);cyl(zAxis,0,2.82,.12,.12,.19,.24,dark);
  const collet=cyl(zAxis,0,2.64,.12,.11,.13,.18,steel);
- const tool=cyl(zAxis,0,2.30,.12,.045,.10,.55,work,20);
- const tip=new T.Mesh(new T.ConeGeometry(.045,.14,20),steel);tip.position.set(0,2.0,.12);tip.rotation.z=Math.PI;zAxis.add(tip);
+ const tool=cyl(zAxis,0,2.75,.12,.045,.10,.55,work,20);
+ const tip=new T.Mesh(new T.ConeGeometry(.045,.14,20),steel);tip.position.set(0,2.45,.12);tip.rotation.z=Math.PI;zAxis.add(tip);
  // 主轴两侧拉刀孔、螺栓、散热筋与线缆
  for(let i=0;i<7;i++)cube(zAxis,-.84,4.08+i*.14,-.08,.05,.055,1.45,steel);
  for(const x of [-.62,.62])for(const y of [4.1,4.85])cyl(zAxis,x,y,.91,.045,.045,.04,dark,16);
@@ -1176,12 +1176,12 @@ function initToolSetter3D(){
  const axisGroup=new T.Group();axisGroup.position.set(0,0,0);scene.add(axisGroup);
  // subtle chips on enclosure floor
  for(let i=0;i<16;i++){const chip=cube(scene,Math.sin(i*2.4)*2.0,1.13,Math.cos(i*1.7)*1.2,.05,.018,.12,mat(0x87999c,.8,.3));chip.rotation.y=i*.7;}
- let zTarget=0.78,zCurrent=0.78,phase='idle',rpm=0;
+ let zTarget=8,zCurrent=8,phase='idle',rpm=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
  function animate(){
    requestAnimationFrame(animate);controls.update();
-   zCurrent+=(zTarget-zCurrent)*.08;zAxis.position.y=-zCurrent;
+   zCurrent+=(zTarget-zCurrent)*.08;zAxis.position.y=zCurrent*.06;
    const active=phase==='contact';
    ring.material.emissive=new T.Color(active?0x16d9df:0x000000);ring.material.emissiveIntensity=active?.9:0;
    renderer.render(scene,camera);
