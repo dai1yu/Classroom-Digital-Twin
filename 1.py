@@ -1125,10 +1125,6 @@ function initToolSetter3D(){
  const scene=new T.Scene();scene.background=new T.Color(0x111d26);scene.fog=new T.Fog(0x111d26,18,34);
  const camera=new T.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(10.5,7.2,11.8);
  const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(0,2.35,.05);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
- scene.add(new T.HemisphereLight(0xeaf5fa,0x26343b,2.0));
- const key=new T.DirectionalLight(0xfff3df,3.6);key.position.set(-7,12,9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;key.shadow.bias=-.00025;scene.add(key);
- const fill=new T.DirectionalLight(0x78c9e8,1.7);fill.position.set(8,7,-6);scene.add(fill);
- const inner=new T.PointLight(0xd9f5ff,22,12);inner.position.set(0,4.2,2.3);scene.add(inner);
  const mat=(color,metalness=.3,roughness=.4,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
  const shell=mat(0xcbd3d5,.36,.3),shellLight=mat(0xe4e8e8,.28,.32),shellDark=mat(0x25333d,.68,.31),graphite=mat(0x111c24,.72,.27),steel=mat(0x89999f,.86,.23),steelBright=mat(0xc5d0d1,.9,.19),rail=mat(0x465963,.82,.27),rubber=mat(0x17232a,.12,.72),glass=new T.MeshPhysicalMaterial({color:0x183746,metalness:.25,roughness:.12,transparent:true,opacity:.42,clearcoat:1}),cyan=mat(0x20cce0,.35,.22,{emissive:0x087b94,emissiveIntensity:.28}),amber=mat(0xe8aa36,.22,.35);
  function box(p,x,y,z,w,h,d,m,bevel=false){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
@@ -1255,7 +1251,8 @@ function initToolSetter3D(){
  // Twin coolant nozzles and flexible coolant hoses
  const hoseMat=mat(0x17232a,.38,.36);
  const hosePts=[new T.Vector3(.62,5.12,.72),new T.Vector3(.82,4.88,.55),new T.Vector3(.76,4.28,.34),new T.Vector3(.42,3.95,.20)];
- zAxis.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hosePts),40,.055,12,false),hoseMat));
+ const coolant=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hosePts),40,.055,12,false),hoseMat);
+ coolant.material.transparent=true;coolant.material.opacity=.72;zAxis.add(coolant);
  rod(zAxis,[.68,4.22,.70],[.30,3.42,.24],.045,steel);
  rod(zAxis,[.70,4.18,.70],[.34,3.34,.24],.022,cyan);
  // Realistic tool setter on the table, aligned beneath the spindle approach path
