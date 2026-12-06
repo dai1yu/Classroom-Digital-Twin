@@ -476,6 +476,86 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   .camera{height:130px}
 }
 
+
+/* ===== 自动对刀仿真工作站：独立窗口与机床细节 ===== */
+.tool-demo-mask{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,7,13,.90);backdrop-filter:blur(10px)}
+.tool-demo-mask.show{display:flex}
+.tool-demo-window{width:min(1280px,98vw);max-height:96vh;overflow:auto;border:1px solid rgba(53,214,229,.58);border-radius:13px;background:linear-gradient(145deg,#0a2332,#06131e 68%,#0a1c29);box-shadow:0 25px 90px #000b,0 0 38px #05aabd26;color:#e7fbff}
+.tool-demo-header{padding:16px 20px 12px;border-bottom:1px solid #1d5362;display:flex;justify-content:space-between;align-items:center}
+.tool-demo-kicker{font-size:9px;letter-spacing:2px;color:#42d4df;font-weight:800}
+.tool-demo-header h2{font-size:20px;margin:5px 0;color:#e8fcff;letter-spacing:1px}
+.tool-demo-header p{font-size:10px;color:#80aebb;margin:0}
+.tool-demo-close{width:34px;height:34px;border:1px solid #376979;border-radius:7px;background:#102e3d;color:#d7faff;font-size:18px;cursor:pointer}
+.tool-demo-statusbar{margin:12px 20px 0;padding:9px 12px;background:#0b2b3a;border:1px solid #1c5666;border-radius:6px;display:flex;align-items:center;gap:9px;font-size:11px}
+.tool-demo-live{width:8px;height:8px;border-radius:50%;background:#42e1b2;box-shadow:0 0 12px #42e1b2}
+.tool-demo-step{margin-left:auto;color:#68b6c3;font-size:9px;letter-spacing:1px}
+.tool-demo-main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);gap:12px;padding:12px 20px}
+.tool-demo-visual,.tool-demo-side{min-width:0;border:1px solid #214c5b;border-radius:8px;background:linear-gradient(145deg,#0a1d2a,#071722);padding:12px}
+.tool-visual-label,.tool-demo-label{font-size:10px;letter-spacing:1px;color:#83c2cd;margin-bottom:9px;font-weight:700}
+.tool-machine-scene{height:clamp(250px,42vh,420px);position:relative;overflow:hidden;border:1px solid #244c5b;border-radius:6px;background:linear-gradient(180deg,#142c39 0%,#0b202d 56%,#07151e 100%);perspective:900px}
+.tool-machine-scene:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#27536344 50%,transparent 50.2%),repeating-linear-gradient(0deg,transparent 0 31px,#31546522 32px),linear-gradient(180deg,#b4c6cc12,transparent 48%);pointer-events:none}
+.machine-backwall{position:absolute;left:13%;right:13%;top:7%;height:70%;border:9px solid #738b95;border-bottom:0;border-radius:8px 8px 0 0;background:linear-gradient(90deg,#142b37,#263d49 48%,#132936);box-shadow:inset 0 0 35px #0009,0 0 0 2px #d1e0e322}
+.machine-window{position:absolute;left:24%;right:24%;top:15%;height:53%;border:7px solid #8499a0;background:linear-gradient(145deg,#0a1720,#1a3542 55%,#07151e);box-shadow:inset 0 0 24px #000,0 0 8px #7eb1bd33}
+.machine-window:after{content:"";position:absolute;inset:7px;background:repeating-linear-gradient(90deg,transparent 0 48px,#6b899322 49px 50px),linear-gradient(135deg,#18374688,#07151e88)}
+.machine-base{position:absolute;left:7%;right:7%;bottom:7%;height:18%;background:linear-gradient(180deg,#6e8790,#263e4a 35%,#111f29 100%);border:1px solid #9aadb2;clip-path:polygon(4% 0,96% 0,100% 78%,92% 100%,8% 100%,0 78%);box-shadow:0 13px 18px #0009}
+.machine-table{position:absolute;left:26%;right:17%;bottom:22%;height:13%;background:linear-gradient(180deg,#c3d0d1,#627983 45%,#263c47);border:1px solid #c0d0d2;transform:skewX(-7deg);box-shadow:0 8px 10px #0008}
+.machine-table:before{content:"";position:absolute;left:5%;right:5%;top:24%;height:5px;background:repeating-linear-gradient(90deg,#243945 0 9px,#9aabb0 10px 12px)}
+.machine-workpiece{position:absolute;left:49%;bottom:36%;width:18%;height:9%;border-radius:3px;background:linear-gradient(145deg,#e0e7e5,#83979c 48%,#d7e0df);border:1px solid #e9f3f1;box-shadow:0 0 15px #7bd7e333;transform:skewX(-8deg)}
+.machine-workpiece:before{content:"";position:absolute;inset:20% 8%;background:radial-gradient(circle at 20% 50%,#233b47 0 4px,transparent 5px),radial-gradient(circle at 50% 50%,#233b47 0 4px,transparent 5px),radial-gradient(circle at 80% 50%,#233b47 0 4px,transparent 5px)}
+.tool-spindle{position:absolute;z-index:4;top:9%;left:55%;width:76px;height:105px;transform:translateX(-50%);background:linear-gradient(90deg,#344b56,#c4d1d2 24%,#718890 55%,#263e49);border:1px solid #b6c7c9;border-radius:5px 5px 3px 3px;box-shadow:0 8px 20px #0009}
+.tool-spindle-cap{height:16px;background:linear-gradient(90deg,#314752,#d5e0df,#405964);border-radius:4px 4px 0 0}
+.tool-bit{position:absolute;left:33px;top:103px;width:10px;height:90px;background:linear-gradient(90deg,#627b83,#f0f4ef 45%,#637c84);border-radius:0 0 2px 2px;transform-origin:top;transition:height .5s ease,transform .5s ease}
+.tool-tip{position:absolute;left:35px;top:190px;width:7px;height:10px;background:#e9ffff;clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 0 5px #65eaff)}
+.tool-setter{position:absolute;z-index:3;left:51%;bottom:23%;width:90px;height:48px;text-align:center}
+.tool-setter-top{height:9px;background:linear-gradient(90deg,#d9e5e4,#637d86,#e8f0ed);border:1px solid #e4f0ef;border-radius:2px;box-shadow:0 0 13px #57d7e855}
+.tool-setter-body{margin:auto;width:65px;height:31px;background:linear-gradient(90deg,#253d49,#a1b4b6 50%,#263f4b);border:1px solid #9eb4b8;border-top:0}
+.tool-setter span{font-size:8px;color:#83b9c3;letter-spacing:1px}
+.tool-travel-line{position:absolute;top:19%;left:61%;width:18%;height:1px;background:#4c9eae88}
+.tool-travel-line i{display:block;width:7px;height:7px;border-radius:50%;background:#4ce2b5;box-shadow:0 0 9px currentColor;transform:translate(0,-3px);transition:all .7s}
+.tool-contact-glow{position:absolute;left:55%;bottom:32%;width:80px;height:20px;transform:translateX(-50%);border-radius:50%;background:transparent;transition:.35s}
+.tool-contact-glow.triggered{background:#ff536744;box-shadow:0 0 26px #ff536799}
+.machine-readout{position:absolute;right:10px;top:10px;z-index:5;padding:8px 10px;background:#06131ddc;border:1px solid #2a6070;border-radius:5px;color:#86bdc7;font-size:9px;line-height:1.8;min-width:120px}
+.machine-readout b{color:#d8ffff;font-size:11px;font-variant-numeric:tabular-nums}
+.machine-axis-tag{position:absolute;left:10px;bottom:10px;z-index:5;color:#72b5c0;font-size:9px;letter-spacing:1px}
+.tool-distance-row{display:flex;justify-content:space-between;margin:10px 1px 6px;color:#8baeb9;font-size:10px}
+.tool-distance-row b{font-size:14px;color:#eafcff;font-variant-numeric:tabular-nums}
+.tool-distance-track{height:5px;background:#173444;border-radius:8px;overflow:hidden}
+.tool-distance-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#43dfb0,#f2b84c,#ff586a);border-radius:8px;transition:width .7s}
+.tool-demo-caption{font-size:10px;color:#a9c7cf;line-height:1.6;margin-top:9px;min-height:30px}
+.tool-demo-lamps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.demo-lamp{padding:9px 3px;text-align:center;border:1px solid #2b4b58;border-radius:6px;background:#0c2633;opacity:.5}
+.demo-lamp i{display:block;width:14px;height:14px;margin:0 auto 5px;border-radius:50%;background:#42545b;border:2px solid #71818a}
+.demo-lamp span{display:block;font-size:10px;color:#d9eef1;font-weight:700}
+.demo-lamp small{display:block;font-size:8px;color:#7e9eaa;margin-top:3px}
+.demo-lamp.active{opacity:1}
+.demo-lamp.green.active i{background:#43e1ad;box-shadow:0 0 14px #43e1ad;border-color:#b5ffe4}
+.demo-lamp.amber.active i{background:#ffbd4e;box-shadow:0 0 14px #ffbd4e;border-color:#ffe4a9}
+.demo-lamp.red.active i{background:#ff5367;box-shadow:0 0 14px #ff5367;border-color:#ffc0c7}
+.demo-coordinate-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.demo-coordinate-grid>div{padding:9px 6px;border-radius:5px;background:#0b2a3a;border:1px solid #315261}
+.demo-coordinate-grid small{display:block;color:#7fa6b2;font-size:8px;margin-bottom:6px}
+.demo-coordinate-grid b{font-size:12px;color:#e8fbff;font-variant-numeric:tabular-nums}
+.demo-coordinate-grid em{font-style:normal;font-size:8px;color:#7b9ca8;margin-left:2px}
+.demo-offset-card{margin-top:8px;padding:10px;border-radius:6px;border:1px solid #277b6a;background:#12473b33}
+.demo-offset-card small,.demo-offset-card span{display:block;color:#81aaa9;font-size:8px}
+.demo-offset-card strong{display:block;margin:5px 0;color:#65e6bc;font-size:16px}
+.tool-demo-timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:0 20px 12px}
+.demo-stage{display:flex;align-items:center;gap:7px;color:#6f929f;font-size:9px;padding:7px;border-bottom:2px solid #183746}
+.demo-stage i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#173747;color:#8bb5c0;font-size:8px}
+.demo-stage.active{color:#dffaff;border-color:#35cbd9}.demo-stage.active i{background:#1c7180;color:#fff;box-shadow:0 0 10px #20b6c9}
+.tool-demo-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid #214b5a}
+.tool-demo-footnote{font-size:9px;color:#7195a2}
+.tool-demo-restart{border:1px solid #28bfd0;background:linear-gradient(135deg,#11788b,#0d5368);color:#eaffff;padding:9px 16px;border-radius:6px;font-weight:700;cursor:pointer}
+.tool-demo-restart:disabled{opacity:.55;cursor:wait}
+.tool-demo-report{margin:0 20px 14px;padding:10px 13px;border:1px solid #45c99c66;border-radius:7px;background:#196d502e}
+.tool-demo-report[hidden]{display:none}.tool-demo-report b{display:block;color:#62e8b7;font-size:12px}.tool-demo-report span{display:block;color:#9bc8bc;font-size:9px;margin-top:4px}
+.demo-manual{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:0 20px 12px}
+.demo-manual label{font-size:9px;color:#7fb8c2;margin-right:3px}
+.demo-jog{border:1px solid #326779;background:#0b2d3d;color:#c8faff;border-radius:4px;padding:6px 9px;font-size:9px;cursor:pointer}
+.demo-jog:hover{border-color:#31d6e3;background:#105064}
+.demo-feed{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:9px;color:#8bbbc4}
+.demo-feed input{width:105px;accent-color:#20d4dc}
+@media(max-width:760px){.tool-demo-mask{padding:5px}.tool-demo-window{max-height:99vh}.tool-demo-main{grid-template-columns:1fr;padding:8px}.tool-demo-header{padding:11px}.tool-demo-header h2{font-size:16px}.tool-demo-statusbar{margin:8px 9px 0}.tool-demo-timeline{padding:0 9px 9px}.tool-demo-footer{padding:9px}.demo-manual{padding:0 9px 9px}.tool-machine-scene{height:250px}.machine-readout{font-size:8px;min-width:100px}}
 </style>
 </head>
 <body>
@@ -616,11 +696,15 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div class="tool-demo-main">
       <div class="tool-demo-visual">
         <div class="tool-visual-label">刀具与对刀仪位置示意</div>
-        <div class="tool-machine-scene">
-          <div class="tool-spindle"><div class="tool-spindle-cap"></div><div class="tool-bit"></div><div class="tool-tip"></div></div>
+        <div class="tool-machine-scene" id="toolMachineScene">
+          <div class="machine-backwall"></div><div class="machine-window"></div><div class="machine-base"></div>
+          <div class="machine-table"></div><div class="machine-workpiece"></div>
+          <div class="tool-spindle" id="demoSpindle"><div class="tool-spindle-cap"></div><div class="tool-bit" id="demoToolBit"></div><div class="tool-tip"></div></div>
           <div class="tool-travel-line"><i id="demoTravelMarker"></i></div>
-          <div class="tool-setter"><div class="tool-setter-top"></div><div class="tool-setter-body"></div><span>TOOL SETTER</span></div>
+          <div class="tool-setter"><div class="tool-setter-top"></div><div class="tool-setter-body"></div><span>TOOL SETTER / 对刀仪</span></div>
           <div class="tool-contact-glow" id="demoContactGlow"></div>
+          <div class="machine-readout">机床状态　<b id="demoMachineState">READY</b><br>X轴　<b id="demoReadoutX">0.000</b> mm<br>Y轴　<b id="demoReadoutY">0.000</b> mm<br>Z轴　<b id="demoReadoutZ">8.000</b> mm<br>主轴　<b id="demoReadoutRPM">0</b> rpm</div>
+          <div class="machine-axis-tag">HPY-RS03　·　ENCLOSED CNC TOOL SETTER</div>
         </div>
         <div class="tool-distance-row"><span>当前安全距离</span><b id="demoDistance">8.00 mm</b></div>
         <div class="tool-distance-track"><i id="demoDistanceBar"></i></div>
@@ -644,6 +728,14 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     </div>
     <div class="tool-demo-timeline">
       <div class="demo-stage active" id="demoStep1"><i>01</i><span>安全接近</span></div><div class="demo-stage" id="demoStep2"><i>02</i><span>临近提醒</span></div><div class="demo-stage" id="demoStep3"><i>03</i><span>触发采样</span></div><div class="demo-stage" id="demoStep4"><i>04</i><span>结果确认</span></div>
+    </div>
+    <div class="demo-manual">
+      <label>手动点动 Z 轴</label>
+      <button class="demo-jog" onclick="jogToolAxis(-1)">Z − 1.0 mm</button>
+      <button class="demo-jog" onclick="jogToolAxis(-0.1)">Z − 0.1 mm</button>
+      <button class="demo-jog" onclick="jogToolAxis(0.1)">Z + 0.1 mm</button>
+      <button class="demo-jog" onclick="jogToolAxis(1)">Z + 1.0 mm</button>
+      <div class="demo-feed"><label for="demoFeedRate">进给倍率</label><input id="demoFeedRate" type="range" min="10" max="100" value="60" oninput="setDemoFeed(this.value)"><b id="demoFeedValue">60%</b></div>
     </div>
     <div class="tool-demo-footer"><div class="tool-demo-footnote" id="demoFooterNote">演示数据为模拟值，用于展示对刀流程。</div><button class="tool-demo-restart" id="demoRestartBtn" onclick="startToolSetterDemo()">▶ 开始演示</button></div>
     <div class="tool-demo-report" id="demoReport" hidden><b>✓ 对刀检测完成</b><span>触发信号已记录 · 坐标已锁存 · 刀长补偿已生成</span></div>
@@ -1025,6 +1117,24 @@ function closeToolDemo(e){
   if(e && e.target.id!=='toolDemoModal')return;
   document.getElementById('toolDemoModal').classList.remove('show');
 }
+let demoManualZ=8.0,demoFeed=60;
+function jogToolAxis(delta){
+  if(toolDemoRunning){toast('自动对刀运行中，请先等待流程结束');return;}
+  demoManualZ=Math.max(-2,Math.min(30,demoManualZ+delta));
+  const z=demoManualZ.toFixed(3);
+  const readout=document.getElementById('demoReadoutZ');if(readout)readout.textContent=z;
+  const distance=document.getElementById('demoDistance');if(distance)distance.textContent=Math.max(0,demoManualZ).toFixed(2)+' mm';
+  const bit=document.getElementById('demoToolBit');if(bit)bit.style.height=(90+Math.max(0,8-demoManualZ)*7)+'px';
+  const spindle=document.getElementById('demoSpindle');if(spindle)spindle.style.top=(9+Math.max(0,8-demoManualZ)*.45)+'%';
+  const coord=document.getElementById('demoCoordZ');if(coord)coord.textContent=z;
+  const state=document.getElementById('demoMachineState');if(state)state.textContent='JOG / 手动';
+  toast('Z 轴手动点动：'+z+' mm');
+}
+function setDemoFeed(value){
+  demoFeed=Number(value)||60;
+  const label=document.getElementById('demoFeedValue');if(label)label.textContent=demoFeed+'%';
+  const readout=document.getElementById('demoReadoutRPM');if(readout)readout.textContent=Math.round(1200*demoFeed/100);
+}
 function setDemoLamp(state){
   ['green','amber','red'].forEach(name=>{
     const el=document.getElementById('demoLamp'+name.charAt(0).toUpperCase()+name.slice(1));
@@ -1052,6 +1162,16 @@ function setDemoStage(stage,title,message,distance,step){
   if(glow)glow.classList.toggle('triggered',stage>=3);
   const note=document.getElementById('demoFooterNote');
   if(note)note.textContent=step;
+  const spindle=document.getElementById('demoSpindle');
+  if(spindle)spindle.style.top=(stage===1?'9%':stage===2?'11%':stage===3?'13%':'9%');
+  const bit=document.getElementById('demoToolBit');
+  if(bit)bit.style.height=(stage===1?'90px':stage===2?'112px':stage===3?'128px':'90px');
+  const machine=document.getElementById('demoMachineState');
+  if(machine)machine.textContent=(stage===3?'TRIGGERED':stage===4?'COMPLETE':'AUTO RUN');
+  const rz=document.getElementById('demoReadoutZ');
+  if(rz)rz.textContent=(stage===1?'8.000':stage===2?'0.800':stage===3?'-86.520':'SAFE');
+  const rpm=document.getElementById('demoReadoutRPM');
+  if(rpm)rpm.textContent=(stage===1?'1200':stage===2?'450':stage===3?'0':'0');
 }
 function startToolSetterDemo(){
   if(toolDemoRunning){toast('对刀演示正在进行');return;}
