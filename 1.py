@@ -1317,8 +1317,20 @@ function initToolSetter3D(){
  box(scene,0,6.22,-1.10,2.55,.12,.18,steelBright);
  const workLamp=new T.PointLight(0xd7f4ff,5,6);workLamp.position.set(0,5.65,.55);scene.add(workLamp);
  cyl(scene,1.28,6.25,-1.55,.11,.11,.12,graphite,20);
- cyl(scene,1.28,6.39,-1.55,.085,.085,.16,amber,20);
- const beaconGlow=new T.PointLight(0xffb84a,1.2,2.4);beaconGlow.position.set(1.28,6.48,-1.55);scene.add(beaconGlow);
+ const beaconGreen=cyl(scene,1.28,6.40,-1.55,.085,.085,.13,mat(0x164b3d,.18,.28,{emissive:0x24d99b,emissiveIntensity:.9}),20);
+ const beaconAmber=cyl(scene,1.28,6.56,-1.55,.085,.085,.13,mat(0x5a421c,.18,.28,{emissive:0xffb83f,emissiveIntensity:.08}),20);
+ const beaconRed=cyl(scene,1.28,6.72,-1.55,.085,.085,.13,mat(0x501e27,.18,.28,{emissive:0xff4e60,emissiveIntensity:.08}),20);
+ const beaconGlow=new T.PointLight(0x35dfaa,1.2,2.4);beaconGlow.position.set(1.28,6.48,-1.55);scene.add(beaconGlow);
+ const setBeaconState=(state)=>{
+  const lamps={green:beaconGreen,amber:beaconAmber,red:beaconRed};
+  Object.entries(lamps).forEach(([name,lamp])=>{
+   const active=name===state;
+   lamp.material.emissiveIntensity=active?1.25:.06;
+   lamp.material.color.setHex(name==='green'?(active?0x35dfaa:0x164b3d):name==='amber'?(active?0xffbd4d:0x5a421c):(active?0xff5367:0x501e27));
+  });
+  beaconGlow.color.setHex(state==='green'?0x35dfaa:state==='amber'?0xffbd4d:0xff5367);
+  beaconGlow.intensity=state==='red'?2.0:state==='amber'?1.5:1.0;
+ };
  // Visible bolts and machined seams on castings
  for(const x of [-1.45,1.45])for(const y of [1.42,5.40])cyl(scene,x,y,-1.05,.045,.045,.04,steelBright,16);
  for(const x of [-3.35,3.35])for(const z of [-1.8,1.8])cyl(scene,x,.91,z,.045,.045,.035,steelBright,16);
@@ -1426,13 +1438,13 @@ function initToolSetter3D(){
  axisLine([-3.45,1.35,2.55],[2.30,1.35,2.55],0x2455ff);
  axisLine([-3.55,1.18,-1.65],[-3.55,1.18,1.55],0xffa51e);
  axisLine([2.20,2.25,-.55],[2.20,5.55,-.55],0xe52b2b);
- let zTarget=.48,zCurrent=.48,xTarget=.35,xCurrent=.35,yTarget=.12,yCurrent=.12,phase='idle',rpm=0,spin=0;
+ let zTarget=.54,zCurrent=.54,xTarget=0,xCurrent=0,yTarget=-.52,yCurrent=-.52,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
  function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.045;yTarget=.12+(y-3.216)*.045;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=(x+12.438)*.045;yTarget=-.52+(y-3.216)*.045;},setZ(v){zTarget=.19+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
@@ -1660,7 +1672,7 @@ function runToolDemoFrame(){
  else{x=-12.438;y=3.216;}
  // 14-26s：X/Y 已定位，Z 轴从 8 mm 安全高度下降至 0.8 mm。
  if(t>=14&&t<26){const p=(t-14)/12;z=8-p*7.2;dist=z;sub='Z';}
- // 26-36s：橙灯区低速接近；36-40s：红灯触发并保持。
+ // 26-36s：橙灯区低速接近；36-40s：测头正常触发，橙灯保持并等待退刀。
  if(t>=26&&t<36){stage=2;const p=(t-26)/10;z=.8-p*.8;dist=Math.max(0,z);rpm=300;sub='Z';}
  if(t>=36&&t<40){stage=3;z=0;dist=0;rpm=0;sub='触发';}
  // 40-46s：Z 轴退回安全高度。
@@ -1676,9 +1688,9 @@ function runToolDemoFrame(){
  const prev=window._toolDemoStage||0,prevSub=window._toolDemoSubstage||'';
  if(stage!==prev||sub!==prevSub){
   window._toolDemoStage=stage;window._toolDemoSubstage=sub;
-  setDemoLamp(stage===1?'green':stage===2?'amber':stage===3?'amber':'green');
+  // Signal lamps are driven only by getToolProbeSignal() in updateToolDemoReadout().
+  // The process stage and the physical safety state are separate; never overwrite the live signal here.
   setDemoStage(stage,stageText[stage-1][0],stageText[stage-1][1],stage===4?'退刀中 · '+dist.toFixed(2)+' mm':dist.toFixed(2)+' mm',stageText[stage-1][2]);
-  setToolSetterState(stage===1?'green':stage===2?'amber':stage===3?'amber':'green',stageText[stage-1][2]);
  }
  if(stage===3&&prev!==3){
   const cx=x.toFixed(3),cy=y.toFixed(3),cz=z.toFixed(3);
