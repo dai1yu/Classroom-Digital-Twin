@@ -1261,23 +1261,10 @@ function initToolSetter3D(){
   cyl(carriage,x,2.19,z,.055,.055,.045,graphite,16);
   cyl(carriage,x,2.23,z,.032,.032,.035,steelBright,16);
  }
- // Proper machine vise mounted on the flat table (not a rotary platter)
- box(carriage,0,2.32,-.10,2.35,.22,1.02,graphite);
- box(carriage,-.80,2.52,-.10,.22,.36,1.10,steel);
- box(carriage,.80,2.52,-.10,.22,.36,1.10,steel);
- box(carriage,0,2.70,-.10,1.48,.12,.86,steelBright);
- box(carriage,0,2.83,-.10,1.16,.18,.68,steel);
- // Machined aluminium test workpiece with visible bores and stepped shoulders
- box(carriage,0,2.98,-.10,1.26,.22,.72,steelBright);
- box(carriage,0,3.12,-.10,.82,.08,.52,steel);
- for(const x of [-.36,0,.36]){
-  cyl(carriage,x,3.17,-.10,.095,.095,.025,graphite,24);
-  cyl(carriage,x,3.185,-.10,.052,.052,.015,steel,24);
- }
- for(const x of [-.96,.96]){
-  cyl(carriage,x,2.48,-.10,.09,.09,.12,steelBright,20);
-  box(carriage,x,2.56,-.10,.24,.06,.15,graphite);
- }
+ // Simple rectangular workpiece mounted directly on the X-axis table.
+ // The long dimension follows world X; no bulky vise or circular fixture remains.
+ const workpiecePad=box(carriage,0,2.235,0,1.92,.09,1.12,graphite);
+ box(carriage,0,2.515,0,1.58,.47,.88,steelBright);
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
  const zAxis=new T.Group();zAxis.position.set(0,.48,-.62);scene.add(zAxis);
  box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
@@ -1335,49 +1322,76 @@ function initToolSetter3D(){
  // Visible bolts and machined seams on castings
  for(const x of [-1.45,1.45])for(const y of [1.42,5.40])cyl(scene,x,y,-1.05,.045,.045,.04,steelBright,16);
  for(const x of [-3.35,3.35])for(const z of [-1.8,1.8])cyl(scene,x,.91,z,.045,.045,.035,steelBright,16);
- // Full CNC safety enclosure: painted steel frame, transparent front sliding doors and side windows.
- // The complete outer guard is grouped so the demo page can remove/restore it without affecting machining parts.
- const toolGuardGroup=new T.Group();toolGuardGroup.name="CNC outer safety enclosure";scene.add(toolGuardGroup);
- const guardFrame=mat(0x9aaeb3,.72,.28),guardDark=mat(0x253943,.72,.32),guardGlass=new T.MeshPhysicalMaterial({color:0x4d8795,metalness:.18,roughness:.12,transparent:true,opacity:.17,transmission:.18,clearcoat:1,clearcoatRoughness:.08,depthWrite:false,side:T.DoubleSide});
- // Lower plinth and roof beams
- for(const z of [-2.82,2.82])box(toolGuardGroup,0,.94,z,9.18,.16,.16,guardDark);
- for(const x of [-4.48,4.48])box(toolGuardGroup,x,.94,0,.16,.16,5.64,guardDark);
- box(toolGuardGroup,0,6.63,0,9.22,.28,5.98,guardFrame);
- box(toolGuardGroup,0,6.80,0,8.88,.08,5.62,guardDark);
- // Four corner posts and front/rear top and bottom rails
- for(const x of [-4.48,4.48]){
-   for(const z of [-2.82,2.82])box(toolGuardGroup,x,3.82,z,.16,5.34,.16,guardFrame);
-   box(toolGuardGroup,x,1.23,0,.16,.16,5.58,guardDark);
-   box(toolGuardGroup,x,6.43,0,.16,.16,5.58,guardFrame);
+ // Enclosed VMC-style sheet-metal cabinet inspired by the supplied reference.
+ // Solid painted panels, angular shoulders, central glazed sliding doors and a right-side CNC pendant.
+ const toolGuardGroup=new T.Group();toolGuardGroup.name="VMC sheet-metal safety enclosure";scene.add(toolGuardGroup);
+ const guardWhite=mat(0xe2e5e4,.30,.34),guardWhiteTop=mat(0xf1f2ef,.22,.36),guardSide=mat(0xb9c3c4,.48,.32),guardCharcoal=mat(0x26343b,.72,.30),guardBlack=mat(0x10191e,.62,.28),guardGlass=new T.MeshPhysicalMaterial({color:0x183746,metalness:.32,roughness:.16,transparent:true,opacity:.68,clearcoat:1,clearcoatRoughness:.08,depthWrite:false,side:T.DoubleSide}),guardOrange=mat(0xe87527,.28,.34),screenMat=mat(0x123746,.36,.2,{emissive:0x0b5368,emissiveIntensity:.35});
+ // Heavy lower machine plinth and dark separation seam.
+ box(toolGuardGroup,0,1.00,0,9.12,.62,5.78,guardCharcoal);
+ box(toolGuardGroup,0,1.34,0,8.96,.18,5.60,guardSide);
+ box(toolGuardGroup,0,1.48,0,8.88,.12,5.54,guardBlack);
+ box(toolGuardGroup,0,1.60,0,8.78,.14,5.48,guardWhite);
+ // Upper cabinet roof and raised spindle-motor cover.
+ box(toolGuardGroup,0,6.48,0,9.12,.38,5.78,guardWhiteTop);
+ box(toolGuardGroup,0,6.70,-.02,8.72,.10,5.38,guardCharcoal);
+ box(toolGuardGroup,-.78,6.91,-.72,2.12,.48,1.82,guardWhiteTop);
+ box(toolGuardGroup,-.78,7.16,-.72,1.92,.08,1.62,guardSide);
+ // Rear and side sheet-metal walls; narrow inset windows retain a real enclosure appearance.
+ box(toolGuardGroup,0,4.02,-2.78,8.82,4.82,.18,guardSide);
+ box(toolGuardGroup,-4.43,4.02,0,.18,4.82,5.52,guardWhite);
+ box(toolGuardGroup,4.43,4.02,0,.18,4.82,5.52,guardWhite);
+ box(toolGuardGroup,-4.325,4.08,0,.035,3.42,2.82,guardGlass);
+ box(toolGuardGroup,4.325,4.08,-.18,.035,3.32,2.58,guardGlass);
+ for(const x of [-4.30,4.30])for(const z of [-2.52,2.52])box(toolGuardGroup,x,4.02,z,.10,4.68,.10,guardSide);
+ // Front left cast-style cover with a sloped shoulder and slim vertical inspection window.
+ box(toolGuardGroup,-3.28,3.98,2.76,2.18,4.70,.24,guardWhiteTop);
+ const leftShoulder=box(toolGuardGroup,-3.28,6.15,2.75,2.30,.46,.34,guardSide);leftShoulder.rotation.z=-.10;
+ box(toolGuardGroup,-4.16,4.05,2.91,.12,4.35,.055,guardOrange);
+ box(toolGuardGroup,-3.28,4.08,2.91,.42,2.20,.055,guardBlack);
+ box(toolGuardGroup,-3.28,4.08,2.945,.30,1.88,.025,guardGlass);
+ box(toolGuardGroup,-3.28,4.08,2.97,.055,1.72,.018,guardSide);
+ // Front right cabinet and control console housing.
+ box(toolGuardGroup,3.27,3.98,2.76,2.20,4.70,.24,guardWhiteTop);
+ const rightShoulder=box(toolGuardGroup,3.27,6.14,2.75,2.30,.42,.34,guardSide);rightShoulder.rotation.z=.08;
+ // Recessed CNC display, bezel and keypad on the right front panel.
+ box(toolGuardGroup,3.72,4.42,2.925,.78,1.42,.12,guardCharcoal);
+ box(toolGuardGroup,3.72,4.72,3.00,.61,.54,.035,guardBlack);
+ box(toolGuardGroup,3.72,4.72,3.025,.53,.43,.018,screenMat);
+ for(let row=0;row<4;row++)for(let col=0;col<3;col++){
+  box(toolGuardGroup,3.52+col*.18,4.28-row*.13,3.00,.105,.075,.035,(row===3&&col===0)?guardOrange:guardSide);
  }
- for(const z of [-2.82,2.82]){
-   box(toolGuardGroup,0,1.23,z,8.82,.16,.16,guardDark);
-   box(toolGuardGroup,0,6.43,z,8.82,.16,.16,guardFrame);
+ cyl(toolGuardGroup,3.48,3.73,3.00,.055,.055,.045,guardOrange,18);
+ // Central twin sliding doors: dark door skins, large safety-glass viewports and orange handles.
+ box(toolGuardGroup,-.92,3.98,2.79,1.64,4.68,.16,guardCharcoal);
+ box(toolGuardGroup,.92,3.98,2.79,1.64,4.68,.16,guardCharcoal);
+ for(const x of [-.92,.92]){
+  box(toolGuardGroup,x,4.18,2.885,1.20,2.78,.055,guardGlass);
+  box(toolGuardGroup,x,4.18,2.925,1.08,2.62,.018,guardBlack);
+  box(toolGuardGroup,x,4.18,2.94,1.00,2.48,.012,guardGlass);
+  box(toolGuardGroup,x,5.62,2.90,1.32,.10,.07,guardSide);
+  box(toolGuardGroup,x,2.73,2.90,1.32,.10,.07,guardSide);
  }
- // Front sliding-door glass panes, split in two with a reinforced centre stile
- box(toolGuardGroup,-2.20,3.82,2.735,4.22,5.02,.035,guardGlass);
- box(toolGuardGroup,2.20,3.82,2.735,4.22,5.02,.035,guardGlass);
- box(toolGuardGroup,0,3.82,2.80,.105,5.24,.12,guardFrame);
- for(const x of [-4.36,-.12,.12,4.36]){
-   box(toolGuardGroup,x,3.82,2.82,.075,5.22,.10,guardFrame);
-   box(toolGuardGroup,x,1.25,2.82,.11,.12,.12,guardDark);
+ box(toolGuardGroup,0,3.98,2.91,.12,4.76,.16,guardSide);
+ for(const x of [-.16,.16]){
+  box(toolGuardGroup,x,4.08,3.02,.075,.78,.12,guardOrange);
+  box(toolGuardGroup,x,4.08,3.09,.035,.55,.025,guardWhiteTop);
  }
- // Sliding-door handles and caution strip
- for(const x of [-.28,.28]){
-   box(toolGuardGroup,x,3.72,2.91,.055,.72,.10,guardDark);
-   box(toolGuardGroup,x,3.72,2.975,.025,.48,.025,steelBright);
+ // Door tracks, lower safety rail and orange caution strip.
+ box(toolGuardGroup,0,1.76,2.91,4.05,.12,.12,guardCharcoal);
+ box(toolGuardGroup,0,6.28,2.91,4.05,.12,.12,guardSide);
+ box(toolGuardGroup,0,1.91,2.92,4.08,.07,.035,guardOrange);
+ // Corner seams and service-panel details.
+ for(const x of [-4.28,4.28]){
+  box(toolGuardGroup,x,3.98,2.91,.10,4.78,.12,guardSide);
+  box(toolGuardGroup,x,6.28,2.91,.22,.16,.16,guardWhiteTop);
  }
- box(toolGuardGroup,0,1.48,2.91,8.48,.12,.045,amber);
- // Side safety windows and rear sheet-metal panel
- for(const x of [-4.48,4.48]){
-   box(toolGuardGroup,x,3.82,0,.035,4.92,5.36,guardGlass);
-   for(const z of [-2.56,0,2.56])box(toolGuardGroup,x+(x<0?-.035:.035),3.82,z,.09,5.12,.08,guardFrame);
- }
- box(toolGuardGroup,0,3.82,-2.79,8.72,4.98,.035,guardDark);
- box(toolGuardGroup,0,3.82,-2.82,8.40,4.72,.025,mat(0x344b55,.52,.42));
- // Front fascia and inspection light
- box(toolGuardGroup,0,6.18,2.91,2.10,.20,.06,guardDark);
- box(toolGuardGroup,0,6.18,2.95,1.42,.055,.025,amber);
+ box(toolGuardGroup,-3.28,1.82,2.91,2.12,.10,.07,guardCharcoal);
+ box(toolGuardGroup,3.27,1.82,2.91,2.12,.10,.07,guardCharcoal);
+ // Simple model badge area (unbranded) and VMC class label.
+ box(toolGuardGroup,-3.22,5.10,2.925,.82,.38,.035,guardWhite);
+ box(toolGuardGroup,-3.22,5.10,2.95,.48,.055,.018,guardOrange);
+ box(toolGuardGroup,3.05,2.02,2.925,.72,.22,.035,guardWhite);
+ box(toolGuardGroup,3.05,2.02,2.95,.42,.06,.018,guardOrange);
  window.toolMachineGuardGroup=toolGuardGroup;
  window.toolMachineGuardVisible=true;
  window.toggleToolMachineGuard=()=>{
