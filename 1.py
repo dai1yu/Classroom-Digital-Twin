@@ -1307,7 +1307,8 @@ function initToolSetter3D(){
  const toolGuardGroup=new T.Group();toolGuardGroup.name="CNC outer safety enclosure";scene.add(toolGuardGroup);
  const guardFrame=mat(0x9aaeb3,.72,.28),guardDark=mat(0x253943,.72,.32),guardGlass=new T.MeshPhysicalMaterial({color:0x4d8795,metalness:.18,roughness:.12,transparent:true,opacity:.17,transmission:.18,clearcoat:1,clearcoatRoughness:.08,depthWrite:false,side:T.DoubleSide});
  // Lower plinth and roof beams
- box(toolGuardGroup,0,1.02,0,9.18,.30,5.92,guardDark);
+ for(const z of [-2.82,2.82])box(toolGuardGroup,0,.94,z,9.18,.16,.16,guardDark);
+ for(const x of [-4.48,4.48])box(toolGuardGroup,x,.94,0,.16,.16,5.64,guardDark);
  box(toolGuardGroup,0,6.63,0,9.22,.28,5.98,guardFrame);
  box(toolGuardGroup,0,6.80,0,8.88,.08,5.62,guardDark);
  // Four corner posts and front/rear top and bottom rails
