@@ -754,7 +754,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
       <button class="tool-demo-btn" id="toolDemoBtn" onclick="startToolSetterDemo()">▶ 启动对刀演示</button>
       <button class="tool-beep-btn" id="toolBeepBtn" onclick="toggleToolBeep()">♫ 蜂鸣关闭</button>
     </div>
-    <div class="tool-note">演示逻辑：绿＝安全接近；橙＝临近触发点；红＝接触对刀面并记录坐标。模拟信号，非真实机床测量。</div>
+    <div class="tool-note">信号逻辑：绿＝设备正常；橙＝预警、待处理或正常测头触发待退刀；红＝超程、错位碰撞或设备故障，触发急停。X/Y 对准测头中心后，Z 轴按测头表面距离判断。模拟信号，非真实机床测量。</div>
   </div>
 </div>
 
@@ -795,9 +795,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
       <div class="tool-demo-side">
         <div class="tool-demo-label">三色信号灯状态</div>
         <div class="tool-demo-lamps">
-          <div class="demo-lamp green active" id="demoLampGreen"><i></i><span>绿灯</span><small>安全接近</small></div>
-          <div class="demo-lamp amber" id="demoLampAmber"><i></i><span>橙灯</span><small>临近触发</small></div>
-          <div class="demo-lamp red" id="demoLampRed"><i></i><span>红灯</span><small>触发记录</small></div>
+          <div class="demo-lamp green active" id="demoLampGreen"><i></i><span>绿灯</span><small>正常运行</small></div>
+          <div class="demo-lamp amber" id="demoLampAmber"><i></i><span>橙灯</span><small>预警 / 待处理</small></div>
+          <div class="demo-lamp red" id="demoLampRed"><i></i><span>红灯</span><small>故障 / 急停</small></div>
         </div>
         <div class="tool-demo-data-panel">
           <div class="tool-demo-label">实时坐标 / 触发数据 <span style="float:right;color:#5caeb9;font-size:9px">LIVE DATA</span></div>
@@ -1449,7 +1449,7 @@ function setToolSetterState(state,message){
   const title=document.getElementById('toolStateTitle');
   const dot=document.getElementById('toolLiveDot');
   const event=document.getElementById('toolEvent');
-  if(title)title.textContent=state==='green'?'安全接近区间':state==='amber'?'临近对刀点':'对刀触发 · 坐标已记录';
+  if(title)title.textContent=state==='green'?'正常运行 · 安全状态':state==='amber'?'预警 / 待处理':'故障报警 · 急停处理';
   if(dot)dot.style.background=state==='green'?'#45e0b1':state==='amber'?'#ffbd4d':'#ff5968';
   if(dot)dot.style.boxShadow='0 0 9px '+(state==='green'?'#45e0b1':state==='amber'?'#ffbd4d':'#ff5968');
   if(event){event.className='tool-event'+(state==='amber'?' warning':state==='red'?' triggered':'');event.textContent=message;}
@@ -1504,63 +1504,38 @@ function jogToolAxis(axis,delta){
  toast(axis.toUpperCase()+' 轴手动点动：'+(axis==='x'?demoManualX:axis==='y'?demoManualY:demoManualZ).toFixed(3)+' mm');
 }
 function updateManualToolSignal(){
- const z=demoManualZ;
- const dist=Math.max(0,z);
- const ratio=Math.max(0,Math.min(100,dist/8*100));
+ const signal=getToolProbeSignal(demoManualX,demoManualY,demoManualZ);
  const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
- const bar=document.getElementById('demoDistanceBar');
- if(bar)bar.style.width=ratio+'%';
- put('demoDistance',dist.toFixed(2)+' mm');
-
- let state,title,message,caption,stage;
- if(z<=0){
-  state='red';stage=3;title='对刀触发 · 红灯亮起';
-  message='刀尖已接触对刀仪测量面，触发信号已锁存，当前 XYZ 坐标已记录。';
-  caption='红灯：刀尖已碰到对刀仪，触发采样完成；向 Z+ 退刀后信号将复位。';
-  put('demoReturnState','触发记录 · 0.00 mm');
-  if(!window._manualProbeTriggered){
-   window._manualProbeTriggered=true;
-   const cx=demoManualX.toFixed(3),cy=demoManualY.toFixed(3),cz='-86.520';
-   put('demoCoordX',cx);put('demoCoordY',cy);put('demoCoordZ',cz);
-   put('demoOffset',cz+' mm');put('demoOffsetHint','手动点动触发 · 刀长补偿记录已生成');
-   const coord=document.getElementById('toolCoord'),offsetSmall=document.getElementById('toolOffset');
-   if(coord)coord.textContent='X '+cx+'  Y '+cy+'  Z '+cz;
-   if(offsetSmall)offsetSmall.textContent='Z补偿 '+cz+' mm';
-   const event=document.getElementById('toolEvent');
-   if(event)event.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'] 手动对刀触发：X '+cx+' / Y '+cy+' / Z '+cz+'，坐标已锁存。';
-   playToolBeep();
-  }
- }else if(z<=2){
-  state='amber';stage=2;title='临近对刀点 · 橙灯提醒';
-  message='刀尖已进入对刀仪临近触发区，当前安全距离 '+z.toFixed(2)+' mm，请低速点动。';
-  caption='橙灯：刀尖接近测量面但尚未接触；继续 Z− 点动将触发红灯。';
-  put('demoReturnState','临近提醒 · '+z.toFixed(2)+' mm');
-  window._manualProbeTriggered=false;
-  put('demoOffset','等待红灯触发');put('demoOffsetHint','刀尖尚未接触测量面');
- }else{
-  state='green';stage=1;title='安全接近区间 · 绿灯常亮';
-  message='刀尖处于安全接近区，当前距离 '+z.toFixed(2)+' mm，尚未接触对刀仪。';
-  caption='绿灯：安全距离充足；Z 轴继续向下接近时，进入橙灯临近区后再触发红灯。';
-  put('demoReturnState','安全接近 · '+z.toFixed(2)+' mm');
-  window._manualProbeTriggered=false;
-  put('demoOffset','等待红灯触发');put('demoOffsetHint','触发后自动锁存坐标并计算');
- }
-
- // 三色灯、状态栏、右侧安全距离和阶段卡片统一使用同一状态
- setDemoLamp(state);
- setToolSetterState(state,message);
+ const stage=signal.fault?3:signal.trigger?3:signal.state==='amber'?2:1;
+ const title=signal.fault?'故障报警 · 红灯亮起':signal.trigger?'测头正常触发 · 橙灯待退刀':signal.state==='amber'?'临近预警 · 橙灯提醒':'正常运行 · 绿灯常亮';
+ const caption=signal.fault?'红灯：检测到轴超程或错位碰撞风险，设备应急停止，排除故障后再复位。':signal.trigger?'橙灯：X/Y 对准测头中心，Z 到达测量面，触发坐标已锁存；向 Z+ 退刀。':signal.state==='amber'?'橙灯：进入 2.000 mm 安全预警范围，或 X/Y 尚未对准测头中心；请低速调整。':'绿灯：设备正常，X/Y 位置与 Z 安全距离均在允许范围。';
  put('demoStageTitle',title);
  put('demoStageStep','STAGE '+String(stage).padStart(2,'0')+' / 04');
  put('demoStageMessage',caption);
- put('demoReturnMessage',message);
- ['demoStep1','demoStep2','demoStep3','demoStep4'].forEach((id,i)=>{
-  const el=document.getElementById(id);
-  if(el)el.classList.toggle('active',i+1===stage);
- });
- put('demoMachineState',state==='red'?'PROBE TRIGGERED':state==='amber'?'JOG / Z NEAR':'JOG / MANUAL');
- if(window.updateToolSetter3D){
-  window.updateToolSetter3D(demoManualX,demoManualY,demoManualZ,state==='red'?'triggered':state==='amber'?'near':'approach',0);
+ put('demoReturnMessage',signal.reason+' X偏差 '+signal.dx.toFixed(3)+' mm，Y偏差 '+signal.dy.toFixed(3)+' mm。');
+ put('demoReturnState',signal.fault?'故障急停 · '+signal.distance.toFixed(2)+' mm':signal.trigger?'正常触发 · 等待退刀':signal.state==='amber'?'预警 / 待处理 · '+signal.distance.toFixed(2)+' mm':'正常运行 · '+signal.distance.toFixed(2)+' mm');
+ const bar=document.getElementById('demoDistanceBar');if(bar)bar.style.width=Math.max(0,Math.min(100,signal.distance/8*100))+'%';
+ put('demoDistance',signal.distance.toFixed(2)+' mm');
+ ['demoStep1','demoStep2','demoStep3','demoStep4'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.classList.toggle('active',i+1===stage);});
+ setDemoLamp(signal.state);
+ setToolSetterState(signal.state,signal.reason);
+ if(signal.trigger&&!window._manualProbeTriggered){
+  window._manualProbeTriggered=true;
+  const cx=demoManualX.toFixed(3),cy=demoManualY.toFixed(3),cz=demoManualZ.toFixed(3);
+  put('demoCoordX',cx);put('demoCoordY',cy);put('demoCoordZ',cz);
+  put('demoOffset','触发 Z：'+cz+' mm');
+  put('demoOffsetHint','触发坐标已记录；设置基准刀长后才能计算刀长补偿');
+  const coord=document.getElementById('toolCoord'),offsetSmall=document.getElementById('toolOffset');
+  if(coord)coord.textContent='X '+cx+'  Y '+cy+'  Z '+cz;
+  if(offsetSmall)offsetSmall.textContent='触发 Z '+cz+' mm';
+  const event=document.getElementById('toolEvent');
+  if(event)event.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'] 测头正常触发：X '+cx+' / Y '+cy+' / Z '+cz+'，坐标已锁存，等待退刀。';
+  playToolBeep();
  }
+ if(signal.fault)put('demoMachineState','ALARM / EMERGENCY STOP');
+ else if(signal.trigger)put('demoMachineState','PROBE CONTACT / RETRACT');
+ else put('demoMachineState','JOG / '+(signal.state==='amber'?'WARNING':'NORMAL'));
+ if(window.updateToolSetter3D)window.updateToolSetter3D(demoManualX,demoManualY,demoManualZ,signal.fault?'fault':signal.trigger?'contact':signal.state==='amber'?'near':'approach',0);
 }
 
 function setDemoFeed(value){
@@ -1607,19 +1582,49 @@ function setDemoStage(stage,title,message,distance,step){
   if(rpm)rpm.textContent=(stage===1?'1200':stage===2?'450':stage===3?'0':'0');
 }
 let toolDemoElapsed=0,toolDemoLastTick=0,toolDemoPaused=false,toolDemoLoop=null;
+const TOOL_PROBE_TARGET_X=-12.438;
+const TOOL_PROBE_TARGET_Y=3.216;
+const TOOL_PROBE_XY_TOLERANCE=0.5;
+const TOOL_PROBE_WARN_DISTANCE=2.0;
+function getToolProbeSignal(x,y,z){
+ const dx=x-TOOL_PROBE_TARGET_X,dy=y-TOOL_PROBE_TARGET_Y;
+ const xyAligned=Math.abs(dx)<=TOOL_PROBE_XY_TOLERANCE&&Math.abs(dy)<=TOOL_PROBE_XY_TOLERANCE;
+ const travelFault=x< -80||x>80||y< -60||y>60||z< -0.001||z>30;
+ if(travelFault)return {state:'red',fault:true,trigger:false,xyAligned,dx,dy,distance:Math.max(0,z),reason:'检测到轴超程或 Z 轴越过测头触发面，设备异常，立即停止并复位排查。'};
+ if(z<=0.001){
+  if(xyAligned)return {state:'amber',fault:false,trigger:true,xyAligned,dx,dy,distance:0,reason:'X/Y 已对准测头中心，Z 轴到达测量面，正常触发已锁存，等待 Z+ 退刀。'};
+  return {state:'red',fault:true,trigger:false,xyAligned,dx,dy,distance:0,reason:'Z 轴已到测头表面，但 X/Y 未进入允许触发范围，判定为错位碰撞风险，立即停止。'};
+ }
+ if(z<=TOOL_PROBE_WARN_DISTANCE)return {state:'amber',fault:false,trigger:false,xyAligned,dx,dy,distance:z,reason:xyAligned?'刀尖进入测头临近区，需低速点动并注意观察。':'刀尖接近测头但 X/Y 尚未对准中心，请先调整位置，暂勿继续下降。'};
+ return {state:'green',fault:false,trigger:false,xyAligned,dx,dy,distance:z,reason:'设备处于正常安全区，X/Y 偏差 '+Math.abs(dx).toFixed(3)+' / '+Math.abs(dy).toFixed(3)+' mm，Z 表面距离 '+z.toFixed(3)+' mm。'};
+}
 function updateToolDemoReadout(stage,x,y,z,dist,rpm){
  const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
  demoManualX=x;demoManualY=y;demoManualZ=z;
- put('demoReadoutX',x.toFixed(3));put('demoReadoutY',y.toFixed(3));put('demoReadoutZ',z.toFixed(3));
- put('demoDistance',Math.max(0,dist).toFixed(2)+' mm');put('demoReadoutRPM',String(rpm));
- const safeDist=Math.max(0,dist).toFixed(2)+' mm';
+ put('demoReadoutX',x.toFixed(3));put('demoReadoutY',y.toFixed(3));put('demoReadoutZ',z.toFixed(3));put('demoReadoutRPM',String(rpm));
+ put('demoCoordX',x.toFixed(3));put('demoCoordY',y.toFixed(3));put('demoCoordZ',z.toFixed(3));
+ const signal=getToolProbeSignal(x,y,z),safeDist=signal.distance.toFixed(2)+' mm';
+ put('demoDistance',safeDist);
+ const bar=document.getElementById('demoDistanceBar');if(bar)bar.style.width=Math.max(0,Math.min(100,signal.distance/8*100))+'%';
  const returnState=document.getElementById('demoReturnState');
  const returnMessage=document.getElementById('demoReturnMessage');
- if(returnState)returnState.textContent=stage===4?'退刀中 · '+safeDist:stage===3?'触发保持 · '+safeDist:stage===2?'临近触发 · '+safeDist:'安全接近 · '+safeDist;
- if(returnMessage) returnMessage.textContent=stage===4?'Z 轴正在缓慢回升至安全高度；测量坐标与刀长补偿值已生成，等待退刀完成。':stage===3?'红灯触发已锁存坐标，主轴停止；系统保持触发状态并准备退刀。':stage===2?'橙灯提示：Z 轴低速接近测量面，请留意安全距离变化。':'Z 轴处于安全高度，刀尖尚未接触对刀仪测量面。';
- const bar=document.getElementById('demoDistanceBar');if(bar)bar.style.width=Math.max(0,Math.min(100,dist/8*100))+'%';
- if(window.updateToolSetter3D)window.updateToolSetter3D(x,y,z,stage===3?'contact':stage===2?'near':'approach',rpm);
+ if(returnState)returnState.textContent=signal.fault?'故障急停 · '+safeDist:signal.trigger?'测头触发 · 待退刀':signal.state==='amber'?'预警 / 待处理 · '+safeDist:'正常运行 · 安全距离 '+safeDist;
+ if(returnMessage)returnMessage.textContent=signal.reason+(signal.state==='amber'&&!signal.trigger?' X偏差 '+signal.dx.toFixed(3)+' mm，Y偏差 '+signal.dy.toFixed(3)+' mm。':'');
+ setDemoLamp(signal.state);
+ setToolSetterState(signal.state,signal.reason);
+ if(signal.trigger){
+  put('demoOffset','触发 Z：'+z.toFixed(3)+' mm');
+  put('demoOffsetHint','触发坐标已记录；设置基准刀长后才能计算刀长补偿');
+ }else if(signal.fault){
+  put('demoOffset','故障锁定');
+  put('demoOffsetHint','排除超程 / 错位碰撞后复位');
+ }else{
+  put('demoOffset','等待测头触发');
+  put('demoOffsetHint','X/Y 对准中心，Z 进入 2.000 mm 预警区后切换橙灯');
+ }
+ if(window.updateToolSetter3D)window.updateToolSetter3D(x,y,z,signal.fault?'fault':signal.trigger?'contact':signal.state==='amber'?'near':'approach',rpm);
 }
+
 function setDemoStage(stage,title,message,distance,step){
  const titleEl=document.getElementById('demoStageTitle');if(titleEl)titleEl.textContent=title;
  const stepEl=document.getElementById('demoStageStep');if(stepEl)stepEl.textContent='STAGE '+String(stage).padStart(2,'0')+' / 04';
@@ -1652,32 +1657,34 @@ function runToolDemoFrame(){
  if(t>=14&&t<26){const p=(t-14)/12;z=8-p*7.2;dist=z;sub='Z';}
  // 26-36s：橙灯区低速接近；36-40s：红灯触发并保持。
  if(t>=26&&t<36){stage=2;const p=(t-26)/10;z=.8-p*.8;dist=Math.max(0,z);rpm=300;sub='Z';}
- if(t>=36&&t<40){stage=3;z=-.12;dist=0;rpm=0;sub='触发';}
+ if(t>=36&&t<40){stage=3;z=0;dist=0;rpm=0;sub='触发';}
  // 40-46s：Z 轴退回安全高度。
- if(t>=40&&t<46){stage=4;const p=(t-40)/6;z=-.12+8.12*p;dist=Math.max(0,z);rpm=0;sub='退刀';}
+ if(t>=40&&t<46){stage=4;const p=(t-40)/6;z=8.0*p;dist=Math.max(0,z);rpm=0;sub='退刀';}
  if(t>=46){stage=4;z=8;dist=8;rpm=0;}
  updateToolDemoReadout(stage,x,y,z,dist,rpm);
  const stageText=[
   ['三轴定位 · '+(sub==='X'?'X 轴左右移动':sub==='Y'?'Y 轴前后移动':'Z 轴安全下降'),sub==='X'?'第一步：仅 X 轴工作台沿左右导轨移动，Y 轴和 Z 轴保持不动。':sub==='Y'?'第二步：X 轴已到位并保持，Y 轴鞍座沿前后导轨移动。':'第三步：X/Y 定位完成，Z 轴主轴滑枕从安全高度缓慢下降。','绿灯：三轴定位阶段，按 X、Y、Z 顺序逐轴运动，刀尖尚未触碰对刀面。'],
   ['Z 轴临近对刀点 · 橙灯提醒','X/Y 轴保持定位，Z 轴主轴滑枕低速缓慢进给，逐步接近对刀仪测量面。','橙灯：进入临近触发区，低速进给，请观察刀尖与测量面的距离变化。'],
-  ['对刀触发 · 红灯亮起','刀尖接触对刀仪测量面，触发信号锁存当前坐标，主轴停止并保持触发状态。','红灯：接触信号到达，坐标已锁存；保持数秒供观察。'],
+  ['测头正常触发 · 橙灯待退刀','X/Y 已对准测头中心，Z 到达测量面，触发坐标锁存，主轴停止并准备退刀。','橙灯：正常测头触发属于流程事件，不是设备故障；坐标已锁存，等待 Z+ 退刀。'],
   ['退回安全位 · 结果确认','Z 轴正在缓慢回升至安全高度；测量坐标与刀长补偿值已生成，等待退刀完成。','退刀中：Z 轴回到安全高度后，本次自动对刀流程完成。']
  ];
  const prev=window._toolDemoStage||0,prevSub=window._toolDemoSubstage||'';
  if(stage!==prev||sub!==prevSub){
   window._toolDemoStage=stage;window._toolDemoSubstage=sub;
-  setDemoLamp(stage===1?'green':stage===2?'amber':stage===3?'red':'green');
+  setDemoLamp(stage===1?'green':stage===2?'amber':stage===3?'amber':'green');
   setDemoStage(stage,stageText[stage-1][0],stageText[stage-1][1],stage===4?'退刀中 · '+dist.toFixed(2)+' mm':dist.toFixed(2)+' mm',stageText[stage-1][2]);
-  setToolSetterState(stage===1?'green':stage===2?'amber':stage===3?'red':'green',stageText[stage-1][2]);
+  setToolSetterState(stage===1?'green':stage===2?'amber':stage===3?'amber':'green',stageText[stage-1][2]);
  }
  if(stage===3&&prev!==3){
-  const cx='-12.438',cy='3.216',cz='-86.520';
+  const cx=x.toFixed(3),cy=y.toFixed(3),cz=z.toFixed(3);
   const coord=document.getElementById('toolCoord'),offsetSmall=document.getElementById('toolOffset');
-  if(coord)coord.textContent='X '+cx+'  Y '+cy+'  Z '+cz;if(offsetSmall)offsetSmall.textContent='Z补偿 '+cz+' mm';
+  if(coord)coord.textContent='X '+cx+'  Y '+cy+'  Z '+cz;
+  if(offsetSmall)offsetSmall.textContent='触发 Z '+cz+' mm';
   ['demoCoordX','demoCoordY','demoCoordZ'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.textContent=[cx,cy,cz][i];});
-  const off=document.getElementById('demoOffset');if(off)off.textContent=cz+' mm';
-  const oh=document.getElementById('demoOffsetHint');if(oh)oh.textContent='仿真刀长补偿 · 已生成记录';
-  const event=document.getElementById('toolEvent');if(event)event.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'] 对刀触发已记录：X '+cx+' / Y '+cy+' / Z '+cz+'。';
+  const off=document.getElementById('demoOffset');if(off)off.textContent='触发 Z：'+cz+' mm';
+  const oh=document.getElementById('demoOffsetHint');if(oh)oh.textContent='触发坐标已锁存；设置基准刀长后才能计算补偿';
+  const event=document.getElementById('toolEvent');if(event)event.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'] 测头正常触发：X '+cx+' / Y '+cy+' / Z '+cz+'，坐标已锁存。';
+  window._manualProbeTriggered=true;
   playToolBeep();
  }
  if(t>=46&&prev!==5){window._toolDemoStage=5;finishToolSetterDemo();const machine=document.getElementById('demoMachineState');if(machine)machine.textContent='CYCLE COMPLETE';}
@@ -1685,7 +1692,7 @@ function runToolDemoFrame(){
 function startToolSetterDemo(){
  if(toolDemoRunning){toast('对刀演示正在进行');return;}
  if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
- toolDemoRunning=true;toolDemoPaused=false;toolDemoElapsed=0;toolDemoLastTick=performance.now();window._toolDemoStage=0;
+ toolDemoRunning=true;toolDemoPaused=false;toolDemoElapsed=0;toolDemoLastTick=performance.now();window._toolDemoStage=0;window._manualProbeTriggered=false;
  const modal=document.getElementById('toolDemoModal');if(modal)modal.classList.add('show');
  if(window.initToolSetter3D)window.initToolSetter3D();
  const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=true;btn.textContent='⏳ 对刀演示中';}
@@ -1709,7 +1716,7 @@ function pauseToolSetterDemo(){
 }
 function resetToolSetterDemo(){
  if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
- toolDemoRunning=false;toolDemoPaused=false;toolDemoElapsed=0;window._toolDemoStage=0;window._toolDemoSubstage='';
+ toolDemoRunning=false;toolDemoPaused=false;toolDemoElapsed=0;window._toolDemoStage=0;window._toolDemoSubstage='';window._manualProbeTriggered=false;
  const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=false;btn.textContent='▶ 启动对刀演示';}
  const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=false;restart.textContent='▶ 开始演示';}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
