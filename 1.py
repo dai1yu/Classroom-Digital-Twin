@@ -1226,31 +1226,31 @@ function initToolSetter3D(){
   for(let z=-1.48;z<=1.55;z+=.38)box(scene,x,1.19,z,.19,.10,.24,graphite);
  }
  // Y-axis moving saddle, lower layer. This whole assembly travels front/back.
- const ySaddle=new T.Group();ySaddle.position.set(0,0,.12);scene.add(ySaddle);
- box(ySaddle,0,1.30,0,5.45,.28,3.52,graphite);
- box(ySaddle,0,1.46,0,5.18,.12,3.26,steel);
+ const ySaddle=new T.Group();ySaddle.position.set(0,0,0);scene.add(ySaddle);
+ box(ySaddle,0,1.30,0,5.45,.28,2.58,graphite);
+ box(ySaddle,0,1.46,0,5.18,.12,2.42,steel);
  for(const x of [-2.30,2.30]){
-  for(const z of [-1.18,1.18]){
+  for(const z of [-.88,.88]){
    box(ySaddle,x,1.54,z,.46,.18,.62,steel);
    box(ySaddle,x,1.65,z,.26,.07,.44,steelBright);
   }
  }
  // Y ballscrew with end bearing blocks
- rod(ySaddle,[0,1.40,-1.52],[0,1.40,1.52],.052,steelBright);
- box(ySaddle,0,1.40,-1.63,.48,.38,.28,graphite);
- box(ySaddle,0,1.40,1.63,.48,.38,.28,graphite);
+ rod(ySaddle,[0,1.40,-1.12],[0,1.40,1.12],.052,steelBright);
+ box(ySaddle,0,1.40,-1.22,.48,.38,.28,graphite);
+ box(ySaddle,0,1.40,1.22,.48,.38,.28,graphite);
  // X-axis guideways and ballscrew mounted ON the moving Y saddle
- for(const z of [-1.16,1.16]){
+ for(const z of [-.92,.92]){
   box(ySaddle,0,1.66,z,5.38,.15,.22,steel);
   box(ySaddle,0,1.76,z,5.12,.055,.10,steelBright);
   for(let x=-2.35;x<=2.35;x+=.46)box(ySaddle,x,1.82,z,.22,.10,.26,graphite);
  }
  rod(ySaddle,[-2.58,1.58,0],[2.58,1.58,0],.052,steelBright);
  // X-axis table carriage: upper layer travels left/right independently
- const carriage=new T.Group();carriage.position.set(.35,0,0);ySaddle.add(carriage);
- box(carriage,0,1.82,0,4.18,.34,2.72,graphite);
- box(carriage,0,2.02,0,4.02,.12,2.56,steel);
- box(carriage,0,2.12,0,3.92,.10,2.46,steelBright);
+ const carriage=new T.Group();carriage.position.set(0,0,0);ySaddle.add(carriage);
+ box(carriage,0,1.82,0,4.18,.34,2.44,graphite);
+ box(carriage,0,2.02,0,4.02,.12,2.34,steel);
+ box(carriage,0,2.12,0,3.92,.10,2.24,steelBright);
  // Clearly machined T slots across the table surface
  for(let z=-1.08;z<=1.081;z+=.36){
   box(carriage,0,2.18,z,3.68,.026,.075,graphite);
@@ -1268,7 +1268,7 @@ function initToolSetter3D(){
  workpiece.name='Rectangular workpiece - X axis';
  workpiece.userData={minX:-.75,maxX:.75,minZ:-.36,maxZ:.36,topY:2.641};
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
- const zAxis=new T.Group();zAxis.position.set(0,.48,-.62);scene.add(zAxis);
+ const zAxis=new T.Group();zAxis.position.set(0,.35,-.10);scene.add(zAxis);
  box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
  box(zAxis,0,4.55,.72,1.58,1.42,.12,shell);
  box(zAxis,0,4.55,.80,1.32,1.12,.06,steel);
@@ -1283,7 +1283,7 @@ function initToolSetter3D(){
  cyl(zAxis,0,3.18,.10,.115,.15,.18,steel,24);
  const toolBody=cyl(zAxis,0,2.91,.10,.075,.105,.38,steelBright,24);
  cyl(zAxis,0,3.12,.10,.13,.13,.08,graphite,24);
- const toolTip=new T.Mesh(new T.ConeGeometry(.058,.16,24),steelBright);toolTip.position.set(0,2.64,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
+ const toolTip=new T.Mesh(new T.ConeGeometry(.058,.16,24),steelBright);toolTip.position.set(0,2.721,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
  // Twin coolant nozzles and flexible coolant hoses
  const hoseMat=mat(0x17232a,.38,.36);
  const hosePts=[new T.Vector3(.62,5.12,.72),new T.Vector3(.82,4.88,.55),new T.Vector3(.76,4.28,.34),new T.Vector3(.42,3.95,.20)];
@@ -1440,13 +1440,13 @@ function initToolSetter3D(){
  axisLine([-3.45,1.35,2.55],[2.30,1.35,2.55],0x2455ff);
  axisLine([-3.55,1.18,-1.65],[-3.55,1.18,1.55],0xffa51e);
  axisLine([2.20,2.25,-.55],[2.20,5.55,-.55],0xe52b2b);
- let zTarget=.54,zCurrent=.54,xTarget=0,xCurrent=0,yTarget=-.52,yCurrent=-.52,phase='idle',rpm=0,spin=0;
+ const X_AXIS_SCALE=.018,Y_AXIS_SCALE=.015,Z_AXIS_SCALE=.04375;\n let zTarget=8*Z_AXIS_SCALE,zCurrent=8*Z_AXIS_SCALE,xTarget=0,xCurrent=0,yTarget=0,yCurrent=0,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
  function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=(x+12.438)*.045;yTarget=-.52+(y-3.216)*.045;},setZ(v){zTarget=.08+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
