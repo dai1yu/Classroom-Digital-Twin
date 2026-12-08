@@ -83,6 +83,18 @@ iframe{border:0!important}
 .tool-demo-restart:disabled{opacity:.55;cursor:wait}
 .tool-demo-report{margin:0 26px 20px;padding:12px 15px;border:1px solid rgba(69,224,177,.3);border-radius:9px;background:rgba(25,109,80,.18)}
 .tool-demo-report[hidden]{display:none}.tool-demo-report b{display:block;color:#62e8b7;font-size:13px}.tool-demo-report span{display:block;color:#9bc8bc;font-size:10px;margin-top:5px}
+.tool-demo-data-panel{margin-top:18px;padding:14px 13px 13px;border:1px solid rgba(91,190,204,.25);border-radius:10px;background:linear-gradient(145deg,rgba(13,48,63,.76),rgba(5,25,38,.88));box-shadow:inset 0 0 18px rgba(13,130,150,.06)}
+.tool-demo-data-panel .tool-demo-label{margin-bottom:12px;color:#91c5ce}
+.tool-demo-data-panel .demo-coordinate-grid>div{min-height:68px;padding:11px 9px;background:rgba(12,48,65,.78);border-color:rgba(111,190,205,.22)}
+.tool-demo-data-panel .demo-coordinate-grid b{font-size:15px}
+.tool-demo-data-panel .demo-offset-card{margin-top:11px;padding:13px 14px}
+.tool-return-panel{margin-top:12px;padding:12px 14px 13px;border:1px solid rgba(70,174,190,.28);border-radius:9px;background:linear-gradient(135deg,rgba(8,37,51,.94),rgba(5,23,35,.96));box-shadow:inset 0 0 16px rgba(17,125,145,.07)}
+.tool-return-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;color:#91b9c4;font-size:11px}
+.tool-return-head b{font-size:16px;color:#e8fbff;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tool-return-track{height:6px;border-radius:8px;background:#173746;overflow:hidden}
+.tool-return-track i{display:block;width:100%;height:100%;border-radius:8px;background:linear-gradient(90deg,#37dcb2,#e9bd55,#ff6570);transition:width .25s}
+.tool-return-message{margin-top:9px;color:#a9c7cf;font-size:11px;line-height:1.6}
+@media(max-width:680px){.tool-return-head b{font-size:13px}.tool-demo-data-panel{margin-top:12px}}
 @media(max-width:680px){.tool-demo-mask{padding:8px}.tool-demo-main{grid-template-columns:1fr;padding:12px}.tool-demo-header{padding:16px}.tool-demo-statusbar{margin:12px 16px 0}.tool-demo-timeline{padding:0 12px 12px}.tool-demo-footer{padding:12px 16px}.tool-demo-window{max-height:96vh}.tool-demo-header h2{font-size:19px}}
 
 </style>
@@ -758,8 +770,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
           <div class="tool3d-help">鼠标拖动旋转 · 滚轮缩放 · 右键平移</div>
           <div class="tool3d-crosshair">＋</div>
         </div>
-        <div class="tool-distance-row"><span>当前安全距离</span><b id="demoDistance">8.00 mm</b></div>
-        <div class="tool-distance-track"><i id="demoDistanceBar"></i></div>
+        <div class="tool-return-panel">
+          <div class="tool-return-head"><span>当前安全距离</span><b id="demoReturnState">安全接近 · 8.00 mm</b></div>
+          <div class="tool-return-track"><i id="demoDistanceBar"></i></div>
+          <div class="tool-return-message" id="demoReturnMessage">Z 轴保持在安全高度，等待自动对刀流程启动。</div>
+        </div>
         <div class="tool-demo-caption" id="demoStageMessage">刀尖位于安全接近区间，尚未接触对刀面。</div>
       </div>
       <div class="tool-demo-side">
@@ -769,13 +784,15 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
           <div class="demo-lamp amber" id="demoLampAmber"><i></i><span>橙灯</span><small>临近触发</small></div>
           <div class="demo-lamp red" id="demoLampRed"><i></i><span>红灯</span><small>触发记录</small></div>
         </div>
-        <div class="tool-demo-label">实时坐标 / 触发数据</div>
-        <div class="demo-coordinate-grid">
-          <div><small>X 坐标</small><b id="demoCoordX">--.---</b><em>mm</em></div>
-          <div><small>Y 坐标</small><b id="demoCoordY">--.---</b><em>mm</em></div>
-          <div><small>Z 坐标</small><b id="demoCoordZ">等待触发</b><em>mm</em></div>
+        <div class="tool-demo-data-panel">
+          <div class="tool-demo-label">实时坐标 / 触发数据 <span style="float:right;color:#5caeb9;font-size:9px">LIVE DATA</span></div>
+          <div class="demo-coordinate-grid">
+            <div><small>X 坐标</small><b id="demoCoordX">--.---</b><em>mm</em></div>
+            <div><small>Y 坐标</small><b id="demoCoordY">--.---</b><em>mm</em></div>
+            <div><small>Z 坐标</small><b id="demoCoordZ">等待触发</b><em>mm</em></div>
+          </div>
+          <div class="demo-offset-card"><small>刀长补偿计算</small><strong id="demoOffset">等待红灯触发</strong><span id="demoOffsetHint">触发后自动锁存坐标并计算</span></div>
         </div>
-        <div class="demo-offset-card"><small>刀长补偿计算</small><strong id="demoOffset">等待红灯触发</strong><span id="demoOffsetHint">触发后自动锁存坐标并计算</span></div>
       </div>
     </div>
     <div class="tool-demo-timeline">
@@ -1552,6 +1569,12 @@ function updateToolDemoReadout(stage,x,y,z,dist,rpm){
  demoManualX=x;demoManualY=y;demoManualZ=z;
  put('demoReadoutX',x.toFixed(3));put('demoReadoutY',y.toFixed(3));put('demoReadoutZ',z.toFixed(3));
  put('demoDistance',Math.max(0,dist).toFixed(2)+' mm');put('demoReadoutRPM',String(rpm));
+ const safeDist=Math.max(0,dist).toFixed(2)+' mm';
+ const returnState=document.getElementById('demoReturnState');
+ const returnMessage=document.getElementById('demoReturnMessage');
+ if(returnState)returnState.textContent=stage===4?'退刀中 · '+safeDist:stage===3?'触发保持 · '+safeDist:stage===2?'临近触发 · '+safeDist:'安全接近 · '+safeDist;
+ if(returnMessage) returnMessage.textContent=stage===4?'Z 轴正在缓慢回升至安全高度；测量坐标与刀长补偿值已生成，等待退刀完成。':stage===3?'红灯触发已锁存坐标，主轴停止；系统保持触发状态并准备退刀。':stage===2?'橙灯提示：Z 轴低速接近测量面，请留意安全距离变化。':'Z 轴处于安全高度，刀尖尚未接触对刀仪测量面。';
+ const bar=document.getElementById('demoDistanceBar');if(bar)bar.style.width=Math.max(0,Math.min(100,dist/8*100))+'%';
  if(window.updateToolSetter3D)window.updateToolSetter3D(x,y,z,stage===3?'contact':stage===2?'near':'approach',rpm);
 }
 function setDemoStage(stage,title,message,distance,step){
