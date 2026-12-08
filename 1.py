@@ -1261,10 +1261,12 @@ function initToolSetter3D(){
   cyl(carriage,x,2.19,z,.055,.055,.045,graphite,16);
   cyl(carriage,x,2.23,z,.032,.032,.035,steelBright,16);
  }
- // Simple rectangular workpiece mounted directly on the X-axis table.
- // The long dimension follows world X; no bulky vise or circular fixture remains.
- const workpiecePad=box(carriage,0,2.235,0,1.92,.09,1.12,graphite);
- box(carriage,0,2.515,0,1.58,.47,.88,steelBright);
+ // One plain rectangular workpiece, centered on the X-axis table.
+ // Its underside rests exactly on the raised T-slot lands (top Y=2.201).
+ // It is deliberately kept clear of the spindle housing, table clamps and enclosure.
+ const workpiece=box(carriage,0,2.421,0,1.50,.44,.72,steelBright);
+ workpiece.name='Rectangular workpiece - X axis';
+ workpiece.userData={minX:-.75,maxX:.75,minZ:-.36,maxZ:.36,topY:2.641};
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
  const zAxis=new T.Group();zAxis.position.set(0,.48,-.62);scene.add(zAxis);
  box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
@@ -1444,7 +1446,7 @@ function initToolSetter3D(){
  function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=(x+12.438)*.045;yTarget=-.52+(y-3.216)*.045;},setZ(v){zTarget=.19+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=(x+12.438)*.045;yTarget=-.52+(y-3.216)*.045;},setZ(v){zTarget=.08+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
