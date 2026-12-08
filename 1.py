@@ -621,6 +621,27 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .tool-feed-scale{display:flex;width:100%;justify-content:space-between;color:#628d99;font-size:8px}
 .tool-demo-footer{padding:10px 22px!important}
 .tool-demo-report{margin:0 22px 12px!important}
+/* 对刀监控布局：安全距离、动作说明与阶段进度统一收纳到右侧信号灯面板 */
+.tool-demo-main{align-items:stretch!important}
+.tool-demo-visual{min-width:0}
+.tool-demo-side{height:100%;min-height:100%;display:flex;flex-direction:column;gap:8px;overflow:visible}
+.tool-demo-side .tool-demo-data-panel{margin-top:0;flex:none}
+.tool-demo-side .tool-return-panel{margin-top:2px;padding:11px 12px;flex:none}
+.tool-demo-side .tool-return-head{font-size:10px;gap:6px}
+.tool-demo-side .tool-return-head b{font-size:13px}
+.tool-demo-side .tool-return-message{font-size:10px;margin-top:7px}
+.tool-demo-side .tool-demo-caption{margin-top:0;min-height:0;padding:2px 2px 5px;font-size:10px;line-height:1.55}
+.tool-demo-side-timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px 0 0;margin-top:auto;border-top:1px solid rgba(115,195,210,.13)}
+.tool-demo-side-timeline .demo-stage{min-width:0;padding:8px 6px;font-size:9px;gap:6px;border:1px solid rgba(55,137,153,.22);border-radius:6px;background:rgba(9,37,51,.48)}
+.tool-demo-side-timeline .demo-stage i{width:20px;height:20px;flex:none}
+.tool-demo-side-timeline .demo-stage span{white-space:nowrap}
+@media(max-width:900px){
+ .tool-demo-side{height:auto;min-height:0}
+ .tool-demo-side-timeline{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:4px}
+ .tool-demo-side-timeline .demo-stage{justify-content:center;padding:6px 3px;font-size:8px;gap:4px}
+ .tool-demo-side-timeline .demo-stage span{white-space:normal}
+}
+
 @media(max-width:1100px){.tool-demo-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}}\n@media(max-width:900px){.tool-demo-mask{padding:4px!important}.tool-demo-window{width:99vw!important;height:98vh!important;max-height:98vh!important}.tool-demo-main{grid-template-columns:1fr!important;padding:8px 12px!important}.tool-machine-scene.tool3d-scene{height:48vh!important;min-height:320px!important}.tool-demo-controls{grid-template-columns:1fr!important;padding:9px 12px!important}.tool-demo-timeline{padding:0 12px 10px!important}.tool-demo-footer{padding:9px 12px!important}}
 </style>
 </head>
@@ -770,12 +791,6 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
           <div class="tool3d-help">鼠标拖动旋转 · 滚轮缩放 · 右键平移</div>
           <div class="tool3d-crosshair">＋</div>
         </div>
-        <div class="tool-return-panel">
-          <div class="tool-return-head"><span>当前安全距离</span><b id="demoReturnState">安全接近 · 8.00 mm</b></div>
-          <div class="tool-return-track"><i id="demoDistanceBar"></i></div>
-          <div class="tool-return-message" id="demoReturnMessage">Z 轴保持在安全高度，等待自动对刀流程启动。</div>
-        </div>
-        <div class="tool-demo-caption" id="demoStageMessage">刀尖位于安全接近区间，尚未接触对刀面。</div>
       </div>
       <div class="tool-demo-side">
         <div class="tool-demo-label">三色信号灯状态</div>
@@ -793,10 +808,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
           </div>
           <div class="demo-offset-card"><small>刀长补偿计算</small><strong id="demoOffset">等待红灯触发</strong><span id="demoOffsetHint">触发后自动锁存坐标并计算</span></div>
         </div>
+        <div class="tool-return-panel">
+          <div class="tool-return-head"><span>当前安全距离</span><b id="demoReturnState">安全接近 · 8.00 mm</b></div>
+          <div class="tool-return-track"><i id="demoDistanceBar"></i></div>
+          <div class="tool-return-message" id="demoReturnMessage">Z 轴保持在安全高度，等待自动对刀流程启动。</div>
+        </div>
+        <div class="tool-demo-caption" id="demoStageMessage">刀尖位于安全接近区间，尚未接触对刀面。</div>
+        <div class="tool-demo-timeline tool-demo-side-timeline">
+          <div class="demo-stage active" id="demoStep1"><i>01</i><span>安全接近</span></div>
+          <div class="demo-stage" id="demoStep2"><i>02</i><span>临近提醒</span></div>
+          <div class="demo-stage" id="demoStep3"><i>03</i><span>触发采样</span></div>
+          <div class="demo-stage" id="demoStep4"><i>04</i><span>结果确认</span></div>
+        </div>
       </div>
-    </div>
-    <div class="tool-demo-timeline">
-      <div class="demo-stage active" id="demoStep1"><i>01</i><span>安全接近</span></div><div class="demo-stage" id="demoStep2"><i>02</i><span>临近提醒</span></div><div class="demo-stage" id="demoStep3"><i>03</i><span>触发采样</span></div><div class="demo-stage" id="demoStep4"><i>04</i><span>结果确认</span></div>
     </div>
     <div class="demo-manual tool-demo-controls">
       <div class="tool-control-group"><label>自动循环控制</label><button class="demo-jog primary" id="demoPauseBtn" onclick="pauseToolSetterDemo()">Ⅱ 暂停</button><button class="demo-jog" onclick="resetToolSetterDemo()">↺ 复位</button></div>
