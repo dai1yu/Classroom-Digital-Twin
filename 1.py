@@ -492,6 +492,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .tool-demo-main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);gap:12px;padding:12px 20px}
 .tool-demo-visual,.tool-demo-side{min-width:0;border:1px solid #214c5b;border-radius:8px;background:linear-gradient(145deg,#0a1d2a,#071722);padding:12px}
 .tool-visual-label,.tool-demo-label{font-size:10px;letter-spacing:1px;color:#83c2cd;margin-bottom:9px;font-weight:700}
+.tool-machine-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.tool-machine-toolbar .tool-visual-label{margin:0}
+.tool-guard-toggle{flex:none;border:1px solid rgba(77,190,207,.55);border-radius:5px;padding:7px 11px;background:linear-gradient(135deg,#153c4b,#0b2635);color:#c9faff;font-size:10px;letter-spacing:.3px;cursor:pointer;transition:.2s}
+.tool-guard-toggle:hover{border-color:#49e0e7;background:linear-gradient(135deg,#176174,#103748);box-shadow:0 0 12px #19cddd33}
+.tool-guard-toggle.removed{border-color:#d99a45;color:#ffd99b;background:linear-gradient(135deg,#49351d,#2a251e)}
+.tool-guard-state{font-size:9px;color:#70b8c2;margin-left:6px}
 .tool-machine-scene{height:clamp(250px,42vh,420px);position:relative;overflow:hidden;border:1px solid #244c5b;border-radius:6px;background:linear-gradient(180deg,#142c39 0%,#0b202d 56%,#07151e 100%);perspective:900px}
 .tool-machine-scene:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#27536344 50%,transparent 50.2%),repeating-linear-gradient(0deg,transparent 0 31px,#31546522 32px),linear-gradient(180deg,#b4c6cc12,transparent 48%);pointer-events:none}
 .machine-backwall{position:absolute;left:13%;right:13%;top:7%;height:70%;border:9px solid #738b95;border-bottom:0;border-radius:8px 8px 0 0;background:linear-gradient(90deg,#142b37,#263d49 48%,#132936);box-shadow:inset 0 0 35px #0009,0 0 0 2px #d1e0e322}
@@ -743,7 +749,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div class="tool-demo-statusbar"><span class="tool-demo-live"></span><b id="demoStageTitle">准备就绪 · 等待启动</b><span class="tool-demo-step" id="demoStageStep">STAGE 01 / 04</span></div>
     <div class="tool-demo-main">
       <div class="tool-demo-visual">
-        <div class="tool-visual-label">三轴立式加工中心仿真视图 · 立式加工中心 / 自动对刀单元</div>
+        <div class="tool-machine-toolbar"><div class="tool-visual-label">三轴立式加工中心仿真视图 · 立式加工中心 / 自动对刀单元</div><div><button type="button" class="tool-guard-toggle" id="toolGuardToggle" onclick="toggleToolMachineGuard()">移除机床外防护罩</button><span class="tool-guard-state" id="toolGuardState">防护罩：已安装</span></div></div>
         <div class="tool-machine-scene tool3d-scene" id="toolMachineScene">
           <canvas id="tool3DCanvas" aria-label="可旋转的数控加工中心三维仿真"></canvas>
           <div class="tool3d-hud"><span><i class="hud-live"></i> CNC MACHINE · 3D LIVE</span><span id="demoMachineState">READY</span></div>
@@ -1296,6 +1302,59 @@ function initToolSetter3D(){
  // Visible bolts and machined seams on castings
  for(const x of [-1.45,1.45])for(const y of [1.42,5.40])cyl(scene,x,y,-1.05,.045,.045,.04,steelBright,16);
  for(const x of [-3.35,3.35])for(const z of [-1.8,1.8])cyl(scene,x,.91,z,.045,.045,.035,steelBright,16);
+ // Full CNC safety enclosure: painted steel frame, transparent front sliding doors and side windows.
+ // The complete outer guard is grouped so the demo page can remove/restore it without affecting machining parts.
+ const toolGuardGroup=new T.Group();toolGuardGroup.name="CNC outer safety enclosure";scene.add(toolGuardGroup);
+ const guardFrame=mat(0x9aaeb3,.72,.28),guardDark=mat(0x253943,.72,.32),guardGlass=new T.MeshPhysicalMaterial({color:0x4d8795,metalness:.18,roughness:.12,transparent:true,opacity:.17,transmission:.18,clearcoat:1,clearcoatRoughness:.08,depthWrite:false,side:T.DoubleSide});
+ // Lower plinth and roof beams
+ box(toolGuardGroup,0,1.02,0,9.18,.30,5.92,guardDark);
+ box(toolGuardGroup,0,6.63,0,9.22,.28,5.98,guardFrame);
+ box(toolGuardGroup,0,6.80,0,8.88,.08,5.62,guardDark);
+ // Four corner posts and front/rear top and bottom rails
+ for(const x of [-4.48,4.48]){
+   for(const z of [-2.82,2.82])box(toolGuardGroup,x,3.82,z,.16,5.34,.16,guardFrame);
+   box(toolGuardGroup,x,1.23,0,.16,.16,5.58,guardDark);
+   box(toolGuardGroup,x,6.43,0,.16,.16,5.58,guardFrame);
+ }
+ for(const z of [-2.82,2.82]){
+   box(toolGuardGroup,0,1.23,z,8.82,.16,.16,guardDark);
+   box(toolGuardGroup,0,6.43,z,8.82,.16,.16,guardFrame);
+ }
+ // Front sliding-door glass panes, split in two with a reinforced centre stile
+ box(toolGuardGroup,-2.20,3.82,2.735,4.22,5.02,.035,guardGlass);
+ box(toolGuardGroup,2.20,3.82,2.735,4.22,5.02,.035,guardGlass);
+ box(toolGuardGroup,0,3.82,2.80,.105,5.24,.12,guardFrame);
+ for(const x of [-4.36,-.12,.12,4.36]){
+   box(toolGuardGroup,x,3.82,2.82,.075,5.22,.10,guardFrame);
+   box(toolGuardGroup,x,1.25,2.82,.11,.12,.12,guardDark);
+ }
+ // Sliding-door handles and caution strip
+ for(const x of [-.28,.28]){
+   box(toolGuardGroup,x,3.72,2.91,.055,.72,.10,guardDark);
+   box(toolGuardGroup,x,3.72,2.975,.025,.48,.025,steelBright);
+ }
+ box(toolGuardGroup,0,1.48,2.91,8.48,.12,.045,amber);
+ // Side safety windows and rear sheet-metal panel
+ for(const x of [-4.48,4.48]){
+   box(toolGuardGroup,x,3.82,0,.035,4.92,5.36,guardGlass);
+   for(const z of [-2.56,0,2.56])box(toolGuardGroup,x+(x<0?-.035:.035),3.82,z,.09,5.12,.08,guardFrame);
+ }
+ box(toolGuardGroup,0,3.82,-2.79,8.72,4.98,.035,guardDark);
+ box(toolGuardGroup,0,3.82,-2.82,8.40,4.72,.025,mat(0x344b55,.52,.42));
+ // Front fascia and inspection light
+ box(toolGuardGroup,0,6.18,2.91,2.10,.20,.06,guardDark);
+ box(toolGuardGroup,0,6.18,2.95,1.42,.055,.025,amber);
+ window.toolMachineGuardGroup=toolGuardGroup;
+ window.toolMachineGuardVisible=true;
+ window.toggleToolMachineGuard=()=>{
+   const group=window.toolMachineGuardGroup;if(!group)return;
+   window.toolMachineGuardVisible=!window.toolMachineGuardVisible;
+   group.visible=window.toolMachineGuardVisible;
+   const button=document.getElementById("toolGuardToggle"),state=document.getElementById("toolGuardState");
+   if(button){button.textContent=window.toolMachineGuardVisible?"移除机床外防护罩":"恢复机床外防护罩";button.classList.toggle("removed",!window.toolMachineGuardVisible);}
+   if(state)state.textContent=window.toolMachineGuardVisible?"防护罩：已安装":"防护罩：已移除";
+   if(typeof toast==="function")toast(window.toolMachineGuardVisible?"机床外防护罩已恢复":"机床外防护罩已移除，内部加工结构可见");
+ };
  // A few restrained chips on the tray, avoiding clutter around the workpiece
  for(let i=0;i<10;i++){const chip=box(scene,Math.sin(i*2.4)*2.0,1.02,Math.cos(i*1.7)*1.25,.04,.015,.10,steel);chip.rotation.y=i*.73;}
  // XYZ axis visualization follows the real machine travel directions
