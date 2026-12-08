@@ -1504,15 +1504,20 @@ function jogToolAxis(axis,delta){
  toast(axis.toUpperCase()+' 轴手动点动：'+(axis==='x'?demoManualX:axis==='y'?demoManualY:demoManualZ).toFixed(3)+' mm');
 }
 function updateManualToolSignal(){
- const z=demoManualZ,dist=Math.max(0,z),ratio=Math.max(0,Math.min(100,dist/8*100));
+ const z=demoManualZ;
+ const dist=Math.max(0,z);
+ const ratio=Math.max(0,Math.min(100,dist/8*100));
  const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
- const bar=document.getElementById('demoDistanceBar');if(bar)bar.style.width=ratio+'%';
+ const bar=document.getElementById('demoDistanceBar');
+ if(bar)bar.style.width=ratio+'%';
  put('demoDistance',dist.toFixed(2)+' mm');
- let state,message,title,caption;
+
+ let state,title,message,caption,stage;
  if(z<=0){
-  state='red';title='对刀触发 · 红灯亮起';
+  state='red';stage=3;title='对刀触发 · 红灯亮起';
   message='刀尖已接触对刀仪测量面，触发信号已锁存，当前 XYZ 坐标已记录。';
   caption='红灯：刀尖已碰到对刀仪，触发采样完成；向 Z+ 退刀后信号将复位。';
+  put('demoReturnState','触发记录 · 0.00 mm');
   if(!window._manualProbeTriggered){
    window._manualProbeTriggered=true;
    const cx=demoManualX.toFixed(3),cy=demoManualY.toFixed(3),cz='-86.520';
@@ -1526,24 +1531,38 @@ function updateManualToolSignal(){
    playToolBeep();
   }
  }else if(z<=2){
-  state='amber';title='临近对刀点 · 橙灯提醒';
+  state='amber';stage=2;title='临近对刀点 · 橙灯提醒';
   message='刀尖已进入对刀仪临近触发区，当前安全距离 '+z.toFixed(2)+' mm，请低速点动。';
   caption='橙灯：刀尖接近测量面但尚未接触；继续 Z− 点动将触发红灯。';
+  put('demoReturnState','临近提醒 · '+z.toFixed(2)+' mm');
   window._manualProbeTriggered=false;
   put('demoOffset','等待红灯触发');put('demoOffsetHint','刀尖尚未接触测量面');
  }else{
-  state='green';title='安全接近区间 · 绿灯常亮';
+  state='green';stage=1;title='安全接近区间 · 绿灯常亮';
   message='刀尖处于安全接近区，当前距离 '+z.toFixed(2)+' mm，尚未接触对刀仪。';
   caption='绿灯：安全距离充足；Z 轴继续向下接近时，进入橙灯临近区后再触发红灯。';
+  put('demoReturnState','安全接近 · '+z.toFixed(2)+' mm');
   window._manualProbeTriggered=false;
   put('demoOffset','等待红灯触发');put('demoOffsetHint','触发后自动锁存坐标并计算');
  }
+
+ // 三色灯、状态栏、右侧安全距离和阶段卡片统一使用同一状态
  setDemoLamp(state);
  setToolSetterState(state,message);
- const titleEl=document.getElementById('demoStageTitle');if(titleEl)titleEl.textContent=title;
- const msg=document.getElementById('demoStageMessage');if(msg)msg.textContent=caption;
- const footer=document.getElementById('demoFooterNote');if(footer)footer.textContent=message;
+ put('demoStageTitle',title);
+ put('demoStageStep','STAGE '+String(stage).padStart(2,'0')+' / 04');
+ put('demoStageMessage',caption);
+ put('demoReturnMessage',message);
+ ['demoStep1','demoStep2','demoStep3','demoStep4'].forEach((id,i)=>{
+  const el=document.getElementById(id);
+  if(el)el.classList.toggle('active',i+1===stage);
+ });
+ put('demoMachineState',state==='red'?'PROBE TRIGGERED':state==='amber'?'JOG / Z NEAR':'JOG / MANUAL');
+ if(window.updateToolSetter3D){
+  window.updateToolSetter3D(demoManualX,demoManualY,demoManualZ,state==='red'?'triggered':state==='amber'?'near':'approach',0);
+ }
 }
+
 function setDemoFeed(value){
   demoFeed=Number(value)||60;
   const label=document.getElementById('demoFeedValue');if(label)label.textContent=demoFeed+'%';
