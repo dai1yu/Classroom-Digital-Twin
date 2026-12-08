@@ -1618,7 +1618,7 @@ function updateToolDemoReadout(stage,x,y,z,dist,rpm){
  }else if(signal.fault){
   put('demoOffset','故障锁定');
   put('demoOffsetHint','排除超程 / 错位碰撞后复位');
- }else{
+ }else if(!window._manualProbeTriggered){
   put('demoOffset','等待测头触发');
   put('demoOffsetHint','X/Y 对准中心，Z 进入 2.000 mm 预警区后切换橙灯');
  }
