@@ -830,7 +830,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
       <div class="tool-control-group tool-feed-group"><label for="demoFeedRate">进给倍率 <b id="demoFeedValue">60%</b></label><input id="demoFeedRate" type="range" min="10" max="100" value="60" oninput="setDemoFeed(this.value)"><div class="tool-feed-scale"><span>慢速 10%</span><span>快速 100%</span></div></div>
     </div>
     <div class="tool-demo-footer"><div class="tool-demo-footnote" id="demoFooterNote">演示数据为模拟值，用于展示对刀流程。</div><button class="tool-demo-restart" id="demoRestartBtn" onclick="startToolSetterDemo()">▶ 开始演示</button></div>
-    <div class="tool-demo-report" id="demoReport" hidden><b>✓ 对刀检测完成</b><span>触发信号已记录 · 坐标已锁存 · 刀长补偿已生成</span></div>
+    <div class="tool-demo-report" id="demoReport" hidden><b>✓ 测头检测完成</b><span>XYZ 触发坐标已锁存 · 需设置基准刀长后计算刀长补偿</span></div>
   </section>
 </div>
 
@@ -1577,7 +1577,7 @@ function setDemoStage(stage,title,message,distance,step){
   const machine=document.getElementById('demoMachineState');
   if(machine)machine.textContent=(stage===3?'TRIGGERED':stage===4?'COMPLETE':'AUTO RUN');
   const rz=document.getElementById('demoReadoutZ');
-  if(rz)rz.textContent=(stage===1?'8.000':stage===2?'0.800':stage===3?'-86.520':'SAFE');
+  if(rz)rz.textContent=(stage===1?'8.000':stage===2?'0.800':stage===3?'0.000':'SAFE');
   const rpm=document.getElementById('demoReadoutRPM');
   if(rpm)rpm.textContent=(stage===1?'1200':stage===2?'450':stage===3?'0':'0');
 }
@@ -1723,8 +1723,6 @@ function resetToolSetterDemo(){
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
  setDemoLamp('green');setDemoStage(1,'准备就绪 · 等待启动','机床处于安全待机状态，可开始自动对刀。','8.00 mm','演示数据为模拟值，用于展示对刀流程。');
  demoManualX=-12.438;demoManualY=3.216;demoManualZ=8;updateToolDemoReadout(1,demoManualX,demoManualY,8,8,0);setToolSetterState('green','绿灯：刀尖位于安全接近位置，等待启动。');
- ['demoCoordX','demoCoordY','demoCoordZ'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='等待触发';});
- const off=document.getElementById('demoOffset');if(off)off.textContent='等待红灯触发';
  const machine=document.getElementById('demoMachineState');if(machine)machine.textContent='READY';
 }
 
