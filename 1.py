@@ -1302,15 +1302,7 @@ function initToolSetter3D(){
  coolant.material.transparent=true;coolant.material.opacity=.72;zAxis.add(coolant);
  rod(zAxis,[.68,4.22,.70],[.30,3.42,.24],.045,steel);
  rod(zAxis,[.70,4.18,.70],[.34,3.34,.24],.022,cyan);
- // Realistic tool setter on the table, aligned beneath the spindle approach path
- const setter=new T.Group();setter.position.set(1.48,2.18,.78);carriage.add(setter);
- cyl(setter,0,.10,0,.34,.34,.18,graphite);
- cyl(setter,0,.23,0,.29,.29,.10,steel);
- cyl(setter,0,.34,0,.23,.23,.10,steelBright);
- cyl(setter,0,.43,0,.19,.19,.08,graphite);
- cyl(setter,0,.51,0,.24,.24,.07,amber);
- const sensorTop=cyl(setter,0,.58,0,.21,.21,.06,steelBright);
- const sensorRing=new T.Mesh(new T.TorusGeometry(.19,.018,12,48),mat(0x35dce8,.45,.2,{emissive:0x0a8391,emissiveIntensity:.2}));sensorRing.rotation.x=Math.PI/2;sensorRing.position.y=.62;setter.add(sensorRing);
+ // Removed the standalone table-mounted circular tool setter at the user's request.
  // Table way covers: segmented telescopic guards, visibly connected to the saddle
  for(const x of [-2.48,2.48]){
   for(let i=0;i<9;i++){
@@ -1424,10 +1416,9 @@ function initToolSetter3D(){
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
  function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
-  const hit=phase==='contact';sensorRing.material.emissiveIntensity=hit?1.5:.2;sensorRing.material.emissive.setHex(hit?0x23dce8:0x0a8391);
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  animate();
- tool3d={renderer,scene,camera,controls,zAxis,setter,sensorRing,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.045;yTarget=.12+(y-3.216)*.045;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){xTarget=.35+(x+12.438)*.045;yTarget=.12+(y-3.216)*.045;},setZ(v){zTarget=.13+Math.max(0,Math.min(8,v))*.04375;},setPhase(v){phase=v;},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
