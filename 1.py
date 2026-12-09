@@ -1162,10 +1162,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-let tool3d=null,tool3dRAF=0,tool3dActive=false,tool3dResizeObserver=null;
-function startToolSetter3DRender(){if(tool3dActive||!tool3d)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animateToolSetter3D);}
-function stopToolSetter3DRender(){tool3dActive=false;if(tool3dRAF){cancelAnimationFrame(tool3dRAF);tool3dRAF=0;}}
-function animateToolSetter3D(){if(!tool3dActive||!tool3d)return;tool3dRAF=requestAnimationFrame(animateToolSetter3D);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
+let tool3d=null,tool3dResizeObserver=null;
 function initToolSetter3D(){
  const canvas=document.getElementById('tool3DCanvas'); if(!canvas)return;if(tool3d){startToolSetter3DRender();return;}
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -1446,12 +1443,16 @@ function initToolSetter3D(){
  const X_AXIS_SCALE=.018,Y_AXIS_SCALE=.015,Z_AXIS_SCALE=.04375;
  let zTarget=8*Z_AXIS_SCALE,zCurrent=8*Z_AXIS_SCALE,xTarget=0,xCurrent=0,yTarget=0,yCurrent=0,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+ let tool3dRAF=0,tool3dActive=false;
+ function stopAnimation(){tool3dActive=false;if(tool3dRAF){cancelAnimationFrame(tool3dRAF);tool3dRAF=0;}}
+ function startAnimation(){if(tool3dActive)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animate);}
+ function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  tool3dResizeObserver=new ResizeObserver(resize);tool3dResizeObserver.observe(canvas);
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
-window.initToolSetter3D=()=>{try{initToolSetter3D();startToolSetter3DRender();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
-window.stopToolSetter3D=stopToolSetter3DRender;
+window.initToolSetter3D=()=>{try{initToolSetter3D();if(tool3d)tool3d.startAnimation();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
+window.stopToolSetter3D=()=>{if(tool3d)tool3d.stopAnimation();};
 window.updateToolSetter3D=(x,y,z,phase,rpm)=>{if(tool3d){tool3d.setAxes(x,y);tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);}};
 window.addEventListener('resize',()=>tool3d&&tool3d.resize());
 </script>
