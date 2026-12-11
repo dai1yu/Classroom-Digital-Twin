@@ -1307,12 +1307,15 @@ function initToolSetter3D(){
  function roundedExtrusion(w,d,r,depth){
   const g=new T.ExtrudeGeometry(roundedShape(w,d,r),{depth,bevelEnabled:false,curveSegments:28});g.rotateX(-Math.PI/2);return g;
  }
- const pocketMat=mat(0x344b54,.82,.28),islandMat=mat(0xb9cbd0,.9,.18);
- const pocketShape=roundedShape(1.18,.56,.17),pocketInner=roundedShape(.58,.28,.10);pocketShape.holes.push(pocketInner);
- const pocketRing=new T.Mesh(new T.ExtrudeGeometry(pocketShape,{depth:.006,bevelEnabled:false,curveSegments:28}),pocketMat);
- pocketRing.geometry.rotateX(-Math.PI/2);pocketRing.position.set(0,2.641,0);pocketRing.visible=false;pocketRing.castShadow=false;pocketRing.receiveShadow=false;carriage.add(pocketRing);
- const centerBoss=new T.Mesh(roundedExtrusion(.58,.28,.10,.13),islandMat);
- centerBoss.position.set(0,2.641,0);centerBoss.scale.y=0;centerBoss.visible=false;centerBoss.castShadow=true;centerBoss.receiveShadow=false;carriage.add(centerBoss);
+ const pocketMat=mat(0x344b54,.86,.30),islandMat=mat(0xb9cbd0,.92,.18),outerRimMat=mat(0x718b94,.9,.22);
+ const outerRimShape=roundedShape(1.50,.72,.24),outerRimHole=roundedShape(1.18,.56,.17);outerRimShape.holes.push(outerRimHole);
+ const outerRim=new T.Mesh(new T.ExtrudeGeometry(outerRimShape,{depth:.08,bevelEnabled:false,curveSegments:32}),outerRimMat);
+ outerRim.geometry.rotateX(-Math.PI/2);outerRim.position.set(0,2.561,0);outerRim.visible=false;outerRim.castShadow=false;outerRim.receiveShadow=false;carriage.add(outerRim);
+ const initialFloorShape=roundedShape(1.18,.56,.17),initialFloorHole=roundedShape(1.17,.55,.16);initialFloorShape.holes.push(initialFloorHole);
+ const pocketRing=new T.Mesh(new T.ExtrudeGeometry(initialFloorShape,{depth:.002,bevelEnabled:false,curveSegments:28}),pocketMat);
+ pocketRing.geometry.rotateX(-Math.PI/2);pocketRing.position.set(0,2.559,0);pocketRing.visible=false;pocketRing.castShadow=false;pocketRing.receiveShadow=false;carriage.add(pocketRing);
+ const centerBoss=new T.Mesh(roundedExtrusion(1.18,.56,.17,.08),islandMat);
+ centerBoss.position.set(0,2.561,0);centerBoss.visible=false;centerBoss.castShadow=false;centerBoss.receiveShadow=false;carriage.add(centerBoss);
  workpiece.userData={minX:-.75,maxX:.75,minZ:-.36,maxZ:.36,topY:2.641};
  let cncCorner=-1,cncHX=-1,cncHZ=-1;
  window.cncStockPlaced=window.cncStockPlaced!==false;
@@ -1322,20 +1325,32 @@ function initToolSetter3D(){
   if(hx>.008&&hz>.008){const hole=new T.Path();hole.absellipse(0,0,hx,hz,0,Math.PI*2,true,0);sh.holes.push(hole);}
   const g=new T.ExtrudeGeometry(sh,{depth:.44,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:36});g.rotateX(-Math.PI/2);g.translate(0,-.22,0);return g;
  }
+ function makeModeTwoBaseGeometry(corner){
+  const g=roundedExtrusion(1.50,.72,Math.max(.002,Math.min(.285,corner)),.36);g.translate(0,-.22,0);return g;
+ }
  function setMachinedGeometry(corner,hx,hz,force=false,mode=1,ringProgress=0,bossProgress=0){
   if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014&&Math.abs(ringProgress-(pocketRing.userData.progress||0))<.014&&Math.abs(bossProgress-(centerBoss.userData.progress||0))<.014)return;
-  const g=makeMachinedGeometry(corner,mode===2?0:hx,mode===2?0:hz);
-  workpiece.geometry.dispose();workpiece.geometry=g;workpiece.material=[machinedEdgeMat,machinedFaceMat];workpiece.position.set(0,2.421,0);
-  if(mode===2&&ringProgress>0){
-   pocketRing.visible=true;pocketRing.scale.set(ringProgress,1,ringProgress);pocketRing.userData.progress=ringProgress;
-   centerBoss.visible=true;centerBoss.scale.set(ringProgress,bossProgress,ringProgress);centerBoss.userData.progress=bossProgress;
-  }else{pocketRing.visible=false;centerBoss.visible=false;pocketRing.userData.progress=0;centerBoss.userData.progress=0;}
+  const two=mode===2&&ringProgress>0;
+  const g=two?makeModeTwoBaseGeometry(corner):makeMachinedGeometry(corner,mode===2?0:hx,mode===2?0:hz);
+  workpiece.geometry.dispose();workpiece.geometry=g;workpiece.material=two?machinedFaceMat:[machinedEdgeMat,machinedFaceMat];workpiece.position.set(0,2.421,0);
+  if(two){
+   const innerW=1.18-.60*ringProgress,innerD=.56-.28*ringProgress,innerR=.17-.07*ringProgress;
+   const floorShape=roundedShape(1.18,.56,.17),floorHole=roundedShape(innerW,innerD,innerR);floorShape.holes.push(floorHole);
+   pocketRing.geometry.dispose();pocketRing.geometry=new T.ExtrudeGeometry(floorShape,{depth:.002,bevelEnabled:false,curveSegments:28});pocketRing.geometry.rotateX(-Math.PI/2);
+   pocketRing.position.set(0,2.559,0);pocketRing.visible=ringProgress>.002;pocketRing.userData.progress=ringProgress;
+   centerBoss.geometry.dispose();centerBoss.geometry=roundedExtrusion(innerW,innerD,innerR,.08);
+   centerBoss.position.set(0,2.561,0);centerBoss.visible=bossProgress>.002;centerBoss.userData.progress=bossProgress;
+   outerRim.visible=true;
+  }else{
+   outerRim.visible=false;pocketRing.visible=false;centerBoss.visible=false;
+   pocketRing.userData.progress=0;centerBoss.userData.progress=0;
+  }
   cncCorner=corner;cncHX=hx;cncHZ=hz;
  }
  function resetMachinedGeometry(){
   workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.material=stockMat;workpiece.position.set(0,2.421,0);
-  pocketRing.visible=false;pocketRing.scale.set(1,1,1);pocketRing.userData.progress=0;
-  centerBoss.visible=false;centerBoss.scale.set(1,0,1);centerBoss.userData.progress=0;
+  outerRim.visible=false;pocketRing.visible=false;centerBoss.visible=false;
+  pocketRing.userData.progress=0;centerBoss.userData.progress=0;
   cncCorner=cncHX=cncHZ=-1;
  }
  ySaddle.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
@@ -1556,7 +1571,7 @@ function initToolSetter3D(){
  function startAnimation(){if(tool3dActive)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animate);}
  function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolRotatingParts.forEach(part=>part.rotation.y=spin);coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  tool3dResizeObserver=new ResizeObserver(resize);tool3dResizeObserver.observe(canvas);
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.65,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false,mode=1,ringProgress=0,bossProgress=0){setMachinedGeometry(c,hx,hz,force,mode,ringProgress,bossProgress);},resetCncGeometry(){resetMachinedGeometry();},setStockPlaced(placed){workpiece.visible=!!placed;pocketRing.visible=!!placed&&pocketRing.visible;centerBoss.visible=!!placed&&centerBoss.visible;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.65,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false,mode=1,ringProgress=0,bossProgress=0){setMachinedGeometry(c,hx,hz,force,mode,ringProgress,bossProgress);},resetCncGeometry(){resetMachinedGeometry();},setStockPlaced(placed){workpiece.visible=!!placed;outerRim.visible=!!placed&&outerRim.visible;pocketRing.visible=!!placed&&pocketRing.visible;centerBoss.visible=!!placed&&centerBoss.visible;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();if(tool3d)tool3d.startAnimation();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
