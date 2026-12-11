@@ -761,7 +761,6 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div class="tool-event" id="toolEvent">刀尖正在接近对刀面，当前处于安全距离</div>
     <div class="tool-actions">
       <button class="tool-demo-btn" id="toolDemoEntryBtn" onclick="openToolDemoPage()">⚙ 数控加工</button>
-      <button class="tool-cnc-btn" id="cncMachiningBtn" onclick="startCncMachining()">⚙ 数控加工</button>
       <button class="tool-beep-btn" id="toolBeepBtn" onclick="toggleToolBeep()">♫ 蜂鸣关闭</button>
     </div>
     <div class="tool-note">信号逻辑：绿＝设备正常；橙＝预警、待处理或正常测头触发待退刀；红＝超程、错位碰撞或设备故障，触发急停。X/Y 对准测头中心后，Z 轴按测头表面距离判断。模拟信号，非真实机床测量。</div>
@@ -1535,7 +1534,7 @@ function toggleToolBeep(){
 function openToolDemoPage(){
  const modal=document.getElementById('toolDemoModal');if(!modal)return;
  // 只打开工作台，不自动启动任何轴运动或加工循环。
- if(cncLoop||toolDemoLoop||window.cncMode)resetActiveToolSimulation();
+ resetActiveToolSimulation();
  modal.classList.add('show');
  if(window.initToolSetter3D)window.initToolSetter3D();
  const entry=document.getElementById('toolDemoEntryBtn');if(entry)entry.textContent='⚙ 数控加工';
@@ -1841,8 +1840,8 @@ function finishCncMachining(){
 }
 function pauseCncMachining(){if(!cncLoop){toast('请先启动数控加工');return;}cncPaused=!cncPaused;cncTick=performance.now();const b=document.getElementById('demoPauseBtn');if(b)b.textContent=cncPaused?'▶ 继续加工':'Ⅱ 暂停加工';cncText('demoMachineState',cncPaused?'CNC PAUSED':'CNC MILLING');toast(cncPaused?'数控加工已暂停':'数控加工继续运行');}
 function resetActiveToolSimulation(){
- if(cncLoop||window.cncMode)resetCncMachining();
- if(toolDemoLoop||toolDemoRunning||toolDemoPaused)resetToolSetterDemo();
+ if(cncLoop||window.cncMode||cncFinished)resetCncMachining();
+ resetToolSetterDemo();
  const probe=document.getElementById('startProbeDemoBtn');if(probe){probe.disabled=false;probe.textContent='▶ 启动对刀演示';}
  const cnc=document.getElementById('startCncProcessBtn');if(cnc){cnc.disabled=false;cnc.textContent='⚙ 启动数控加工';}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
