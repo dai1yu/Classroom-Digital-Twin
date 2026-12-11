@@ -1335,9 +1335,10 @@ function initToolSetter3D(){
  const toolBody=cyl(zAxis,0,3.18,.10,.058,.058,.88,cutterMat,24);
  cyl(zAxis,0,3.62,.10,.115,.115,.08,holderMat,24);
  const toolTip=new T.Mesh(new T.ConeGeometry(.056,.12,24),cutterMat);toolTip.position.set(0,2.70,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
+ const toolRotatingParts=[toolBody,toolTip];
  for(let k=0;k<2;k++){
   const pts=[];for(let i=0;i<=28;i++){const q=i/28,y=3.57-q*.78,a=q*Math.PI*3.2+k*Math.PI;pts.push(new T.Vector3(Math.cos(a)*.054,y,.10+Math.sin(a)*.054));}
-  const flute=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),42,.006,5,false),fluteMat);zAxis.add(flute);
+  const flute=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),42,.006,5,false),fluteMat);zAxis.add(flute);toolRotatingParts.push(flute);
  }
  // Twin coolant nozzles and flexible coolant hoses
  const hoseMat=mat(0x17232a,.38,.36);
@@ -1523,7 +1524,7 @@ function initToolSetter3D(){
  let tool3dRAF=0,tool3dActive=false;
  function stopAnimation(){tool3dActive=false;if(tool3dRAF){cancelAnimationFrame(tool3dRAF);tool3dRAF=0;}}
  function startAnimation(){if(tool3dActive)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animate);}
- function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
+ function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolRotatingParts.forEach(part=>part.rotation.y=spin);coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  tool3dResizeObserver=new ResizeObserver(resize);tool3dResizeObserver.observe(canvas);
  tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.65,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false){setMachinedGeometry(c,hx,hz,force);},resetCncGeometry(){resetMachinedGeometry();},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
