@@ -1226,10 +1226,12 @@ function initToolSetter3D(){
  }
  box(scene,0,3.55,-1.12,1.72,4.42,.12,steel);
  // Z axis guide rails, blocks, ballscrew and servo motor mounted to the column
- for(const x of [-.91,.91]){
+ // Z-axis guideways and bearing blocks are placed OUTSIDE the spindle-head envelope.
+ // A rear carriage plate physically bridges the guide blocks to the moving head.
+ for(const x of [-1.18,1.18]){
   box(scene,x,3.57,-.99,.15,4.25,.14,steelBright);
   box(scene,x,3.57,-.89,.075,4.02,.065,rail);
-  for(let y=1.72;y<=5.48;y+=.62)box(scene,x,y,-.78,.30,.34,.22,graphite);
+  for(let y=1.72;y<=5.48;y+=.62)box(scene,x,y,-.78,.24,.34,.22,graphite);
  }
  rod(scene,[0,1.48,-.76],[0,5.78,-.76],.065,steelBright);
  cyl(scene,0,5.88,-.76,.25,.25,.34,graphite,28);
@@ -1293,6 +1295,10 @@ function initToolSetter3D(){
  function resetMachinedGeometry(){workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.position.set(0,2.421,0);cncCorner=cncHX=cncHZ=-1;}
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
  const zAxis=new T.Group();zAxis.position.set(0,.35,-.10);scene.add(zAxis);
+ // Rigid rear mounting/carriage plate: overlaps the head mounting face and guide blocks by design,
+ // while the visible guide blocks themselves remain outside the spindle-head side walls.
+ box(zAxis,0,4.55,-.72,2.70,1.22,.12,graphite);
+ box(zAxis,0,4.55,-.655,2.48,1.02,.025,steel);
  box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
  box(zAxis,0,4.55,.72,1.58,1.42,.12,shell);
  box(zAxis,0,4.55,.80,1.32,1.12,.06,steel);
@@ -1305,7 +1311,9 @@ function initToolSetter3D(){
  cyl(zAxis,0,3.54,.10,.25,.30,.20,steelBright,32);
  cyl(zAxis,0,3.36,.10,.17,.22,.18,graphite,28);
  cyl(zAxis,0,3.18,.10,.115,.15,.18,steel,24);
- const toolBody=cyl(zAxis,0,2.91,.10,.075,.105,.38,steelBright,24);
+ // Long, narrow end-mill flute section: its cutting length spans the full blank thickness.
+ // The larger holder remains above the stock even at the deepest through-hole pass.
+ const toolBody=cyl(zAxis,0,2.65,.10,.060,.060,1.00,steelBright,24);
  cyl(zAxis,0,3.12,.10,.13,.13,.08,graphite,24);
  const toolTip=new T.Mesh(new T.ConeGeometry(.058,.16,24),steelBright);toolTip.position.set(0,2.721,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
  // Twin coolant nozzles and flexible coolant hoses
