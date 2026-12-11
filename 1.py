@@ -1309,13 +1309,13 @@ function initToolSetter3D(){
  }
  const pocketMat=mat(0x344b54,.86,.30),islandMat=mat(0xb9cbd0,.92,.18),outerRimMat=mat(0x718b94,.9,.22);
  const outerRimShape=roundedShape(1.50,.72,.24),outerRimHole=roundedShape(1.18,.56,.17);outerRimShape.holes.push(outerRimHole);
- const outerRim=new T.Mesh(new T.ExtrudeGeometry(outerRimShape,{depth:.08,bevelEnabled:false,curveSegments:32}),outerRimMat);
- outerRim.geometry.rotateX(-Math.PI/2);outerRim.position.set(0,2.561,0);outerRim.visible=false;outerRim.castShadow=false;outerRim.receiveShadow=false;carriage.add(outerRim);
+ const outerRim=new T.Mesh(new T.ExtrudeGeometry(outerRimShape,{depth:.082,bevelEnabled:false,curveSegments:32}),outerRimMat);
+ outerRim.geometry.rotateX(-Math.PI/2);outerRim.position.set(0,2.559,0);outerRim.visible=false;outerRim.castShadow=false;outerRim.receiveShadow=false;carriage.add(outerRim);
  const initialFloorShape=roundedShape(1.18,.56,.17),initialFloorHole=roundedShape(1.17,.55,.16);initialFloorShape.holes.push(initialFloorHole);
  const pocketRing=new T.Mesh(new T.ExtrudeGeometry(initialFloorShape,{depth:.002,bevelEnabled:false,curveSegments:28}),pocketMat);
  pocketRing.geometry.rotateX(-Math.PI/2);pocketRing.position.set(0,2.559,0);pocketRing.visible=false;pocketRing.castShadow=false;pocketRing.receiveShadow=false;carriage.add(pocketRing);
- const centerBoss=new T.Mesh(roundedExtrusion(1.18,.56,.17,.08),islandMat);
- centerBoss.position.set(0,2.561,0);centerBoss.visible=false;centerBoss.castShadow=false;centerBoss.receiveShadow=false;carriage.add(centerBoss);
+ const centerBoss=new T.Mesh(roundedExtrusion(1.18,.56,.17,.082),islandMat);
+ centerBoss.position.set(0,2.559,0);centerBoss.visible=false;centerBoss.castShadow=false;centerBoss.receiveShadow=false;carriage.add(centerBoss);
  workpiece.userData={minX:-.75,maxX:.75,minZ:-.36,maxZ:.36,topY:2.641};
  let cncCorner=-1,cncHX=-1,cncHZ=-1;
  window.cncStockPlaced=window.cncStockPlaced!==false;
@@ -1326,7 +1326,7 @@ function initToolSetter3D(){
   const g=new T.ExtrudeGeometry(sh,{depth:.44,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:36});g.rotateX(-Math.PI/2);g.translate(0,-.22,0);return g;
  }
  function makeModeTwoBaseGeometry(corner){
-  const g=roundedExtrusion(1.50,.72,Math.max(.002,Math.min(.285,corner)),.36);g.translate(0,-.22,0);return g;
+  const g=roundedExtrusion(1.50,.72,Math.max(.002,Math.min(.285,corner)),.358);g.translate(0,-.22,0);return g;
  }
  function setMachinedGeometry(corner,hx,hz,force=false,mode=1,ringProgress=0,bossProgress=0){
   if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014&&Math.abs(ringProgress-(pocketRing.userData.progress||0))<.014&&Math.abs(bossProgress-(centerBoss.userData.progress||0))<.014)return;
@@ -1338,8 +1338,8 @@ function initToolSetter3D(){
    const floorShape=roundedShape(1.18,.56,.17),floorHole=roundedShape(innerW,innerD,innerR);floorShape.holes.push(floorHole);
    pocketRing.geometry.dispose();pocketRing.geometry=new T.ExtrudeGeometry(floorShape,{depth:.002,bevelEnabled:false,curveSegments:28});pocketRing.geometry.rotateX(-Math.PI/2);
    pocketRing.position.set(0,2.559,0);pocketRing.visible=ringProgress>.002;pocketRing.userData.progress=ringProgress;
-   centerBoss.geometry.dispose();centerBoss.geometry=roundedExtrusion(innerW,innerD,innerR,.08);
-   centerBoss.position.set(0,2.561,0);centerBoss.visible=bossProgress>.002;centerBoss.userData.progress=bossProgress;
+   centerBoss.geometry.dispose();centerBoss.geometry=roundedExtrusion(innerW,innerD,innerR,.082);
+   centerBoss.position.set(0,2.559,0);centerBoss.visible=bossProgress>.002;centerBoss.userData.progress=bossProgress;
    outerRim.visible=true;
   }else{
    outerRim.visible=false;pocketRing.visible=false;centerBoss.visible=false;
