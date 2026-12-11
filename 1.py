@@ -1902,7 +1902,7 @@ function startCncMachining(mode=1){
  const b2=document.getElementById('startCncCenterTwoBtn');if(b2){b2.disabled=true;b2.textContent='⏳ 数控中心二运行中';}
  const stockBtn=document.getElementById('toggleCncStockBtn');if(stockBtn)stockBtn.disabled=true;
  const probeBtn=document.getElementById('startProbeDemoBtn');if(probeBtn){probeBtn.disabled=true;probeBtn.textContent='▶ 启动对刀演示';}
- const r=document.getElementById('demoRestartBtn');if(r){r.disabled=true;r.textContent='⏳ 加工进行中';r.onclick=startCncMachining;}
+ const r=document.getElementById('demoRestartBtn');if(r){r.disabled=true;r.textContent='⏳ 加工进行中';r.onclick=()=>startCncMachining(cncVariant);}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停加工';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
  if(window.updateCncWorkpiece)window.updateCncWorkpiece(.002,0,0,true,cncVariant,0,0);if(window.updateCncMachinePose)window.updateCncMachinePose(-.88,-.48,.18,0);
@@ -1969,24 +1969,33 @@ function runCncMachiningFrame(){
  if(t>=total&&!cncFinished){cncFinished=true;finishCncMachining();}
 }
 function finishCncMachining(){
- if(cncLoop){clearInterval(cncLoop);cncLoop=null;}const b=document.getElementById('startCncProcessBtn');if(b){b.disabled=false;b.textContent='↻ 再次数控加工';}
+ if(cncLoop){clearInterval(cncLoop);cncLoop=null;}
+ const b=document.getElementById('startCncProcessBtn');if(b){b.disabled=false;b.textContent=cncVariant===1?'↻ 再次数控加工':'⚙ 启动数控加工';}
+ const b2=document.getElementById('startCncCenterTwoBtn');if(b2){b2.disabled=false;b2.textContent=cncVariant===2?'↻ 再次数控中心二':'⚙ 启动数控中心二';}
+ const stockBtn=document.getElementById('toggleCncStockBtn');if(stockBtn)stockBtn.disabled=false;
  const probeBtn=document.getElementById('startProbeDemoBtn');if(probeBtn){probeBtn.disabled=false;probeBtn.textContent='▶ 启动对刀演示';}
- const r=document.getElementById('demoRestartBtn');if(r){r.disabled=false;r.textContent='↻ 重新加工';}
- const report=document.getElementById('demoReport');if(report){report.hidden=false;const b2=report.querySelector('b'),sp=report.querySelector('span');if(b2)b2.textContent='✓ 数控加工完成 · 成型零件已生成';if(sp)sp.textContent='外轮廓圆角加工完成 · 中心通孔已贯穿 · 刀具已退回安全高度';}
- cncText('demoFooterNote','加工完成 · 工件已形成圆角外轮廓与中心通孔');toast('数控加工完成：圆角外轮廓与中心通孔已成型');
+ const r=document.getElementById('demoRestartBtn');if(r){r.disabled=false;r.textContent=cncVariant===2?'↻ 重新运行数控中心二':'↻ 重新加工';r.onclick=()=>startCncMachining(cncVariant);}
+ const report=document.getElementById('demoReport'),summary=cncVariant===2?'外轮廓圆角加工完成 · 内环逆时针铣削完成 · 中心凸台保留':'外轮廓圆角加工完成 · 中心通孔已贯穿 · 刀具已退回安全高度';
+ if(report){report.hidden=false;const b3=report.querySelector('b'),sp=report.querySelector('span');if(b3)b3.textContent=cncVariant===2?'✓ 数控中心二加工完成 · 中心凸台已保留':'✓ 数控加工完成 · 成型零件已生成';if(sp)sp.textContent=summary;}
+ cncText('demoFooterNote',cncVariant===2?'加工完成 · 圆角外轮廓、环形台阶及中心凸台已成型':'加工完成 · 工件已形成圆角外轮廓与中心通孔');
+ toast(cncVariant===2?'数控中心二完成：中心凸台已保留':'数控加工完成：圆角外轮廓与中心通孔已成型');
 }
 function pauseCncMachining(){if(!cncLoop){toast('请先启动数控加工');return;}cncPaused=!cncPaused;cncTick=performance.now();const b=document.getElementById('demoPauseBtn');if(b)b.textContent=cncPaused?'▶ 继续加工':'Ⅱ 暂停加工';cncText('demoMachineState',cncPaused?'CNC PAUSED':'CNC MILLING');toast(cncPaused?'数控加工已暂停':'数控加工继续运行');}
 function resetActiveToolSimulation(){
  if(cncLoop||window.cncMode||cncFinished)resetCncMachining();
  resetToolSetterDemo();
  const probe=document.getElementById('startProbeDemoBtn');if(probe){probe.disabled=false;probe.textContent='▶ 启动对刀演示';}
- const cnc=document.getElementById('startCncProcessBtn');if(cnc){cnc.disabled=false;cnc.textContent='⚙ 启动数控加工';}
+ const cnc=document.getElementById('startCncProcessBtn');if(cnc){cnc.disabled=!window.cncStockPlaced;cnc.textContent='⚙ 启动数控加工';}
+ const cnc2=document.getElementById('startCncCenterTwoBtn');if(cnc2){cnc2.disabled=!window.cncStockPlaced;cnc2.textContent='⚙ 启动数控中心二';}
+ const stock=document.getElementById('toggleCncStockBtn');if(stock){stock.disabled=false;stock.textContent=window.cncStockPlaced?'▣ 物件放取 · 取下工件':'▣ 物件放取 · 放置工件';}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
 }
 function resetCncMachining(){
- if(cncLoop){clearInterval(cncLoop);cncLoop=null;}window.cncMode=false;cncPaused=false;cncFinished=false;cncTime=0;
+ if(cncLoop){clearInterval(cncLoop);cncLoop=null;}window.cncMode=false;cncPaused=false;cncFinished=false;cncTime=0;cncVariant=1;
  if(window.resetCncWorkpiece)window.resetCncWorkpiece();if(window.updateCncMachinePose)window.updateCncMachinePose(0,0,.18,0);
- const p=document.getElementById('cncProgressPanel');if(p)p.hidden=true;const b=document.getElementById('startCncProcessBtn');if(b){b.disabled=false;b.textContent='⚙ 启动数控加工';}
+ const p=document.getElementById('cncProgressPanel');if(p)p.hidden=true;const b=document.getElementById('startCncProcessBtn');if(b){b.disabled=!window.cncStockPlaced;b.textContent='⚙ 启动数控加工';}
+ const b2=document.getElementById('startCncCenterTwoBtn');if(b2){b2.disabled=!window.cncStockPlaced;b2.textContent='⚙ 启动数控中心二';}
+ const stockBtn=document.getElementById('toggleCncStockBtn');if(stockBtn){stockBtn.disabled=false;stockBtn.textContent=window.cncStockPlaced?'▣ 物件放取 · 取下工件':'▣ 物件放取 · 放置工件';}
  const probeBtn=document.getElementById('startProbeDemoBtn');if(probeBtn){probeBtn.disabled=false;probeBtn.textContent='▶ 启动对刀演示';}
  const r=document.getElementById('demoRestartBtn');if(r){r.disabled=false;r.textContent='↺ 复位当前演示';r.onclick=resetActiveToolSimulation;}const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
