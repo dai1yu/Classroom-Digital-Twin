@@ -1273,8 +1273,17 @@ function initToolSetter3D(){
  box(carriage,0,2.186,0,3.96,.03,2.28,steelBright);
  // Clearly machined T slots across the table surface
  for(let z=-1.08;z<=1.081;z+=.36){
-  box(carriage,0,2.18,z,3.68,.026,.075,graphite);
-  box(carriage,0,2.195,z,3.42,.012,.018,steelBright);
+  // T-slots are shallow recessed details in the table skin. Under the stock footprint
+  // the slot is interrupted, so no raised strip can prop the workpiece up or intersect it.
+  if(Math.abs(z)<=.361){
+   for(const sx of [-1.30,1.30]){
+    box(carriage,sx,2.198,z,1.08,.006,.075,graphite);
+    box(carriage,sx,2.202,z,1.02,.002,.018,steelBright);
+   }
+  }else{
+   box(carriage,0,2.198,z,3.68,.006,.075,graphite);
+   box(carriage,0,2.202,z,3.42,.002,.018,steelBright);
+  }
  }
  // T-slot end details and table clamps
  for(const x of [-1.78,1.78])for(const z of [-.90,.90]){
@@ -1477,6 +1486,25 @@ function initToolSetter3D(){
  axisLine([-3.45,1.35,2.55],[2.30,1.35,2.55],0x2455ff);
  axisLine([-3.55,1.18,-1.65],[-3.55,1.18,1.55],0xffa51e);
  axisLine([2.20,2.25,-.55],[2.20,5.55,-.55],0xe52b2b);
+ // Static geometry sanity checks. Values are in world units.
+ const machineClearanceAudit={
+  tableRearAtMaxY:-1.22-.78,
+  guideBlockFront:-2.33+.11,
+  guideToTable:Math.abs((-2.33+.11)-(-1.22-.78)),
+  bracketBottom:.35+(4.25-2.85/2),
+  stockTop:2.641,
+  bracketToStock:.35+(4.25-2.85/2)-2.641,
+  tableSkinTop:2.186+.03/2,
+  stockBottom:2.421-.44/2
+ };
+ window.toolMachineClearanceAudit=machineClearanceAudit;
+ if(machineClearanceAudit.guideBlockFront<=machineClearanceAudit.tableRearAtMaxY||
+    machineClearanceAudit.bracketToStock<=0||
+    Math.abs(machineClearanceAudit.tableSkinTop-machineClearanceAudit.stockBottom)>.002){
+  console.error('CNC static clearance audit failed',machineClearanceAudit);
+ }else{
+  console.info('CNC static clearance audit passed',machineClearanceAudit);
+ }
  const X_AXIS_SCALE=.018,Y_AXIS_SCALE=.015,Z_AXIS_SCALE=.04375;
  let zTarget=8*Z_AXIS_SCALE,zCurrent=8*Z_AXIS_SCALE,xTarget=0,xCurrent=0,yTarget=0,yCurrent=0,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
