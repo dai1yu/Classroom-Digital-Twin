@@ -1937,7 +1937,7 @@ function runCncMachiningFrame(){
  if(!cncLoop||cncPaused)return;
  const now=performance.now(),dt=Math.min(.08,(now-cncTick)/1000||0);cncTick=now;cncTime+=dt*(demoFeed/60);
  const t=cncTime,total=60,mode=cncVariant;
- let stage=1,x=0,z=0,h=.18,rpm=2400,c=.002,hx=0,hz=0,ring=0,boss=0,title='',msg='',detail='';
+ let stage=1,x=0,z=0,h=.18,rpm=2400,c=.242,hx=0,hz=0,ring=0,boss=0,title='',msg='',detail=''; // Keep the completed outer radius during tool retract/transfer; early cutting overwrites c progressively.
  if(t<22){
   const q=t/22;c=.02+q*.222;
   const path=cncRoundedPath(1.64,.80,.30),v=q*path.length*2,i=Math.floor(v)%path.length,f=v%1,a=path[i],b=path[(i+1)%path.length];
