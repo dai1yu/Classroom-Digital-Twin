@@ -1231,7 +1231,7 @@ function initToolSetter3D(){
  for(const x of [-1.18,1.18]){
   box(scene,x,3.57,-2.54,.15,4.25,.14,steelBright);
   box(scene,x,3.57,-2.44,.075,4.02,.065,rail);
-  for(let y=1.72;y<=5.48;y+=.62)box(scene,x,y,-2.33,.24,.34,.22,graphite);
+  // Bearing blocks are attached to the moving Z-axis carriage below, not fixed along the rail.
  }
  rod(scene,[0,1.48,-2.31],[0,5.78,-2.31],.065,steelBright);
  cyl(scene,0,5.88,-2.31,.25,.25,.34,graphite,28);
@@ -1290,10 +1290,12 @@ function initToolSetter3D(){
   cyl(carriage,x,2.19,z,.055,.055,.045,graphite,16);
   cyl(carriage,x,2.23,z,.032,.032,.035,steelBright,16);
  }
- // One plain rectangular workpiece, centered on the X-axis table.
- // Its underside rests exactly on the raised T-slot lands (top Y=2.201).
- // It is deliberately kept clear of the spindle housing, table clamps and enclosure.
- const workpiece=box(carriage,0,2.421,0,1.50,.44,.72,steelBright);
+ // Raw rectangular stock and visibly different machined-metal finishes.
+ // The raw blank sits directly on the continuous table skin; machining replaces its geometry.
+ const stockMat=mat(0x71858d,.52,.34);
+ const machinedEdgeMat=mat(0x547984,.82,.22);
+ const machinedFaceMat=mat(0xb9cbd0,.88,.20);
+ const workpiece=box(carriage,0,2.421,0,1.50,.44,.72,stockMat);
  workpiece.name='CNC blank - rounded flange with through-hole';
  workpiece.userData={minX:-.75,maxX:.75,minZ:-.36,maxZ:.36,topY:2.641};
  let cncCorner=-1,cncHX=-1,cncHZ=-1;
@@ -1301,35 +1303,42 @@ function initToolSetter3D(){
   const a=.75,b=.36,r=Math.max(.002,Math.min(.285,corner)),sh=new T.Shape();
   sh.moveTo(-a+r,-b);sh.lineTo(a-r,-b);sh.quadraticCurveTo(a,-b,a,-b+r);sh.lineTo(a,b-r);sh.quadraticCurveTo(a,b,a-r,b);sh.lineTo(-a+r,b);sh.quadraticCurveTo(-a,b,-a,b-r);sh.lineTo(-a,-b+r);sh.quadraticCurveTo(-a,-b,-a+r,-b);
   if(hx>.008&&hz>.008){const hole=new T.Path();hole.absellipse(0,0,hx,hz,0,Math.PI*2,true,0);sh.holes.push(hole);}
-  const g=new T.ExtrudeGeometry(sh,{depth:.44,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:36});g.rotateX(-Math.PI/2);g.translate(0,0,-.22);return g;
+  const g=new T.ExtrudeGeometry(sh,{depth:.44,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:36});g.rotateX(-Math.PI/2);g.translate(0,-.22,0);return g;
  }
- function setMachinedGeometry(corner,hx,hz,force=false){if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014)return;const g=makeMachinedGeometry(corner,hx,hz);workpiece.geometry.dispose();workpiece.geometry=g;workpiece.position.set(0,2.421,0);cncCorner=corner;cncHX=hx;cncHZ=hz;}
- function resetMachinedGeometry(){workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.position.set(0,2.421,0);cncCorner=cncHX=cncHZ=-1;}
+ function setMachinedGeometry(corner,hx,hz,force=false){if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014)return;const g=makeMachinedGeometry(corner,hx,hz);workpiece.geometry.dispose();workpiece.geometry=g;workpiece.material=[machinedEdgeMat,machinedFaceMat];workpiece.position.set(0,2.421,0);cncCorner=corner;cncHX=hx;cncHZ=hz;}
+ function resetMachinedGeometry(){workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.material=stockMat;workpiece.position.set(0,2.421,0);cncCorner=cncHX=cncHZ=-1;}
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
  const zAxis=new T.Group();zAxis.position.set(0,.35,-.10);scene.add(zAxis);
- // Two SHORT upper carriage brackets connect the spindle head to the outboard Z-guide blocks.
- // Critical clearance: their lower edge is above the tallest workpiece (Y=2.641)
- // and above the table top (Y=2.201), including at full X/Y table travel.
- // They sit only on the rear guide plane; they must never descend through the stock/table.
- // zAxis origin is Y=0.35, so bracket bottom = 0.35 + (4.25 - 2.85/2) = 3.175.
- // This leaves >0.53 world units above the stock top.
- for(const side of [-1,1])box(zAxis,side*1.0,4.25,-1.48,.24,2.85,1.52,graphite);
+ // Compact moving Z-axis bearing blocks and narrow bridge arms.
+ // The bearing blocks travel with the spindle head on the two fixed vertical guide rails.
+ // Bridge arms replace the two oversized black cuboids that intersected the housing.
+ for(const side of [-1,1]){
+  box(zAxis,side*1.18,4.55,-2.33,.24,.56,.22,steel);
+  box(zAxis,side*1.18,4.55,-2.19,.18,.36,.08,graphite);
+  box(zAxis,side*1.00,4.55,-1.54,.14,.18,1.58,steel);
+  box(zAxis,side*1.00,4.55,-1.54,.055,.10,1.50,steelBright);
+ }
  box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
  box(zAxis,0,4.55,.72,1.58,1.42,.12,shell);
  box(zAxis,0,4.55,.80,1.32,1.12,.06,steel);
  for(const x of [-.70,.70])box(zAxis,x,4.55,.87,.08,1.26,.08,graphite);
- // Spindle motor cap, spindle cartridge, taper, tool holder and end mill
+ // Realistic spindle nose, tapered tool holder, collet nut and short end mill.
+ const spindleMat=mat(0x82949a,.90,.20),holderMat=mat(0x344750,.88,.22),cutterMat=mat(0x9aaeb3,.94,.16),fluteMat=mat(0x34434a,.86,.24);
  cyl(zAxis,0,5.52,-.04,.55,.55,.42,graphite,36);
- cyl(zAxis,0,5.25,-.04,.46,.48,.22,steel,36);
- cyl(zAxis,0,4.62,.10,.43,.48,.72,steelBright,36);
- cyl(zAxis,0,4.22,.10,.34,.40,.18,graphite,32);
- cyl(zAxis,0,4.04,.10,.25,.30,.20,steelBright,32);
- cyl(zAxis,0,3.86,.10,.17,.22,.18,graphite,28);
- cyl(zAxis,0,3.68,.10,.115,.15,.18,steel,24);
- // Cutting flute runs from the tool tip to the holder shoulder; only this narrow section can enter the stock.
- const toolBody=cyl(zAxis,0,3.11,.10,.060,.060,.94,steelBright,24);
- cyl(zAxis,0,3.62,.10,.13,.13,.08,graphite,24);
- const toolTip=new T.Mesh(new T.ConeGeometry(.058,.16,24),steelBright);toolTip.position.set(0,2.721,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
+ cyl(zAxis,0,5.25,-.04,.46,.48,.22,spindleMat,36);
+ cyl(zAxis,0,4.62,.10,.43,.48,.72,spindleMat,36);
+ cyl(zAxis,0,4.22,.10,.34,.40,.18,holderMat,32);
+ cyl(zAxis,0,4.04,.10,.255,.30,.20,spindleMat,32);
+ cyl(zAxis,0,3.88,.10,.205,.245,.14,holderMat,32);
+ cyl(zAxis,0,3.76,.10,.145,.19,.12,spindleMat,28);
+ cyl(zAxis,0,3.66,.10,.105,.145,.10,holderMat,24);
+ const toolBody=cyl(zAxis,0,3.18,.10,.058,.058,.88,cutterMat,24);
+ cyl(zAxis,0,3.62,.10,.115,.115,.08,holderMat,24);
+ const toolTip=new T.Mesh(new T.ConeGeometry(.056,.12,24),cutterMat);toolTip.position.set(0,2.70,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
+ for(let k=0;k<2;k++){
+  const pts=[];for(let i=0;i<=28;i++){const q=i/28,y=3.57-q*.78,a=q*Math.PI*3.2+k*Math.PI;pts.push(new T.Vector3(Math.cos(a)*.054,y,.10+Math.sin(a)*.054));}
+  const flute=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),42,.006,5,false),fluteMat);zAxis.add(flute);
+ }
  // Twin coolant nozzles and flexible coolant hoses
  const hoseMat=mat(0x17232a,.38,.36);
  const hosePts=[new T.Vector3(.62,5.12,.72),new T.Vector3(.82,4.88,.55),new T.Vector3(.76,4.28,.34),new T.Vector3(.42,3.95,.20)];
@@ -1495,12 +1504,15 @@ function initToolSetter3D(){
   stockTop:2.641,
   bracketToStock:.35+(4.25-2.85/2)-2.641,
   tableSkinTop:2.186+.03/2,
-  stockBottom:2.421-.44/2
+  stockBottom:2.421-.44/2,
+  extrudedStockBottom:2.421-.22,
+  extrudedStockTop:2.421+.22
  };
  window.toolMachineClearanceAudit=machineClearanceAudit;
  if(machineClearanceAudit.guideBlockFront<=machineClearanceAudit.tableRearAtMaxY||
     machineClearanceAudit.bracketToStock<=0||
-    Math.abs(machineClearanceAudit.tableSkinTop-machineClearanceAudit.stockBottom)>.002){
+    Math.abs(machineClearanceAudit.tableSkinTop-machineClearanceAudit.stockBottom)>.002||
+    Math.abs(machineClearanceAudit.tableSkinTop-machineClearanceAudit.extrudedStockBottom)>.002){
   console.error('CNC static clearance audit failed',machineClearanceAudit);
  }else{
   console.info('CNC static clearance audit passed',machineClearanceAudit);
