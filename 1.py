@@ -1295,10 +1295,9 @@ function initToolSetter3D(){
  function resetMachinedGeometry(){workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.position.set(0,2.421,0);cncCorner=cncHX=cncHZ=-1;}
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
  const zAxis=new T.Group();zAxis.position.set(0,.35,-.10);scene.add(zAxis);
- // Rigid rear mounting/carriage plate: overlaps the head mounting face and guide blocks by design,
- // while the visible guide blocks themselves remain outside the spindle-head side walls.
- box(zAxis,0,4.55,-.72,2.70,1.22,.12,graphite);
- box(zAxis,0,4.55,-.655,2.48,1.02,.025,steel);
+ // Two side carriage brackets connect the spindle-head side faces to the outboard guide blocks.
+ // They leave the central ballscrew channel completely clear and meet adjacent parts face-to-face.
+ for(const side of [-1,1])box(zAxis,side*.995,3.23,-.11,.13,4.25,1.56,graphite);
  box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
  box(zAxis,0,4.55,.72,1.58,1.42,.12,shell);
  box(zAxis,0,4.55,.80,1.32,1.12,.06,steel);
