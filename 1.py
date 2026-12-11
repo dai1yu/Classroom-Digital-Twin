@@ -1793,7 +1793,9 @@ function setDemoStage(stage,title,message,distance,step){
 function finishToolSetterDemo(){
  toolDemoRunning=false;toolDemoPaused=false;if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
  const launch=document.getElementById('startProbeDemoBtn');if(launch){launch.disabled=false;launch.textContent='↻ 再次启动对刀演示';}
- const cncLaunch=document.getElementById('startCncProcessBtn');if(cncLaunch){cncLaunch.disabled=false;cncLaunch.textContent='⚙ 启动数控加工';}
+ const cncLaunch=document.getElementById('startCncProcessBtn');if(cncLaunch){cncLaunch.disabled=!window.cncStockPlaced;cncLaunch.textContent='⚙ 启动数控加工';}
+ const cncTwo=document.getElementById('startCncCenterTwoBtn');if(cncTwo){cncTwo.disabled=!window.cncStockPlaced;cncTwo.textContent='⚙ 启动数控中心二';}
+ const stockBtn=document.getElementById('toggleCncStockBtn');if(stockBtn)stockBtn.disabled=false;
  const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=false;restart.textContent='↻ 重新演示';}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
  const report=document.getElementById('demoReport');if(report)report.hidden=false;
@@ -1853,7 +1855,9 @@ function startToolSetterDemo(){
  const modal=document.getElementById('toolDemoModal');if(modal)modal.classList.add('show');
  if(window.initToolSetter3D)window.initToolSetter3D();
  const launch=document.getElementById('startProbeDemoBtn');if(launch){launch.disabled=true;launch.textContent='⏳ 对刀演示中';}
- const cncLaunch=document.getElementById('startCncProcessBtn');if(cncLaunch){cncLaunch.disabled=true;cncLaunch.textContent='⚙ 启动数控加工';}
+ const cncLaunch=document.getElementById('startCncProcessBtn');if(cncLaunch)cncLaunch.disabled=true;
+ const cncTwo=document.getElementById('startCncCenterTwoBtn');if(cncTwo)cncTwo.disabled=true;
+ const stockBtn=document.getElementById('toggleCncStockBtn');if(stockBtn)stockBtn.disabled=true;
  const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=true;restart.textContent='⏳ 演示进行中';}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
@@ -1878,7 +1882,9 @@ function resetToolSetterDemo(){
  if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
  toolDemoRunning=false;toolDemoPaused=false;toolDemoElapsed=0;window._toolDemoStage=0;window._toolDemoSubstage='';window._manualProbeTriggered=false;
  const launch=document.getElementById('startProbeDemoBtn');if(launch){launch.disabled=false;launch.textContent='▶ 启动对刀演示';}
- const cncLaunch=document.getElementById('startCncProcessBtn');if(cncLaunch){cncLaunch.disabled=false;cncLaunch.textContent='⚙ 启动数控加工';}
+ const cncLaunch=document.getElementById('startCncProcessBtn');if(cncLaunch){cncLaunch.disabled=!window.cncStockPlaced;cncLaunch.textContent='⚙ 启动数控加工';}
+ const cncTwo=document.getElementById('startCncCenterTwoBtn');if(cncTwo){cncTwo.disabled=!window.cncStockPlaced;cncTwo.textContent='⚙ 启动数控中心二';}
+ const stockBtn=document.getElementById('toggleCncStockBtn');if(stockBtn)stockBtn.disabled=false;
  const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=false;restart.textContent='↺ 复位当前演示';restart.onclick=resetActiveToolSimulation;}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
