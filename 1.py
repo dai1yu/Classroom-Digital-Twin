@@ -1206,36 +1206,36 @@ function initToolSetter3D(){
  const floor=box(scene,0,-.24,0,20,.35,16,mat(0x566168,.12,.82));floor.receiveShadow=true;
  const grid=new T.GridHelper(20,40,0x477080,0x344d58);grid.position.y=-.055;grid.material.transparent=true;grid.material.opacity=.18;scene.add(grid);
  // Wide cast-iron base and levelling feet
- box(scene,0,.28,0,8.25,.62,5.15,graphite);
- box(scene,0,.62,0,8.05,.18,4.96,rail);
- box(scene,0,.76,0,7.82,.13,4.72,steel);
- box(scene,0,.85,0,7.55,.12,4.48,shellDark);
- for(const x of [-3.35,3.35])for(const z of [-1.92,1.92]){
+ box(scene,0,.28,-.65,8.25,.62,7.30,graphite);
+ box(scene,0,.62,-.65,8.05,.18,7.10,rail);
+ box(scene,0,.76,-.65,7.82,.13,6.90,steel);
+ box(scene,0,.85,-.65,7.55,.12,6.70,shellDark);
+ for(const x of [-3.35,3.35])for(const z of [-3.20,1.90]){
   box(scene,x,.08,z,.62,.16,.62,graphite);
   cyl(scene,x,.015,z,.22,.25,.18,steel,24);
   cyl(scene,x,.12,z,.18,.18,.10,graphite,24);
  }
  // Rear vertical column: substantial one-piece casting, no enclosure, no sliding glass doors
- box(scene,0,3.42,-1.83,3.35,5.15,.98,shellDark);
- box(scene,0,3.48,-1.28,2.88,4.90,.18,shell);
- box(scene,0,5.99,-1.75,3.62,.34,1.18,shellLight);
+ box(scene,0,3.42,-3.38,3.35,5.15,.98,shellDark);
+ box(scene,0,3.48,-2.83,2.88,4.90,.18,shell);
+ box(scene,0,5.99,-3.30,3.62,.34,1.18,shellLight);
  // Column side ribs and machined front mounting face
  for(const x of [-1.52,1.52]){
-  box(scene,x,3.45,-1.22,.22,4.65,.32,steel);
-  box(scene,x,3.45,-1.02,.10,4.42,.10,rail);
+  box(scene,x,3.45,-2.77,.22,4.65,.32,steel);
+  box(scene,x,3.45,-2.57,.10,4.42,.10,rail);
  }
- box(scene,0,3.55,-1.12,1.72,4.42,.12,steel);
+ box(scene,0,3.55,-2.67,1.72,4.42,.12,steel);
  // Z axis guide rails, blocks, ballscrew and servo motor mounted to the column
  // Z-axis guideways and bearing blocks are placed OUTSIDE the spindle-head envelope.
  // A rear carriage plate physically bridges the guide blocks to the moving head.
  for(const x of [-1.18,1.18]){
-  box(scene,x,3.57,-.99,.15,4.25,.14,steelBright);
-  box(scene,x,3.57,-.89,.075,4.02,.065,rail);
-  for(let y=1.72;y<=5.48;y+=.62)box(scene,x,y,-.78,.24,.34,.22,graphite);
+  box(scene,x,3.57,-2.54,.15,4.25,.14,steelBright);
+  box(scene,x,3.57,-2.44,.075,4.02,.065,rail);
+  for(let y=1.72;y<=5.48;y+=.62)box(scene,x,y,-2.33,.24,.34,.22,graphite);
  }
- rod(scene,[0,1.48,-.76],[0,5.78,-.76],.065,steelBright);
- cyl(scene,0,5.88,-.76,.25,.25,.34,graphite,28);
- cyl(scene,0,6.10,-.76,.18,.18,.14,steel,24);
+ rod(scene,[0,1.48,-2.31],[0,5.78,-2.31],.065,steelBright);
+ cyl(scene,0,5.88,-2.31,.25,.25,.34,graphite,28);
+ cyl(scene,0,6.10,-2.31,.18,.18,.14,steel,24);
  // Y-axis fixed precision rails on the base, running front-to-back (world Z)
  for(const x of [-2.38,2.38]){
   box(scene,x,1.02,.05,.24,.18,3.72,steel);
@@ -1268,6 +1268,9 @@ function initToolSetter3D(){
  box(carriage,0,1.82,0,4.18,.34,2.44,graphite);
  box(carriage,0,2.02,0,4.02,.12,2.34,steel);
  box(carriage,0,2.12,0,3.92,.10,2.24,steelBright);
+ // Continuous precision-ground table skin: fills the area between T-slots so the stock has a real support plane.
+ // Its top face is exactly coplanar with the stock underside (Y=2.201); no narrow-rail-only support.
+ box(carriage,0,2.186,0,3.96,.03,2.28,steelBright);
  // Clearly machined T slots across the table surface
  for(let z=-1.08;z<=1.081;z+=.36){
   box(carriage,0,2.18,z,3.68,.026,.075,graphite);
@@ -1301,7 +1304,7 @@ function initToolSetter3D(){
  // They sit only on the rear guide plane; they must never descend through the stock/table.
  // zAxis origin is Y=0.35, so bracket bottom = 0.35 + (4.25 - 2.85/2) = 3.175.
  // This leaves >0.53 world units above the stock top.
- for(const side of [-1,1])box(zAxis,side*.995,4.25,-.68,.13,2.85,.22,graphite);
+ for(const side of [-1,1])box(zAxis,side*1.0,4.25,-1.48,.24,2.85,1.52,graphite);
  box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
  box(zAxis,0,4.55,.72,1.58,1.42,.12,shell);
  box(zAxis,0,4.55,.80,1.32,1.12,.06,steel);
@@ -1335,9 +1338,9 @@ function initToolSetter3D(){
   }
  }
  // Column-mounted cable carrier, routed beside rather than through the spindle
- const chainPts=[new T.Vector3(1.25,5.55,-.78),new T.Vector3(1.55,5.20,-.52),new T.Vector3(1.55,3.75,-.40),new T.Vector3(1.25,3.25,-.25)];
+ const chainPts=[new T.Vector3(1.25,5.55,-2.33),new T.Vector3(1.55,5.20,-2.07),new T.Vector3(1.55,3.75,-1.95),new T.Vector3(1.25,3.25,-1.80)];
  const cable=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(chainPts),36,.07,10,false),graphite);scene.add(cable);
- for(let i=0;i<15;i++)box(scene,1.53,5.12-i*.12,-.42,.14,.045,.14,steel);
+ for(let i=0;i<15;i++)box(scene,1.53,5.12-i*.12,-1.97,.14,.045,.14,steel);
  // Base-side electrical cabinet, separated from the machining envelope (no front glass enclosure)
  box(scene,-3.45,1.82,-1.18,1.02,1.72,1.42,shell);
  box(scene,-3.45,1.82,-.44,.88,1.42,.055,graphite);
@@ -1368,29 +1371,29 @@ function initToolSetter3D(){
   beaconGlow.intensity=state==='red'?2.0:state==='amber'?1.5:1.0;
  };
  // Visible bolts and machined seams on castings
- for(const x of [-1.45,1.45])for(const y of [1.42,5.40])cyl(scene,x,y,-1.05,.045,.045,.04,steelBright,16);
+ for(const x of [-1.45,1.45])for(const y of [1.42,5.40])cyl(scene,x,y,-2.60,.045,.045,.04,steelBright,16);
  for(const x of [-3.35,3.35])for(const z of [-1.8,1.8])cyl(scene,x,.91,z,.045,.045,.035,steelBright,16);
  // Enclosed VMC-style sheet-metal cabinet inspired by the supplied reference.
  // Solid painted panels, angular shoulders, central glazed sliding doors and a right-side CNC pendant.
  const toolGuardGroup=new T.Group();toolGuardGroup.name="VMC sheet-metal safety enclosure";scene.add(toolGuardGroup);
  const guardWhite=mat(0xe2e5e4,.30,.34),guardWhiteTop=mat(0xf1f2ef,.22,.36),guardSide=mat(0xb9c3c4,.48,.32),guardCharcoal=mat(0x26343b,.72,.30),guardBlack=mat(0x10191e,.62,.28),guardGlass=new T.MeshPhysicalMaterial({color:0x183746,metalness:.32,roughness:.16,transparent:true,opacity:.68,clearcoat:1,clearcoatRoughness:.08,depthWrite:false,side:T.DoubleSide}),guardOrange=mat(0xe87527,.28,.34),screenMat=mat(0x123746,.36,.2,{emissive:0x0b5368,emissiveIntensity:.35});
  // Heavy lower machine plinth and dark separation seam.
- box(toolGuardGroup,0,1.00,0,9.12,.62,5.78,guardCharcoal);
- box(toolGuardGroup,0,1.34,0,8.96,.18,5.60,guardSide);
- box(toolGuardGroup,0,1.48,0,8.88,.12,5.54,guardBlack);
- box(toolGuardGroup,0,1.60,0,8.78,.14,5.48,guardWhite);
+ box(toolGuardGroup,0,1.00,-.65,9.12,.62,7.50,guardCharcoal);
+ box(toolGuardGroup,0,1.34,-.65,8.96,.18,7.30,guardSide);
+ box(toolGuardGroup,0,1.48,-.65,8.88,.12,7.24,guardBlack);
+ box(toolGuardGroup,0,1.60,-.65,8.78,.14,7.18,guardWhite);
  // Upper cabinet roof and raised spindle-motor cover.
- box(toolGuardGroup,0,6.48,0,9.12,.38,5.78,guardWhiteTop);
- box(toolGuardGroup,0,6.70,-.02,8.72,.10,5.38,guardCharcoal);
+ box(toolGuardGroup,0,6.48,-.65,9.12,.38,7.50,guardWhiteTop);
+ box(toolGuardGroup,0,6.70,-.65,8.72,.10,7.10,guardCharcoal);
  box(toolGuardGroup,-.78,6.91,-.72,2.12,.48,1.82,guardWhiteTop);
  box(toolGuardGroup,-.78,7.16,-.72,1.92,.08,1.62,guardSide);
  // Rear and side sheet-metal walls; narrow inset windows retain a real enclosure appearance.
- box(toolGuardGroup,0,4.02,-2.78,8.82,4.82,.18,guardSide);
- box(toolGuardGroup,-4.43,4.02,0,.18,4.82,5.52,guardWhite);
- box(toolGuardGroup,4.43,4.02,0,.18,4.82,5.52,guardWhite);
+ box(toolGuardGroup,0,4.02,-3.98,8.82,4.82,.18,guardSide);
+ box(toolGuardGroup,-4.43,4.02,-.65,.18,4.82,7.50,guardWhite);
+ box(toolGuardGroup,4.43,4.02,-.65,.18,4.82,7.50,guardWhite);
  box(toolGuardGroup,-4.325,4.08,0,.035,3.42,2.82,guardGlass);
  box(toolGuardGroup,4.325,4.08,-.18,.035,3.32,2.58,guardGlass);
- for(const x of [-4.30,4.30])for(const z of [-2.52,2.52])box(toolGuardGroup,x,4.02,z,.10,4.68,.10,guardSide);
+ for(const x of [-4.30,4.30])for(const z of [-4.25,2.95])box(toolGuardGroup,x,4.02,z,.10,4.68,.10,guardSide);
  // Front left cast-style cover with a sloped shoulder and slim vertical inspection window.
  box(toolGuardGroup,-3.28,3.98,2.76,2.18,4.70,.24,guardWhiteTop);
  const leftShoulder=box(toolGuardGroup,-3.28,6.15,2.75,2.30,.46,.34,guardSide);leftShoulder.rotation.z=-.10;
@@ -1482,7 +1485,7 @@ function initToolSetter3D(){
  function startAnimation(){if(tool3dActive)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animate);}
  function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  tool3dResizeObserver=new ResizeObserver(resize);tool3dResizeObserver.observe(canvas);
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.50,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false){setMachinedGeometry(c,hx,hz,force);},resetCncGeometry(){resetMachinedGeometry();},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.65,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false){setMachinedGeometry(c,hx,hz,force);},resetCncGeometry(){resetMachinedGeometry();},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();if(tool3d)tool3d.startAnimation();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
@@ -1829,9 +1832,9 @@ function startCncMachining(){
 function runCncMachiningFrame(){
  if(!cncLoop||cncPaused)return;const now=performance.now(),dt=Math.min(.08,(now-cncTick)/1000||0);cncTick=now;cncTime+=dt*(demoFeed/60);
  const t=cncTime,total=54;let stage=1,x=0,z=0,h=.02,rpm=2400,c=.002,hx=0,hz=0,title='',msg='',detail='';
- if(t<22){stage=1;const q=t/22;c=.02+q*.22;const path=cncRoundedPath(1.64,.80,.30),v=q*path.length*2,i=Math.floor(v)%path.length,f=v%1,a=path[i],b=path[(i+1)%path.length];x=a[0]+(b[0]-a[0])*f;z=a[1]+(b[1]-a[1])*f;h=-.035;title='外轮廓粗铣 · 圆角轮廓生成';msg='刀具沿工件外围闭合轨迹运动，四角材料逐步被切除，外轮廓从直角毛坯过渡为圆角矩形。';detail='外轮廓走刀 '+Math.round(q*100)+'%；刀具沿四边与圆角过渡段连续铣削。';}
- else if(t<42){stage=2;const q=(t-22)/20,ang=q*5*Math.PI*2,rad=.12+.17*((q*5)%1);c=.242;hx=.10+.17*q;hz=.075+.115*q;x=Math.cos(ang)*rad;z=Math.sin(ang)*rad*.68;h=-.08-.20*q;rpm=3200;title='内部区域切削 · 逐层去料';msg='外轮廓和圆角已完成，刀具转入中心区域，按螺旋路径逐层清除内部材料，中心空腔逐渐扩大。';detail='内部区域螺旋清除 '+Math.round(q*100)+'%；当前切深 '+(-h).toFixed(2)+' mm。';}
- else if(t<52){stage=3;const q=(t-42)/10,ang=q*Math.PI*8;c=.242;hx=.27+.045*q;hz=.19+.035*q;x=Math.cos(ang)*.31;z=Math.sin(ang)*.21;h=-.28-.22*q;rpm=2800;title='中心通孔加工 · 贯穿与精修';msg='刀具向下贯穿工件厚度，再沿孔壁精加工；中心材料被完全去除，形成贯穿孔洞。';detail='中心通孔精加工 '+Math.round(q*100)+'%；刀具贯穿工件并修整孔壁。';}
+ if(t<22){stage=1;const q=t/22;c=.02+q*.22;const path=cncRoundedPath(1.64,.80,.30),v=q*path.length*2,i=Math.floor(v)%path.length,f=v%1,a=path[i],b=path[(i+1)%path.length];x=a[0]+(b[0]-a[0])*f;z=a[1]+(b[1]-a[1])*f;h=-.38;title='外轮廓粗铣 · 圆角轮廓生成';msg='刀具沿工件外围闭合轨迹运动，四角材料逐步被切除，外轮廓从直角毛坯过渡为圆角矩形。';detail='外轮廓走刀 '+Math.round(q*100)+'%；刀具沿四边与圆角过渡段连续铣削。';}
+ else if(t<42){stage=2;const q=(t-22)/20,ang=q*5*Math.PI*2,rad=.12+.17*((q*5)%1);c=.242;hx=.10+.17*q;hz=.075+.115*q;x=Math.cos(ang)*rad;z=Math.sin(ang)*rad*.68;h=-.40-.20*q;rpm=3200;title='内部区域切削 · 逐层去料';msg='外轮廓和圆角已完成，刀具转入中心区域，按螺旋路径逐层清除内部材料，中心空腔逐渐扩大。';detail='内部区域螺旋清除 '+Math.round(q*100)+'%；当前切深 '+(-h).toFixed(2)+' mm。';}
+ else if(t<52){stage=3;const q=(t-42)/10,ang=q*Math.PI*8;c=.242;hx=.27+.045*q;hz=.19+.035*q;x=Math.cos(ang)*.31;z=Math.sin(ang)*.21;h=-.60-.15*q;rpm=2800;title='中心通孔加工 · 贯穿与精修';msg='刀具向下贯穿工件厚度，再沿孔壁精加工；中心材料被完全去除，形成贯穿孔洞。';detail='中心通孔精加工 '+Math.round(q*100)+'%；刀具贯穿工件并修整孔壁。';}
  else{stage=4;c=.242;hx=.315;hz=.225;h=.18;rpm=0;title='加工完成 · 成型零件确认';msg='加工循环结束。工件已形成圆角外轮廓和中心通孔，刀具退回安全高度，等待取件。';detail='外轮廓圆角与中心贯穿孔均已成型，刀具已抬升至安全高度。';}
  if(window.updateCncWorkpiece)window.updateCncWorkpiece(c,hx,hz,false);if(window.updateCncMachinePose)window.updateCncMachinePose(x,z,h,rpm);
  const pct=Math.round(Math.min(1,t/total)*100),bar=document.getElementById('cncProgressBar');if(bar)bar.style.width=pct+'%';cncText('cncPercent',pct+'%');
