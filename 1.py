@@ -1955,12 +1955,22 @@ function runCncMachiningFrame(){
   msg=mode===2?'刀具已到达内环起刀点上方，正在缓慢下降至切削高度；中心凸台区域暂不切削。':'刀具已准确位于工件正中心上方，现在缓慢下降。刀具接触工件之前不生成孔洞。';
   detail='Z 轴下刀 '+Math.round(q*100)+'%；当前只执行进刀，尚未形成可见孔洞或内腔。';
  }else if(mode===1&&t<52){
-  stage=2;const q=(t-32)/20,ang=q*5*Math.PI*2,rad=.035+.19*((q*5)%1),cut=Math.max(0,Math.min(1,(q-.06)/.94));
-  c=.242;hx=.008+.262*cut;hz=.006+.184*cut;x=Math.cos(ang)*rad;z=Math.sin(ang)*rad*.68;h=-.38-.15*q;rpm=3200;
-  title='中心区域切削 · 通孔逐步形成';msg='刀具已在中心位置接触工件，开始按预设螺旋轨迹逐层去除材料。中心孔随刀具实际切削进度逐渐扩大，不会提前出现。';detail='中心切削 '+Math.round(q*100)+'%；孔径随走刀逐步扩大。';
+  stage=2;
+  const q=(t-32)/20,passes=3,lap=q*passes,pass=Math.min(passes-1,Math.floor(lap)),u=lap-pass;
+  // Three expanding elliptical contour passes. The cutter centre follows the actual oval boundary,
+  // while the visible cutout grows progressively instead of appearing as a complete hole at once.
+  const rx=.105+.070*pass+.070*u,rz=.075+.050*pass+.050*u,ang=u*Math.PI*2;
+  c=.242;hx=Math.min(.315,rx);hz=Math.min(.225,rz);
+  x=rx*Math.cos(ang);z=rz*Math.sin(ang);h=-.53;rpm=3200;
+  title='椭圆孔轮廓铣削 · 分层扩孔';
+  msg='刀具沿椭圆孔边界连续走刀：每完成一圈后按预设偏置向外扩展，逐层去除内部材料。孔洞只随实际走刀进度扩大，保持椭圆轮廓。';
+  detail='椭圆轮廓第 '+(pass+1)+' / '+passes+' 圈 · 当前圈 '+Math.round(u*100)+'%；孔半轴逐步扩展至设计尺寸。';
  }else if(mode===1&&t<56){
-  stage=3;const q=(t-52)/4,ang=q*Math.PI*8;c=.242;hx=.27+.045*q;hz=.19+.035*q;x=Math.cos(ang)*.30;z=Math.sin(ang)*.20;h=-.53-.10*q;rpm=2800;
-  title='中心通孔加工 · 孔壁精加工';msg='中心区域已基本去除，刀具沿孔壁进行最后一圈精加工，完成贯穿孔。';detail='通孔精加工 '+Math.round(q*100)+'%；正在修整孔壁。';
+  stage=3;const q=(t-52)/4,ang=q*Math.PI*2;
+  c=.242;hx=.315;hz=.225;x=.315*Math.cos(ang);z=.225*Math.sin(ang);h=-.53;rpm=2800;
+  title='椭圆通孔 · 内壁精加工';
+  msg='刀具沿最终椭圆孔内壁完整走完一圈，修整孔壁与边缘过渡；椭圆孔保持设计长短轴比例，不改成圆孔。';
+  detail='椭圆孔精加工 '+Math.round(q*100)+'%；刀尖沿椭圆内壁闭合轨迹运行。';
  }else if(mode===2&&t<54){
   stage=2;const q=(t-32)/22,phase=(q*5)%1,w=1.18-.56*q,d=.56-.28*q,r=.17-.065*q,path=cncRoundedPath(w,d,r,18);
   const v=phase*path.length,i=Math.floor(v)%path.length,f=v%1,a=path[i],b=path[(i+1)%path.length];
