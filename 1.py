@@ -1306,15 +1306,14 @@ function initToolSetter3D(){
  // Spindle motor cap, spindle cartridge, taper, tool holder and end mill
  cyl(zAxis,0,5.52,-.04,.55,.55,.42,graphite,36);
  cyl(zAxis,0,5.25,-.04,.46,.48,.22,steel,36);
- cyl(zAxis,0,4.12,.10,.43,.48,.72,steelBright,36);
- cyl(zAxis,0,3.72,.10,.34,.40,.18,graphite,32);
- cyl(zAxis,0,3.54,.10,.25,.30,.20,steelBright,32);
- cyl(zAxis,0,3.36,.10,.17,.22,.18,graphite,28);
- cyl(zAxis,0,3.18,.10,.115,.15,.18,steel,24);
- // Long, narrow end-mill flute section: its cutting length spans the full blank thickness.
- // The larger holder remains above the stock even at the deepest through-hole pass.
- const toolBody=cyl(zAxis,0,2.65,.10,.060,.060,1.00,steelBright,24);
- cyl(zAxis,0,3.12,.10,.13,.13,.08,graphite,24);
+ cyl(zAxis,0,4.62,.10,.43,.48,.72,steelBright,36);
+ cyl(zAxis,0,4.22,.10,.34,.40,.18,graphite,32);
+ cyl(zAxis,0,4.04,.10,.25,.30,.20,steelBright,32);
+ cyl(zAxis,0,3.86,.10,.17,.22,.18,graphite,28);
+ cyl(zAxis,0,3.68,.10,.115,.15,.18,steel,24);
+ // Cutting flute runs from the tool tip to the holder shoulder; only this narrow section can enter the stock.
+ const toolBody=cyl(zAxis,0,3.11,.10,.060,.060,.94,steelBright,24);
+ cyl(zAxis,0,3.62,.10,.13,.13,.08,graphite,24);
  const toolTip=new T.Mesh(new T.ConeGeometry(.058,.16,24),steelBright);toolTip.position.set(0,2.721,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
  // Twin coolant nozzles and flexible coolant hoses
  const hoseMat=mat(0x17232a,.38,.36);
