@@ -791,7 +791,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div class="tool-demo-launchbar">
       <span class="tool-demo-launch-label">选择演示模式</span>
       <button type="button" class="tool-launch-probe" id="startProbeDemoBtn" onclick="startToolSetterDemo()">▶ 启动对刀演示</button>
-      <button type="button" class="tool-launch-cnc" id="startCncProcessBtn" onclick="startCncMachining()">⚙ 启动数控加工</button>
+      <button type="button" class="tool-launch-cnc" id="startCncProcessBtn" onclick="startCncMachining(1)">⚙ 启动数控加工</button>
+      <button type="button" class="tool-launch-probe" id="toggleCncStockBtn" onclick="toggleCncStock()">▣ 物件放取 · 取下工件</button>
+      <button type="button" class="tool-launch-cnc" id="startCncCenterTwoBtn" onclick="startCncMachining(2)">⚙ 启动数控中心二</button>
     </div>
     <div class="tool-demo-statusbar"><span class="tool-demo-live"></span><b id="demoStageTitle">准备就绪 · 等待启动</b><span class="tool-demo-step" id="demoStageStep">STAGE 01 / 04</span></div>
     <div class="tool-demo-main">
@@ -1198,7 +1200,7 @@ function initToolSetter3D(){
  scene.background=new T.Color(0x182832);scene.fog=new T.Fog(0x182832,24,42);
  camera.position.set(10.5,7.2,11.8);controls.target.set(0,2.35,.05);controls.minDistance=7.5;controls.maxDistance=20;
  scene.add(new T.HemisphereLight(0xeaf5fa,0x26343b,2.0));
- const key=new T.DirectionalLight(0xfff1dc,3.2);key.position.set(-7,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;scene.add(key);
+ const key=new T.DirectionalLight(0xfff1dc,3.2);key.position.set(-7,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.bias=-0.00035;key.shadow.normalBias=.045;key.shadow.radius=4;scene.add(key);
  const fill=new T.DirectionalLight(0x8bcfe8,1.55);fill.position.set(8,7,-7);scene.add(fill);
  const rim=new T.DirectionalLight(0xffffff,1.25);rim.position.set(-2,8,-8);scene.add(rim);
  const inner=new T.PointLight(0xd9f5ff,13,10);inner.position.set(0,4.2,.25);scene.add(inner);
@@ -1296,17 +1298,48 @@ function initToolSetter3D(){
  const machinedEdgeMat=mat(0x547984,.82,.22);
  const machinedFaceMat=mat(0xb9cbd0,.88,.20);
  const workpiece=box(carriage,0,2.421,0,1.50,.44,.72,stockMat);
- workpiece.name='CNC blank - rounded flange with through-hole';
+ workpiece.visible=window.cncStockPlaced;
+ workpiece.name='CNC blank - rounded flange / raised-island stock';
+ function roundedShape(w,d,r){
+  const a=w/2,b=d/2,rr=Math.min(r,a-.001,b-.001),sh=new T.Shape();
+  sh.moveTo(-a+rr,-b);sh.lineTo(a-rr,-b);sh.quadraticCurveTo(a,-b,a,-b+rr);sh.lineTo(a,b-rr);sh.quadraticCurveTo(a,b,a-rr,b);sh.lineTo(-a+rr,b);sh.quadraticCurveTo(-a,b,-a,b-rr);sh.lineTo(-a,-b+rr);sh.quadraticCurveTo(-a,-b,-a+rr,-b);return sh;
+ }
+ function roundedExtrusion(w,d,r,depth){
+  const g=new T.ExtrudeGeometry(roundedShape(w,d,r),{depth,bevelEnabled:false,curveSegments:28});g.rotateX(-Math.PI/2);return g;
+ }
+ const pocketMat=mat(0x344b54,.82,.28),islandMat=mat(0xb9cbd0,.9,.18);
+ const pocketShape=roundedShape(1.18,.56,.17),pocketInner=roundedShape(.58,.28,.10);pocketShape.holes.push(pocketInner);
+ const pocketRing=new T.Mesh(new T.ExtrudeGeometry(pocketShape,{depth:.006,bevelEnabled:false,curveSegments:28}),pocketMat);
+ pocketRing.geometry.rotateX(-Math.PI/2);pocketRing.position.set(0,2.641,0);pocketRing.visible=false;pocketRing.castShadow=false;pocketRing.receiveShadow=false;carriage.add(pocketRing);
+ const centerBoss=new T.Mesh(roundedExtrusion(.58,.28,.10,.13),islandMat);
+ centerBoss.position.set(0,2.641,0);centerBoss.scale.y=0;centerBoss.visible=false;centerBoss.castShadow=true;centerBoss.receiveShadow=false;carriage.add(centerBoss);
  workpiece.userData={minX:-.75,maxX:.75,minZ:-.36,maxZ:.36,topY:2.641};
  let cncCorner=-1,cncHX=-1,cncHZ=-1;
+ window.cncStockPlaced=window.cncStockPlaced!==false;
  function makeMachinedGeometry(corner,hx,hz){
   const a=.75,b=.36,r=Math.max(.002,Math.min(.285,corner)),sh=new T.Shape();
   sh.moveTo(-a+r,-b);sh.lineTo(a-r,-b);sh.quadraticCurveTo(a,-b,a,-b+r);sh.lineTo(a,b-r);sh.quadraticCurveTo(a,b,a-r,b);sh.lineTo(-a+r,b);sh.quadraticCurveTo(-a,b,-a,b-r);sh.lineTo(-a,-b+r);sh.quadraticCurveTo(-a,-b,-a+r,-b);
   if(hx>.008&&hz>.008){const hole=new T.Path();hole.absellipse(0,0,hx,hz,0,Math.PI*2,true,0);sh.holes.push(hole);}
   const g=new T.ExtrudeGeometry(sh,{depth:.44,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:36});g.rotateX(-Math.PI/2);g.translate(0,-.22,0);return g;
  }
- function setMachinedGeometry(corner,hx,hz,force=false){if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014)return;const g=makeMachinedGeometry(corner,hx,hz);workpiece.geometry.dispose();workpiece.geometry=g;workpiece.material=[machinedEdgeMat,machinedFaceMat];workpiece.position.set(0,2.421,0);cncCorner=corner;cncHX=hx;cncHZ=hz;}
- function resetMachinedGeometry(){workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.material=stockMat;workpiece.position.set(0,2.421,0);cncCorner=cncHX=cncHZ=-1;}
+ function setMachinedGeometry(corner,hx,hz,force=false,mode=1,ringProgress=0,bossProgress=0){
+  if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014&&Math.abs(ringProgress-(pocketRing.userData.progress||0))<.014&&Math.abs(bossProgress-(centerBoss.userData.progress||0))<.014)return;
+  const g=makeMachinedGeometry(corner,mode===2?0:hx,mode===2?0:hz);
+  workpiece.geometry.dispose();workpiece.geometry=g;workpiece.material=[machinedEdgeMat,machinedFaceMat];workpiece.position.set(0,2.421,0);
+  if(mode===2&&ringProgress>0){
+   pocketRing.visible=true;pocketRing.scale.set(ringProgress,1,ringProgress);pocketRing.userData.progress=ringProgress;
+   centerBoss.visible=true;centerBoss.scale.y=bossProgress;centerBoss.userData.progress=bossProgress;
+  }else{pocketRing.visible=false;centerBoss.visible=false;pocketRing.userData.progress=0;centerBoss.userData.progress=0;}
+  cncCorner=corner;cncHX=hx;cncHZ=hz;
+ }
+ function resetMachinedGeometry(){
+  workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.material=stockMat;workpiece.position.set(0,2.421,0);
+  pocketRing.visible=false;pocketRing.scale.set(1,1,1);pocketRing.userData.progress=0;
+  centerBoss.visible=false;centerBoss.scale.y=0;centerBoss.userData.progress=0;
+  cncCorner=cncHX=cncHZ=-1;
+ }
+ ySaddle.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+ workpiece.castShadow=true;workpiece.receiveShadow=false;
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
  const zAxis=new T.Group();zAxis.position.set(0,.35,-.10);scene.add(zAxis);
  // Compact moving Z-axis bearing blocks and narrow bridge arms.
@@ -1523,15 +1556,26 @@ function initToolSetter3D(){
  function startAnimation(){if(tool3dActive)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animate);}
  function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolRotatingParts.forEach(part=>part.rotation.y=spin);coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
  tool3dResizeObserver=new ResizeObserver(resize);tool3dResizeObserver.observe(canvas);
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.65,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false){setMachinedGeometry(c,hx,hz,force);},resetCncGeometry(){resetMachinedGeometry();},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.65,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false,mode=1,ringProgress=0,bossProgress=0){setMachinedGeometry(c,hx,hz,force,mode,ringProgress,bossProgress);},resetCncGeometry(){resetMachinedGeometry();},setStockPlaced(placed){workpiece.visible=!!placed;pocketRing.visible=!!placed&&pocketRing.visible;centerBoss.visible=!!placed&&centerBoss.visible;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();if(tool3d)tool3d.startAnimation();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
 window.stopToolSetter3D=()=>{if(tool3d)tool3d.stopAnimation();};
 window.updateToolSetter3D=(x,y,z,phase,rpm)=>{if(tool3d){tool3d.setAxes(x,y);tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);}};
 window.updateCncMachinePose=(x,z,h,r)=>{if(tool3d)tool3d.setCncPose(x,z,h,r);};
-window.updateCncWorkpiece=(c,hx,hz,force)=>{if(tool3d)tool3d.setCncGeometry(c,hx,hz,!!force);};
+window.updateCncWorkpiece=(c,hx,hz,force,mode=1,ringProgress=0,bossProgress=0)=>{if(tool3d)tool3d.setCncGeometry(c,hx,hz,!!force,mode,ringProgress,bossProgress);};
 window.resetCncWorkpiece=()=>{if(tool3d)tool3d.resetCncGeometry();};
+function toggleCncStock(){
+ if(cncLoop){toast('加工运行中不能取放工件，请先复位');return;}
+ window.cncStockPlaced=!window.cncStockPlaced;
+ if(window.cncStockPlaced&&window.resetCncWorkpiece)window.resetCncWorkpiece();
+ if(tool3d)tool3d.setStockPlaced(window.cncStockPlaced);
+ const b=document.getElementById('toggleCncStockBtn');
+ if(b)b.textContent=window.cncStockPlaced?'▣ 物件放取 · 取下工件':'▣ 物件放取 · 放置工件';
+ const probe=document.getElementById('startProbeDemoBtn'),cnc=document.getElementById('startCncProcessBtn'),cnc2=document.getElementById('startCncCenterTwoBtn');
+ [probe,cnc,cnc2].forEach(x=>{if(x)x.disabled=!window.cncStockPlaced;});
+ toast(window.cncStockPlaced?'已放置新毛坯，工件恢复未加工状态':'工件已取下，工作台空载');
+}
 window.addEventListener('resize',()=>tool3d&&tool3d.resize());
 </script>
 
@@ -1845,91 +1889,81 @@ function resetToolSetterDemo(){
 
 
 /* CNC machining simulation with progressive solid-geometry material removal. */
-let cncLoop=null,cncTime=0,cncTick=0,cncPaused=false,cncFinished=false;
+let cncLoop=null,cncTime=0,cncTick=0,cncPaused=false,cncFinished=false,cncVariant=1;
 window.cncMode=false;
 function cncText(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
 function cncRoundedPath(w,h,r,n=10){const a=w/2,b=h/2,c=[[a-r,-b+r,-Math.PI/2,0],[a-r,b-r,0,Math.PI/2],[-a+r,b-r,Math.PI/2,Math.PI],[-a+r,-b+r,Math.PI,Math.PI*1.5]],p=[];c.forEach(([x,z,s,e])=>{for(let i=0;i<=n;i++){const t=s+(e-s)*i/n;p.push([x+Math.cos(t)*r,z+Math.sin(t)*r]);}});return p;}
-function startCncMachining(){
- if(cncLoop){toast('数控加工正在运行');return;}if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}toolDemoRunning=false;toolDemoPaused=false;
- window.cncMode=true;cncPaused=false;cncFinished=false;cncTime=0;cncTick=performance.now();
+function startCncMachining(mode=1){
+ if(cncLoop){toast('数控加工正在运行');return;}if(!window.cncStockPlaced){toast('请先点击“物件放取”放置毛坯');return;}if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}toolDemoRunning=false;toolDemoPaused=false;
+ window.cncMode=true;cncVariant=mode===2?2:1;cncPaused=false;cncFinished=false;cncTime=0;cncTick=performance.now();
  const m=document.getElementById('toolDemoModal');if(m)m.classList.add('show');if(window.initToolSetter3D)window.initToolSetter3D();
  const p=document.getElementById('cncProgressPanel');if(p)p.hidden=false;
- const b=document.getElementById('startCncProcessBtn');if(b){b.disabled=true;b.textContent='⏳ 数控加工中';}
+ const b=document.getElementById('startCncProcessBtn');if(b){b.disabled=true;b.textContent=cncVariant===2?'⏳ 数控中心二运行中':'⏳ 数控加工中';}
+ const b2=document.getElementById('startCncCenterTwoBtn');if(b2){b2.disabled=true;b2.textContent='⏳ 数控中心二运行中';}
+ const stockBtn=document.getElementById('toggleCncStockBtn');if(stockBtn)stockBtn.disabled=true;
  const probeBtn=document.getElementById('startProbeDemoBtn');if(probeBtn){probeBtn.disabled=true;probeBtn.textContent='▶ 启动对刀演示';}
  const r=document.getElementById('demoRestartBtn');if(r){r.disabled=true;r.textContent='⏳ 加工进行中';r.onclick=startCncMachining;}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停加工';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
- if(window.updateCncWorkpiece)window.updateCncWorkpiece(.002,0,0,true);if(window.updateCncMachinePose)window.updateCncMachinePose(-.88,-.48,.18,0);
- ['外轮廓铣削','内部区域切削','通孔精加工','成型确认'].forEach((v,i)=>{const e=document.querySelector('#demoStep'+(i+1)+' span');if(e)e.textContent=v;});
+ if(window.updateCncWorkpiece)window.updateCncWorkpiece(.002,0,0,true,cncVariant,0,0);if(window.updateCncMachinePose)window.updateCncMachinePose(-.88,-.48,.18,0);
+ const stepNames=cncVariant===2?['外轮廓圆角铣削','内环逆时针走刀','中心凸台保留','成型确认']:['外轮廓铣削','中心定位与下刀','中心通孔加工','成型确认'];stepNames.forEach((v,i)=>{const e=document.querySelector('#demoStep'+(i+1)+' span');if(e)e.textContent=v;});
  cncText('demoStageTitle','外轮廓粗铣 · 刀路启动');cncText('demoStageStep','STAGE 01 / 04');cncText('demoStageMessage','主轴启动，立铣刀沿毛坯外侧闭合轮廓走刀，工件四角开始逐步去料。');
  cncText('demoReturnState','加工中 · 外轮廓铣削');cncText('demoReturnMessage','刀具沿工件外周走刀；三维工件实体将随切削进度改变。');
- cncText('cncProcessTitle','外轮廓粗铣');cncText('cncProcessDetail','第 1 道工序：沿圆角矩形闭合轨迹铣削外轮廓。');
+ cncText('cncProcessTitle',cncVariant===2?'数控中心二 · 外轮廓加工':'外轮廓粗铣');cncText('cncProcessDetail',cncVariant===2?'第一道工序：先加工圆角矩形外轮廓，随后沿内侧逆时针铣削并保留中心凸台。':'第 1 道工序：沿圆角矩形闭合轨迹铣削外轮廓。');
  setDemoLamp('amber');setToolSetterState('amber','数控加工运行：主轴旋转，刀具沿预设外轮廓刀路进给。');
  cncLoop=setInterval(runCncMachiningFrame,40);toast('数控加工启动：外轮廓铣削');
 }
 function runCncMachiningFrame(){
  if(!cncLoop||cncPaused)return;
  const now=performance.now(),dt=Math.min(.08,(now-cncTick)/1000||0);cncTick=now;cncTime+=dt*(demoFeed/60);
- const t=cncTime,total=60;
- let stage=1,x=0,z=0,h=.18,rpm=2400,c=.002,hx=0,hz=0,title='',msg='',detail='';
+ const t=cncTime,total=60,mode=cncVariant;
+ let stage=1,x=0,z=0,h=.18,rpm=2400,c=.002,hx=0,hz=0,ring=0,boss=0,title='',msg='',detail='';
  if(t<22){
-  // Stage 1: mill the complete rounded outside contour.
   const q=t/22;c=.02+q*.222;
   const path=cncRoundedPath(1.64,.80,.30),v=q*path.length*2,i=Math.floor(v)%path.length,f=v%1,a=path[i],b=path[(i+1)%path.length];
   x=a[0]+(b[0]-a[0])*f;z=a[1]+(b[1]-a[1])*f;h=-.38;
-  title='外轮廓铣削 · 圆角轮廓生成';
-  msg='刀具沿工件外围闭合轨迹运动，逐步去除四角及侧边余量，形成圆角矩形外轮廓。';
-  detail='外轮廓走刀 '+Math.round(q*100)+'%；正在加工四边及圆角过渡段。';
+  title='外轮廓铣削 · 圆角轮廓生成';msg='刀具沿毛坯外侧闭合轨迹运动，逐步加工四边和圆角。两个加工模式均先完成这道外轮廓工序。';detail='外轮廓走刀 '+Math.round(q*100)+'%；正在加工四边及圆角过渡段。';
  }else if(t<28){
-  // Mandatory safe transition: retract vertically first, then traverse to the exact center.
-  stage=1;c=.242;rpm=1800;
-  const path=cncRoundedPath(1.64,.80,.30),a=path[0];
-  const startX=a[0],startZ=a[1],q=(t-22)/6;
-  if(q<.45){
-   const lift=q/.45; x=startX;z=startZ;h=-.38+(.18+.38)*lift;
-   title='外轮廓完成 · 刀具抬升至安全高度';
-   msg='外轮廓圆角已加工完成。刀具先沿 Z 轴垂直抬升，完全退出工件，保持安全间隙。';
-   detail='安全退刀 '+Math.round(lift*100)+'%；当前先抬刀，尚未横向移动。';
-  }else{
-   const travel=(q-.45)/.55;x=startX*(1-travel);z=startZ*(1-travel);h=.18;
-   title='安全高度移动 · 对准工件中心';
-   msg='刀具已抬升到安全高度，现在沿水平轴移动到工件正中心；确认中心定位后才允许再次下降。';
-   detail='中心定位 '+Math.round(travel*100)+'%；刀尖保持在工件上方安全高度。';
-  }
- }else if(t<48){
-  // Stage 2: only after reaching center at safe height, plunge and clear the inner region.
-  stage=2;const q=(t-28)/20,ang=q*5*Math.PI*2,rad=.12+.17*((q*5)%1);
-  c=.242;hx=.10+.17*q;hz=.075+.115*q;x=Math.cos(ang)*rad;z=Math.sin(ang)*rad*.68;h=-.40-.20*q;rpm=3200;
-  title='中心区域切削 · 逐层去除内部材料';
-  msg='刀具已到达工件中心并完成定位，现在沿预设的内腔刀路逐层下降和走刀，逐步去除中间材料。';
-  detail='内部区域切削 '+Math.round(q*100)+'%；中心区域逐层扩展，已加工表面以金属亮色区分。';
- }else if(t<56){
-  // Stage 3: open and finish the through-hole.
-  stage=3;const q=(t-48)/8,ang=q*Math.PI*8;
-  c=.242;hx=.27+.045*q;hz=.19+.035*q;x=Math.cos(ang)*.31;z=Math.sin(ang)*.21;h=-.60-.15*q;rpm=2800;
-  title='中心通孔加工 · 贯穿与精加工';
-  msg='中心区域去料完成，刀具继续向下贯穿工件，并沿孔壁进行精加工，形成完整通孔。';
-  detail='中心通孔精加工 '+Math.round(q*100)+'%；正在贯穿并修整孔壁。';
+  stage=1;const q=(t-22)/6,start=cncRoundedPath(1.64,.80,.30)[0],dest=mode===2?cncRoundedPath(1.18,.56,.17)[0]:[0,0];
+  if(q<.45){const lift=q/.45;x=start[0];z=start[1];h=-.38+(.18+.38)*lift;title='外轮廓完成 · 刀具抬升至安全高度';msg='外轮廓圆角加工完成，刀具先垂直抬升并完全离开工件，确保安全间隙后才进行水平移动。';detail='安全退刀 '+Math.round(lift*100)+'%；刀具尚未横向移动。';}
+  else{const travel=(q-.45)/.55;x=start[0]+(dest[0]-start[0])*travel;z=start[1]+(dest[1]-start[1])*travel;h=.18;title=mode===2?'安全高度移动 · 对准内环起刀点':'安全高度移动 · 对准工件中心';msg=mode===2?'刀具保持安全高度，移动到工件内环起刀位置；准备沿轮廓逆时针向内铣削。':'刀具保持安全高度，移动到工件正中心上方；尚未下刀，因此中心孔不会提前出现。';detail='安全定位 '+Math.round(travel*100)+'%；刀尖始终保持在毛坯上方。';}
+ }else if(t<32){
+  stage=2;const q=(t-28)/4;
+  if(mode===2){const p=cncRoundedPath(1.18,.56,.17)[0];x=p[0];z=p[1];}else{x=0;z=0;}
+  h=.18-.56*q;rpm=mode===2?2000:2200;
+  title=mode===2?'内环起刀定位 · 刀具缓慢下降':'中心定位完成 · 刀具向下接近工件';
+  msg=mode===2?'刀具已到达内环起刀点上方，正在缓慢下降至切削高度；中心凸台区域暂不切削。':'刀具已准确位于工件正中心上方，现在缓慢下降。刀具接触工件之前不生成孔洞。';
+  detail='Z 轴下刀 '+Math.round(q*100)+'%；当前只执行进刀，尚未形成可见孔洞或内腔。';
+ }else if(mode===1&&t<52){
+  stage=2;const q=(t-32)/20,ang=q*5*Math.PI*2,rad=.035+.19*((q*5)%1),cut=Math.max(0,Math.min(1,(q-.06)/.94));
+  c=.242;hx=.008+.262*cut;hz=.006+.184*cut;x=Math.cos(ang)*rad;z=Math.sin(ang)*rad*.68;h=-.38-.15*q;rpm=3200;
+  title='中心区域切削 · 通孔逐步形成';msg='刀具已在中心位置接触工件，开始按预设螺旋轨迹逐层去除材料。中心孔随刀具实际切削进度逐渐扩大，不会提前出现。';detail='中心切削 '+Math.round(q*100)+'%；孔径随走刀逐步扩大。';
+ }else if(mode===1&&t<56){
+  stage=3;const q=(t-52)/4,ang=q*Math.PI*8;c=.242;hx=.27+.045*q;hz=.19+.035*q;x=Math.cos(ang)*.30;z=Math.sin(ang)*.20;h=-.53-.10*q;rpm=2800;
+  title='中心通孔加工 · 孔壁精加工';msg='中心区域已基本去除，刀具沿孔壁进行最后一圈精加工，完成贯穿孔。';detail='通孔精加工 '+Math.round(q*100)+'%；正在修整孔壁。';
+ }else if(mode===2&&t<54){
+  stage=2;const q=(t-32)/22,phase=(q*5)%1,w=1.18-.56*q,d=.56-.28*q,r=.17-.065*q,path=cncRoundedPath(w,d,r,18);
+  const v=phase*path.length,i=Math.floor(v)%path.length,f=v%1,a=path[i],b=path[(i+1)%path.length];
+  x=a[0]+(b[0]-a[0])*f;z=a[1]+(b[1]-a[1])*f;h=-.38-.10*q;rpm=3000;c=.242;ring=q;boss=Math.min(1,q*1.35);
+  title='数控中心二 · 逆时针向内轮廓铣削';msg='刀具沿圆角矩形内侧轮廓逆时针连续走刀，并逐圈向中心收拢。只去除中心凸台周围的材料，中心区域保留不切穿。';detail='内环逆时针铣削 '+Math.round(q*100)+'%；环形加工区域逐渐扩展，中心凸台保留并显现。';
+ }else if(mode===2&&t<58){
+  stage=3;const q=(t-54)/4,ang=q*Math.PI*8;x=Math.cos(ang)*.30;z=Math.sin(ang)*.15;h=-.48;rpm=2400;c=.242;ring=1;boss=1;
+  title='中心凸台与环形台阶 · 精加工';msg='刀具沿中心凸台外围进行最后一圈逆时针精修，保留中间完整凸起，不加工通孔。';detail='中心凸台精修 '+Math.round(q*100)+'%；环形台阶完成，中心保留实体。';
  }else{
-  // Stage 4: retract to the safe clearance plane before finishing.
-  stage=4;c=.242;hx=.315;hz=.225;h=.18;rpm=0;
-  title='加工完成 · 刀具安全退回';
-  msg='圆角外轮廓与中心通孔均已成型。刀具已抬升至安全高度，等待取件。';
-  detail='加工完成；刀具位于安全高度，成型零件保留在工作台上。';
+  stage=4;c=.242;h=.18;rpm=0;
+  if(mode===1){hx=.315;hz=.225;title='加工完成 · 中心通孔成型';msg='圆角外轮廓和中心贯穿孔加工完成，刀具已抬升至安全高度。';detail='最终零件：圆角外轮廓 + 中心通孔。';}
+  else{ring=1;boss=1;title='加工完成 · 中心凸台保留';msg='外轮廓圆角及内环逆时针铣削完成，中心凸台完整保留，刀具已安全退回。';detail='最终零件：圆角外轮廓 + 环形铣削台阶 + 中心凸台。';}
  }
- if(window.updateCncWorkpiece)window.updateCncWorkpiece(c,hx,hz,false);
+ if(window.updateCncWorkpiece)window.updateCncWorkpiece(c,hx,hz,false,mode,ring,boss);
  if(window.updateCncMachinePose)window.updateCncMachinePose(x,z,h,rpm);
  const pct=Math.round(Math.min(1,t/total)*100),bar=document.getElementById('cncProgressBar');if(bar)bar.style.width=pct+'%';cncText('cncPercent',pct+'%');
  [['demoReadoutX',x],['demoReadoutY',z],['demoReadoutZ',h],['demoCoordX',x],['demoCoordY',z],['demoCoordZ',h]].forEach(([id,v])=>cncText(id,v.toFixed(3)));
- cncText('demoReadoutRPM',rpm);
- cncText('demoOffset',stage===4?'加工完成':'切削深度 '+Math.max(0,-h).toFixed(3)+' mm');
- cncText('demoOffsetHint',stage===4?'外轮廓圆角 + 中心贯穿孔':'主轴 '+rpm+' rpm · 刀具按预设轨迹进给');
- cncText('demoStageTitle',title);
- cncText('demoStageStep',t>=22&&t<28?'SAFE TRANSFER':('STAGE '+String(stage).padStart(2,'0')+' / 04'));
- cncText('demoStageMessage',msg);
- cncText('demoReturnState',t>=22&&t<28?'安全抬刀 · 移动至中心':(stage===4?'安全退刀 · 加工完成':'加工中 · '+['','外轮廓铣削','内部区域切削','通孔精加工'][stage]));
+ cncText('demoReadoutRPM',rpm);cncText('demoOffset',stage===4?'加工完成':'切削深度 '+Math.max(0,-h).toFixed(3)+' mm');
+ cncText('demoOffsetHint',mode===2?'环形铣削 · 中心凸台保留':stage===4?'外轮廓圆角 + 中心贯穿孔':'主轴 '+rpm+' rpm · 刀具按预设轨迹进给');
+ cncText('demoStageTitle',title);cncText('demoStageStep',t>=22&&t<28?'SAFE TRANSFER':('STAGE '+String(stage).padStart(2,'0')+' / 04'));
+ cncText('demoStageMessage',msg);cncText('demoReturnState',t>=22&&t<28?'安全抬刀 · 移动至加工位置':(stage===4?'安全退刀 · 加工完成':'加工中 · '+(mode===2?'环形逆时针铣削':'中心区域切削')));
  cncText('demoReturnMessage',detail);cncText('cncProcessTitle',title);cncText('cncProcessDetail',detail);
- cncText('demoMachineState',stage===4?'CNC COMPLETE':(t>=22&&t<28?'SAFE CENTER TRANSFER':'CNC MILLING · S'+stage));
+ cncText('demoMachineState',stage===4?'CNC COMPLETE':(t>=22&&t<28?'SAFE TRANSFER':'CNC MILLING · S'+stage));
  ['demoStep1','demoStep2','demoStep3','demoStep4'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.classList.toggle('active',i+1===stage);});
  setDemoLamp(stage===4?'green':'amber');setToolSetterState(stage===4?'green':'amber',msg);
  if(t>=total&&!cncFinished){cncFinished=true;finishCncMachining();}
