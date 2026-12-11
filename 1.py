@@ -1328,14 +1328,14 @@ function initToolSetter3D(){
   workpiece.geometry.dispose();workpiece.geometry=g;workpiece.material=[machinedEdgeMat,machinedFaceMat];workpiece.position.set(0,2.421,0);
   if(mode===2&&ringProgress>0){
    pocketRing.visible=true;pocketRing.scale.set(ringProgress,1,ringProgress);pocketRing.userData.progress=ringProgress;
-   centerBoss.visible=true;centerBoss.scale.y=bossProgress;centerBoss.userData.progress=bossProgress;
+   centerBoss.visible=true;centerBoss.scale.set(ringProgress,bossProgress,ringProgress);centerBoss.userData.progress=bossProgress;
   }else{pocketRing.visible=false;centerBoss.visible=false;pocketRing.userData.progress=0;centerBoss.userData.progress=0;}
   cncCorner=corner;cncHX=hx;cncHZ=hz;
  }
  function resetMachinedGeometry(){
   workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.material=stockMat;workpiece.position.set(0,2.421,0);
   pocketRing.visible=false;pocketRing.scale.set(1,1,1);pocketRing.userData.progress=0;
-  centerBoss.visible=false;centerBoss.scale.y=0;centerBoss.userData.progress=0;
+  centerBoss.visible=false;centerBoss.scale.set(1,0,1);centerBoss.userData.progress=0;
   cncCorner=cncHX=cncHZ=-1;
  }
  ySaddle.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
