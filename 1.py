@@ -1787,7 +1787,7 @@ function startCncMachining(){
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停加工';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
  if(window.updateCncWorkpiece)window.updateCncWorkpiece(.002,0,0,true);if(window.updateCncMachinePose)window.updateCncMachinePose(-.88,-.48,.18,0);
- ['外轮廓铣削','圆角精修','中心区域切削','通孔成型'].forEach((v,i)=>{const e=document.querySelector('#demoStep'+(i+1)+' span');if(e)e.textContent=v;});
+ ['外轮廓铣削','内部区域切削','通孔精加工','成型确认'].forEach((v,i)=>{const e=document.querySelector('#demoStep'+(i+1)+' span');if(e)e.textContent=v;});
  cncText('demoStageTitle','外轮廓粗铣 · 刀路启动');cncText('demoStageStep','STAGE 01 / 04');cncText('demoStageMessage','主轴启动，立铣刀沿毛坯外侧闭合轮廓走刀，工件四角开始逐步去料。');
  cncText('demoReturnState','加工中 · 外轮廓铣削');cncText('demoReturnMessage','刀具沿工件外周走刀；三维工件实体将随切削进度改变。');
  cncText('cncProcessTitle','外轮廓粗铣');cncText('cncProcessDetail','第 1 道工序：沿圆角矩形闭合轨迹铣削外轮廓。');
