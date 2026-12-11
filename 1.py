@@ -1801,7 +1801,7 @@ function runCncMachiningFrame(){
  else if(t<42){stage=2;const q=(t-22)/20,ang=q*5*Math.PI*2,rad=.12+.17*((q*5)%1);c=.242;hx=.10+.17*q;hz=.075+.115*q;x=Math.cos(ang)*rad;z=Math.sin(ang)*rad*.68;h=-.08-.20*q;rpm=3200;title='内部区域切削 · 逐层去料';msg='外轮廓和圆角已完成，刀具转入中心区域，按螺旋路径逐层清除内部材料，中心空腔逐渐扩大。';detail='内部区域螺旋清除 '+Math.round(q*100)+'%；当前切深 '+(-h).toFixed(2)+' mm。';}
  else if(t<52){stage=3;const q=(t-42)/10,ang=q*Math.PI*8;c=.242;hx=.27+.045*q;hz=.19+.035*q;x=Math.cos(ang)*.31;z=Math.sin(ang)*.21;h=-.28-.22*q;rpm=2800;title='中心通孔加工 · 贯穿与精修';msg='刀具向下贯穿工件厚度，再沿孔壁精加工；中心材料被完全去除，形成贯穿孔洞。';detail='中心通孔精加工 '+Math.round(q*100)+'%；刀具贯穿工件并修整孔壁。';}
  else{stage=4;c=.242;hx=.315;hz=.225;h=.18;rpm=0;title='加工完成 · 成型零件确认';msg='加工循环结束。工件已形成圆角外轮廓和中心通孔，刀具退回安全高度，等待取件。';detail='外轮廓圆角与中心贯穿孔均已成型，刀具已抬升至安全高度。';}
- if(window.updateCncWorkpiece)window.updateCncWorkpiece(c,hx,hz,stage===4);if(window.updateCncMachinePose)window.updateCncMachinePose(x,z,h,rpm);
+ if(window.updateCncWorkpiece)window.updateCncWorkpiece(c,hx,hz,false);if(window.updateCncMachinePose)window.updateCncMachinePose(x,z,h,rpm);
  const pct=Math.round(Math.min(1,t/total)*100),bar=document.getElementById('cncProgressBar');if(bar)bar.style.width=pct+'%';cncText('cncPercent',pct+'%');
  [['demoReadoutX',x],['demoReadoutY',z],['demoReadoutZ',h],['demoCoordX',x],['demoCoordY',z],['demoCoordZ',h]].forEach(([id,v])=>cncText(id,v.toFixed(3)));cncText('demoReadoutRPM',rpm);
  cncText('demoOffset',stage===4?'加工完成':'切削深度 '+Math.max(0,-h).toFixed(3)+' mm');cncText('demoOffsetHint',stage===4?'外轮廓圆角 + 中心贯穿孔':'主轴 '+rpm+' rpm · 刀具按预设轨迹进给');
