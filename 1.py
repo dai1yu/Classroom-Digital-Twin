@@ -1783,7 +1783,7 @@ function startCncMachining(){
  const m=document.getElementById('toolDemoModal');if(m)m.classList.add('show');if(window.initToolSetter3D)window.initToolSetter3D();
  const p=document.getElementById('cncProgressPanel');if(p)p.hidden=false;
  const b=document.getElementById('cncMachiningBtn');if(b){b.disabled=true;b.textContent='⏳ 加工中';}
- const r=document.getElementById('demoRestartBtn');if(r){r.disabled=true;r.textContent='⏳ 加工进行中';}
+ const r=document.getElementById('demoRestartBtn');if(r){r.disabled=true;r.textContent='⏳ 加工进行中';r.onclick=startCncMachining;}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停加工';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
  if(window.updateCncWorkpiece)window.updateCncWorkpiece(.002,0,0,true);if(window.updateCncMachinePose)window.updateCncMachinePose(-.88,-.48,.18,0);
@@ -1820,7 +1820,7 @@ function resetCncMachining(){
  if(cncLoop){clearInterval(cncLoop);cncLoop=null;}window.cncMode=false;cncPaused=false;cncFinished=false;cncTime=0;
  if(window.resetCncWorkpiece)window.resetCncWorkpiece();if(window.updateCncMachinePose)window.updateCncMachinePose(0,0,.18,0);
  const p=document.getElementById('cncProgressPanel');if(p)p.hidden=true;const b=document.getElementById('cncMachiningBtn');if(b){b.disabled=false;b.textContent='⚙ 数控加工';}
- const r=document.getElementById('demoRestartBtn');if(r){r.disabled=false;r.textContent='▶ 开始演示';}const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
+ const r=document.getElementById('demoRestartBtn');if(r){r.disabled=false;r.textContent='▶ 开始演示';r.onclick=startToolSetterDemo;}const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
  const report=document.getElementById('demoReport');if(report)report.hidden=true;
  ['安全接近','临近提醒','触发采样','结果确认'].forEach((v,i)=>{const e=document.querySelector('#demoStep'+(i+1)+' span');if(e)e.textContent=v;});
  cncText('demoStageTitle','准备就绪 · 等待启动');cncText('demoStageStep','STAGE 01 / 04');cncText('demoStageMessage','刀尖位于安全接近区间，尚未接触对刀面。');cncText('demoMachineState','READY');cncText('cncPercent','0%');cncText('cncProcessTitle','数控加工准备');cncText('cncProcessDetail','等待启动加工循环。');cncText('demoFooterNote','演示数据为模拟值，用于展示对刀流程.');
