@@ -1270,21 +1270,31 @@ function initToolSetter3D(){
  box(carriage,0,1.82,0,4.18,.34,2.44,graphite);
  box(carriage,0,2.02,0,4.02,.12,2.34,steel);
  box(carriage,0,2.12,0,3.92,.10,2.24,steelBright);
- // Continuous precision-ground table skin: fills the area between T-slots so the stock has a real support plane.
- // Its top face is exactly coplanar with the stock underside (Y=2.201); no narrow-rail-only support.
- box(carriage,0,2.186,0,3.96,.03,2.28,steelBright);
- // Clearly machined T slots across the table surface
+ // Precision-ground table skin with REAL openings for the T-slots.
+ // The slot voids are cut from the skin geometry, so no coplanar decorative faces can Z-fight.
+ const tableShape=new T.Shape();
+ tableShape.moveTo(-1.98,-1.14);tableShape.lineTo(1.98,-1.14);tableShape.lineTo(1.98,1.14);tableShape.lineTo(-1.98,1.14);tableShape.closePath();
  for(let z=-1.08;z<=1.081;z+=.36){
-  // T-slots are shallow recessed details in the table skin. Under the stock footprint
-  // the slot is interrupted, so no raised strip can prop the workpiece up or intersect it.
-  if(Math.abs(z)<=.361){
-   for(const sx of [-1.30,1.30]){
-    box(carriage,sx,2.198,z,1.08,.006,.075,graphite);
-    box(carriage,sx,2.202,z,1.02,.002,.018,steelBright);
-   }
-  }else{
-   box(carriage,0,2.198,z,3.68,.006,.075,graphite);
-   box(carriage,0,2.202,z,3.42,.002,.018,steelBright);
+  const segments=Math.abs(z)<=.361?[[-1.84,-.76],[.76,1.84]]:[[-1.84,1.84]];
+  for(const [x1,x2] of segments){
+   const h=new T.Path();
+   h.moveTo(x1,z-.0375);h.lineTo(x1,z+.0375);h.lineTo(x2,z+.0375);h.lineTo(x2,z-.0375);h.closePath();
+   tableShape.holes.push(h);
+  }
+ }
+ const tableSkinGeometry=new T.ExtrudeGeometry(tableShape,{depth:.03,bevelEnabled:false,curveSegments:1});
+ tableSkinGeometry.rotateX(-Math.PI/2);
+ const tableSkin=new T.Mesh(tableSkinGeometry,steelBright);
+ tableSkin.position.y=2.171;tableSkin.castShadow=false;tableSkin.receiveShadow=false;carriage.add(tableSkin);
+ // Recessed T-slot floors sit clearly BELOW the table top (top surface Y=2.201).
+ // There is now a real geometric gap between each slot floor and the table skin.
+ for(let z=-1.08;z<=1.081;z+=.36){
+  const segments=Math.abs(z)<=.361?[[-1.30,1.08],[1.30,1.08]]:[[0,3.68]];
+  for(const [cx,length] of segments){
+   const groove=box(carriage,cx,2.178,z,length,.012,.060,graphite);
+   groove.castShadow=false;groove.receiveShadow=false;
+   const inlay=box(carriage,cx,2.185,z,length-.14,.002,.014,steelBright);
+   inlay.castShadow=false;inlay.receiveShadow=false;
   }
  }
  // T-slot end details and table clamps
