@@ -1295,9 +1295,13 @@ function initToolSetter3D(){
  function resetMachinedGeometry(){workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.position.set(0,2.421,0);cncCorner=cncHX=cncHZ=-1;}
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
  const zAxis=new T.Group();zAxis.position.set(0,.35,-.10);scene.add(zAxis);
- // Two side carriage brackets connect the spindle-head side faces to the outboard guide blocks.
- // They leave the central ballscrew channel completely clear and meet adjacent parts face-to-face.
- for(const side of [-1,1])box(zAxis,side*.995,3.23,-.11,.13,4.25,1.56,graphite);
+ // Two SHORT upper carriage brackets connect the spindle head to the outboard Z-guide blocks.
+ // Critical clearance: their lower edge is above the tallest workpiece (Y=2.641)
+ // and above the table top (Y=2.201), including at full X/Y table travel.
+ // They sit only on the rear guide plane; they must never descend through the stock/table.
+ // zAxis origin is Y=0.35, so bracket bottom = 0.35 + (4.25 - 2.85/2) = 3.175.
+ // This leaves >0.53 world units above the stock top.
+ for(const side of [-1,1])box(zAxis,side*.995,4.25,-.68,.13,2.85,.22,graphite);
  box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
  box(zAxis,0,4.55,.72,1.58,1.42,.12,shell);
  box(zAxis,0,4.55,.80,1.32,1.12,.06,steel);
