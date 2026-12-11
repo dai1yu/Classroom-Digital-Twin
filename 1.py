@@ -1957,9 +1957,9 @@ function runCncMachiningFrame(){
  }else if(mode===1&&t<52){
   stage=2;
   const q=(t-32)/20,passes=3,lap=q*passes,pass=Math.min(passes-1,Math.floor(lap)),u=lap-pass;
-  // Three expanding elliptical contour passes. The cutter centre follows the actual oval boundary,
-  // while the visible cutout grows progressively instead of appearing as a complete hole at once.
-  const rx=.105+.070*pass+.070*u,rz=.075+.050*pass+.050*u,ang=u*Math.PI*2;
+  // The cutter follows an expanding elliptical spiral: each full revolution tracks the oval
+  // contour at a slightly larger offset, so the opening grows gradually from a pilot cut.
+  const rx=.018+.297*q,rz=.014+.211*q,ang=lap*Math.PI*2;
   c=.242;hx=Math.min(.315,rx);hz=Math.min(.225,rz);
   x=rx*Math.cos(ang);z=rz*Math.sin(ang);h=-.53;rpm=3200;
   title='椭圆孔轮廓铣削 · 分层扩孔';
