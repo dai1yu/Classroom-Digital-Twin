@@ -1291,7 +1291,7 @@ function initToolSetter3D(){
   if(hx>.008&&hz>.008){const hole=new T.Path();hole.absellipse(0,0,hx,hz,0,Math.PI*2,true,0);sh.holes.push(hole);}
   const g=new T.ExtrudeGeometry(sh,{depth:.44,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:36});g.rotateX(-Math.PI/2);g.translate(0,0,-.22);return g;
  }
- function setMachinedGeometry(corner,hx,hz,force=false){if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014)return;const g=makeMachinedGeometry(corner,hx,hz);workpiece.geometry.dispose();workpiece.geometry=g;workpiece.position.set(0,2.441,0);cncCorner=corner;cncHX=hx;cncHZ=hz;}
+ function setMachinedGeometry(corner,hx,hz,force=false){if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014)return;const g=makeMachinedGeometry(corner,hx,hz);workpiece.geometry.dispose();workpiece.geometry=g;workpiece.position.set(0,2.421,0);cncCorner=corner;cncHX=hx;cncHZ=hz;}
  function resetMachinedGeometry(){workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.position.set(0,2.421,0);cncCorner=cncHX=cncHZ=-1;}
  // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
  const zAxis=new T.Group();zAxis.position.set(0,.35,-.10);scene.add(zAxis);
