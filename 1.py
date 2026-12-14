@@ -2374,7 +2374,7 @@ function renderTheorySelection(){
  document.getElementById('theoryExamResult').classList.remove('show');
  list.innerHTML='<div style="margin:8px 0 14px;color:#8fc6d5;font-size:11px">请选择一套试卷开始答题。每套题目独立，提交后显示本套答案与解析。</div>'+
  theoryPapers.map(p=>'<button type="button" onclick="selectTheoryPaper(\''+p.id+'\')" style="display:block;width:100%;text-align:left;margin:9px 0;padding:15px;border:1px solid rgba(75,184,235,.3);border-radius:6px;background:linear-gradient(100deg,rgba(14,75,100,.5),rgba(5,30,44,.75));color:#d9f5ff;cursor:pointer"><b style="font-size:13px">'+p.title+'</b><div style="display:flex;gap:8px;margin-top:7px;color:#83b8c8;font-size:10px"><span>'+p.tag+'</span><span>难度：'+p.level+'</span><span>10 道单选题</span><span>100 分</span></div></button>').join('')+
- '<div style="margin-top:12px;color:#729eaa;font-size:10px;line-height:1.8">说明：以上为数控加工知识模拟练习卷，采用考试真题风格编写，并非官方历年真题原卷。</div>';
+ '<div style="margin-top:12px;color:#729eaa;font-size:10px;line-height:1.8"></div>';
  document.getElementById('theoryAnsweredCount').textContent='请选择试卷';
  document.getElementById('theorySubmitBtn').disabled=true;
 }
