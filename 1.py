@@ -171,6 +171,37 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .video-demo-entry .demo-left{display:flex;align-items:center;gap:8px}
 .video-demo-entry .demo-play{width:27px;height:27px;border:1px solid rgba(36,224,232,.65);border-radius:50%;display:grid;place-items:center;color:#27e5e8;font-size:12px}
 .video-demo-entry small{display:block;color:#69b9c4;font-size:8px;margin-top:3px}
+
+.theory-entry{margin-top:8px;border-color:rgba(86,180,255,.42);background:linear-gradient(100deg,rgba(30,105,160,.22),rgba(5,38,52,.65))}
+.theory-entry:hover{border-color:#69bfff;background:rgba(30,120,180,.28);box-shadow:0 0 13px rgba(70,170,255,.16)}
+.theory-play{border-color:rgba(100,185,255,.7)!important;color:#7fc8ff!important}
+.theory-modal-mask{display:none;position:absolute;z-index:42;inset:0;background:rgba(0,7,13,.88);align-items:center;justify-content:center;padding:20px}
+.theory-modal-mask.show{display:flex}
+.theory-modal{width:min(940px,96vw);max-height:92vh;overflow:auto;background:linear-gradient(145deg,#092b3b,#061925);border:1px solid rgba(75,184,235,.62);box-shadow:0 0 36px rgba(30,145,210,.2);padding:18px}
+.theory-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(75,184,235,.25)}
+.theory-title{font-size:16px;color:#d9f5ff;letter-spacing:1px}.theory-sub{font-size:10px;color:#75adbf;margin-top:5px}
+.theory-close{width:32px;height:32px;border:1px solid rgba(75,184,235,.4);background:rgba(0,90,130,.2);color:#c7efff;font-size:18px;cursor:pointer}
+.theory-meta{display:flex;flex-wrap:wrap;gap:9px;margin:13px 0;color:#83b8c8;font-size:10px}
+.theory-meta span{padding:6px 9px;border:1px solid rgba(75,184,235,.2);background:rgba(5,39,57,.65);border-radius:4px}
+.theory-progress{height:5px;background:rgba(90,150,170,.16);margin:10px 0 16px;border-radius:5px;overflow:hidden}
+.theory-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#28b8d6,#79d5ff);transition:width .2s}
+.theory-question{padding:14px;margin:0 0 11px;border:1px solid rgba(75,184,235,.2);background:rgba(5,35,52,.62);border-radius:5px}
+.theory-question h3{font-size:12px;color:#d4f1f8;line-height:1.8;margin:0 0 10px}
+.theory-qno{color:#62c8ec;margin-right:7px}
+.theory-option{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;margin-top:6px;border:1px solid rgba(90,160,180,.15);background:rgba(4,24,37,.45);color:#a9d3df;font-size:11px;cursor:pointer;border-radius:4px}
+.theory-option:hover{border-color:rgba(70,190,230,.5);background:rgba(20,95,125,.2)}
+.theory-option input{accent-color:#31c6e2;margin-top:2px}
+.theory-option.correct{border-color:rgba(55,220,160,.55);color:#78edc4;background:rgba(20,130,90,.12)}
+.theory-option.wrong{border-color:rgba(255,105,120,.55);color:#ff9ba6;background:rgba(150,40,55,.12)}
+.theory-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.theory-actions button{padding:9px 16px;border:1px solid rgba(75,184,235,.45);background:rgba(0,100,145,.24);color:#c8f1ff;cursor:pointer;border-radius:4px;font-size:11px}
+.theory-actions button.primary{background:linear-gradient(120deg,#117e9a,#0c526f);border-color:#3bc7e7}
+.theory-actions button:disabled{opacity:.4;cursor:not-allowed}
+.theory-result{display:none;margin-top:15px;padding:17px;border:1px solid rgba(70,200,180,.35);background:rgba(6,54,61,.45);color:#bdebf0;line-height:1.9}
+.theory-result.show{display:block}.theory-result strong{font-size:25px;color:#73e8cb}
+.theory-explain{font-size:10px;color:#8ebbc7;margin-top:5px}
+@media(max-width:760px){.theory-modal-mask{padding:7px}.theory-modal{padding:11px}.theory-actions{flex-wrap:wrap}}
+
 .video-modal-mask{display:none;position:absolute;z-index:30;inset:0;background:rgba(0,7,13,.84);align-items:center;justify-content:center;padding:24px}
 .video-modal-mask.show{display:flex}
 .video-modal{width:min(900px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#092b3b,#061925);border:1px solid rgba(31,219,226,.72);box-shadow:0 0 34px rgba(0,190,210,.24);padding:16px}
@@ -761,6 +792,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div class="demo-left"><div class="demo-play">▶</div><div><b>视频操作演示</b><small>HPY-RS03 实训操作教学</small></div></div>
     <span style="color:#55dce2;font-size:17px">›</span>
   </div>
+  <div class="video-demo-entry theory-entry" onclick="openTheoryExam()">
+    <div class="demo-left"><div class="demo-play theory-play">✎</div><div><b>理论考试 · 真题练习</b><small>数控加工基础知识 · 模拟试卷</small></div></div>
+    <span style="color:#55dce2;font-size:17px">›</span>
+  </div>
 </div>
 
 <div class="panel right">
@@ -922,6 +957,24 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     </div>
     <div class="video-hint">支持播放、暂停、进度拖动、音量调节和全屏。关闭播放器后将返回数字孪生主界面。</div>
   </div>
+</div>
+
+
+<div class="theory-modal-mask" id="theoryExamMask" onclick="closeTheoryExam(event)">
+  <section class="theory-modal" onclick="event.stopPropagation()">
+    <header class="theory-head">
+      <div><div class="theory-title">理论考试 · 真题风格练习</div><div class="theory-sub">数控加工基础知识 · 单项选择题 · 提交后自动判分并显示解析</div></div>
+      <button class="theory-close" onclick="closeTheoryExam()">✕</button>
+    </header>
+    <div class="theory-meta"><span>考试时长：不限时练习</span><span>题目数量：10 题</span><span>每题 10 分</span><span>满分：100 分</span></div>
+    <div class="theory-progress"><i id="theoryProgressBar"></i></div>
+    <div id="theoryQuestionList"></div>
+    <div class="theory-actions">
+      <span id="theoryAnsweredCount" style="font-size:10px;color:#81b8c8">已答 0 / 10 题</span>
+      <div style="display:flex;gap:8px"><button onclick="resetTheoryExam()">重新作答</button><button class="primary" id="theorySubmitBtn" onclick="submitTheoryExam()">提交试卷</button></div>
+    </div>
+    <div class="theory-result" id="theoryExamResult"></div>
+  </section>
 </div>
 
 
@@ -2236,6 +2289,75 @@ function selectDevice(el,n){
     '<p>说明：当前数据为数字孪生演示状态，可接入真实设备数据。</p>');
 }
 function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 56 人，已到课 52 人，已请假 4 人；已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
+
+
+/* ===== 理论考试真题风格练习 =====
+   以下为根据数控加工基础知识编写的模拟练习题，不冒充官方历年真题。
+*/
+const theoryQuestions=[
+ {q:'数控机床开机后，通常应首先执行哪项操作？',o:['直接启动自动加工程序','检查机床状态并进行回参考点操作','立即提高主轴转速','关闭所有安全防护装置'],a:1,e:'开机后应先确认急停、润滑、气压等状态，并按机床要求回参考点，建立机床坐标系。'},
+ {q:'数控加工中，G00 指令通常表示什么？',o:['直线插补切削','顺时针圆弧插补','快速定位','暂停'],a:2,e:'G00 为快速定位指令，通常用于刀具快速移动到指定位置，不作为切削进给使用。'},
+ {q:'数控程序中的 F 字通常用于指定什么参数？',o:['主轴转速','进给速度','刀具编号','坐标系编号'],a:1,e:'F 用于指定进给速度，具体单位取决于机床编程方式及相关设置。'},
+ {q:'工件装夹时，最重要的要求之一是什么？',o:['夹紧力越大越好','只要外观整齐即可','定位可靠、夹紧牢固且不产生明显变形','可以遮挡机床急停按钮'],a:2,e:'装夹应保证定位准确、夹紧可靠，同时避免夹紧力过大导致工件变形。'},
+ {q:'数控加工前进行刀具与工件之间的对刀，主要目的是什么？',o:['确定工件坐标系与刀具位置关系','改变工件材料硬度','提高冷却液浓度','清除程序中的注释'],a:0,e:'对刀用于建立刀具与工件坐标系之间的正确位置关系，保证加工位置准确。'},
+ {q:'加工过程中发现刀具异常振动，较合理的处理方式是什么？',o:['继续加工观察','立即提高进给速度','按安全规程暂停或停止加工并检查原因','用手直接接触旋转刀具'],a:2,e:'出现异常振动应按规程安全停机，检查装夹、刀具、切削参数和设备状态。'},
+ {q:'下列哪项属于数控机床的安全操作要求？',o:['加工时打开防护门观察','机床运行时用手清理切屑','穿戴合适防护用品并确认防护装置有效','设备运行时调整工件装夹'],a:2,e:'应按要求穿戴防护用品，确认防护门、急停和安全互锁有效，禁止运行中进行危险操作。'},
+ {q:'G01 指令通常表示什么？',o:['直线插补','快速定位','主轴停止','程序结束'],a:0,e:'G01 为直线插补指令，刀具按设定进给速度沿直线运动。'},
+ {q:'加工完成后，检查工件尺寸通常应使用什么工具？',o:['扳手','游标卡尺或千分尺等量具','油枪','螺丝刀'],a:1,e:'应根据尺寸精度要求选择游标卡尺、千分尺等合适量具进行检测。'},
+ {q:'数控程序运行前进行空运行或仿真检查，主要作用是什么？',o:['代替所有实际测量','提前发现轨迹、坐标或程序设置错误','自动修复机床机械故障','提高工件材料硬度'],a:1,e:'空运行或仿真可帮助检查程序轨迹、坐标设置和潜在干涉，降低正式加工风险。'}
+];
+let theoryAnswers={};
+let theorySubmitted=false;
+function openTheoryExam(){
+ theoryAnswers={};theorySubmitted=false;
+ document.getElementById('theoryExamMask').classList.add('show');
+ renderTheoryExam();
+}
+function closeTheoryExam(event){
+ if(!event||event.target.id==='theoryExamMask')document.getElementById('theoryExamMask').classList.remove('show');
+}
+function renderTheoryExam(){
+ const list=document.getElementById('theoryQuestionList');
+ list.innerHTML=theoryQuestions.map((item,index)=>{
+  const selected=theoryAnswers[index];
+  return '<article class="theory-question"><h3><span class="theory-qno">第 '+(index+1)+' 题</span>'+item.q+'</h3>'+
+   item.o.map((option,oi)=>{
+    let cls='theory-option';
+    if(theorySubmitted&&oi===item.a)cls+=' correct';
+    else if(theorySubmitted&&selected===oi&&oi!==item.a)cls+=' wrong';
+    return '<label class="'+cls+'"><input type="radio" name="theoryQ'+index+'" value="'+oi+'" '+(selected===oi?'checked':'')+' '+(theorySubmitted?'disabled':'')+' onchange="selectTheoryAnswer('+index+','+oi+')"><span>'+String.fromCharCode(65+oi)+'. '+option+'</span></label>';
+   }).join('')+
+   (theorySubmitted?'<div class="theory-explain">正确答案：'+String.fromCharCode(65+item.a)+'。'+item.e+'</div>':'')+
+   '</article>';
+ }).join('');
+ const count=Object.keys(theoryAnswers).length;
+ document.getElementById('theoryAnsweredCount').textContent='已答 '+count+' / '+theoryQuestions.length+' 题';
+ document.getElementById('theoryProgressBar').style.width=(count/theoryQuestions.length*100)+'%';
+ document.getElementById('theorySubmitBtn').disabled=theorySubmitted;
+ const result=document.getElementById('theoryExamResult');
+ if(!theorySubmitted){result.classList.remove('show');result.innerHTML='';}
+}
+function selectTheoryAnswer(questionIndex,optionIndex){
+ if(theorySubmitted)return;
+ theoryAnswers[questionIndex]=optionIndex;
+ renderTheoryExam();
+}
+function submitTheoryExam(){
+ if(theorySubmitted)return;
+ const unanswered=theoryQuestions.length-Object.keys(theoryAnswers).length;
+ if(unanswered>0&&!confirm('还有 '+unanswered+' 道题未作答，确定提交吗？'))return;
+ let correct=0;
+ theoryQuestions.forEach((q,i)=>{if(theoryAnswers[i]===q.a)correct++;});
+ const score=correct*10;
+ theorySubmitted=true;renderTheoryExam();
+ const result=document.getElementById('theoryExamResult');
+ result.innerHTML='<div>本次练习得分</div><strong>'+score+' 分</strong><div>答对 '+correct+' 题，答错 '+(theoryQuestions.length-correct)+' 题。'+(score>=60?'达到 60 分练习合格线。':'未达到 60 分练习合格线，建议复习错题。')+'</div><div class="theory-explain">本练习题为数控加工基础知识模拟题，供教学练习使用，并非官方考试真题原卷。</div>';
+ result.classList.add('show');
+ document.getElementById('theorySubmitBtn').textContent='已提交';
+}
+function resetTheoryExam(){
+ theoryAnswers={};theorySubmitted=false;renderTheoryExam();
+}
 
 function openVideoDemo(){
   const mask=document.getElementById('videoModal');
