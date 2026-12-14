@@ -652,6 +652,54 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 }
 
 @media(max-width:1100px){.tool-demo-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}}\n@media(max-width:900px){.tool-demo-mask{padding:4px!important}.tool-demo-window{width:99vw!important;height:98vh!important;max-height:98vh!important}.tool-demo-main{grid-template-columns:1fr!important;padding:8px 12px!important}.tool-machine-scene.tool3d-scene{height:48vh!important;min-height:320px!important}.tool-demo-controls{grid-template-columns:1fr!important;padding:9px 12px!important}.tool-demo-timeline{padding:0 12px 10px!important}.tool-demo-footer{padding:9px 12px!important}}
+
+/* ===== 学生真实操作检测：主屏成绩总览与独立报告 ===== */
+.student-top-btn{border-color:rgba(67,225,184,.62)!important;color:#9fffe0!important;background:rgba(17,120,94,.18)!important}
+.student-top-btn:hover{background:rgba(17,150,112,.32)!important}
+.bottom{grid-template-columns:1.15fr .85fr .8fr .8fr .8fr .8fr 1.05fr!important}
+.student-bottom-card strong{color:#6cebd0!important}
+.student-bottom-card small{display:inline-block}
+.student-report-mask,.student-connect-mask{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(1,8,16,.86);backdrop-filter:blur(12px)}
+.student-report-mask.show,.student-connect-mask.show{display:flex}
+.student-report-window,.student-connect-window{width:min(1120px,96vw);max-height:92vh;overflow:auto;border:1px solid rgba(54,218,222,.42);border-radius:12px;background:linear-gradient(145deg,#0b2231,#061521 72%,#0a1d2b);box-shadow:0 28px 100px rgba(0,0,0,.7),0 0 38px rgba(24,200,215,.12);color:#e8fbff}
+.student-report-head,.student-connect-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:19px 22px;border-bottom:1px solid rgba(94,188,201,.18)}
+.student-report-head h2,.student-connect-head h2{margin:0;color:#eaffff;font-size:19px;letter-spacing:1px}
+.student-report-head p,.student-connect-head p{margin:5px 0 0;color:#7faeb9;font-size:10px}
+.student-report-close{width:34px;height:34px;border:1px solid rgba(150,207,218,.22);border-radius:7px;background:#102d3d;color:#bceaf0;cursor:pointer}
+.student-report-content{padding:18px 22px 22px}
+.student-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
+.student-kpi{padding:12px;border:1px solid rgba(64,177,190,.2);border-radius:7px;background:rgba(7,40,54,.65)}
+.student-kpi small{display:block;color:#7daeb8;font-size:10px}
+.student-kpi strong{display:block;margin-top:6px;color:#75f0d0;font-size:23px;font-variant-numeric:tabular-nums}
+.student-feed-status{display:flex;align-items:center;gap:8px;margin:0 0 13px;padding:10px 12px;border:1px solid rgba(64,177,190,.22);border-radius:7px;background:rgba(5,34,47,.62);color:#91c4ce;font-size:11px}
+.student-feed-status i{width:8px;height:8px;flex:none;border-radius:50%;background:#899da4}
+.student-feed-status.connected i{background:#45e0b1;box-shadow:0 0 10px #45e0b1}
+.student-feed-status.error i{background:#ff6575;box-shadow:0 0 10px #ff6575}
+.student-report-table-wrap{overflow:auto;border:1px solid rgba(64,177,190,.2);border-radius:7px}
+.student-report-table{width:100%;border-collapse:collapse;min-width:760px;font-size:11px}
+.student-report-table th{padding:11px 10px;text-align:left;color:#83cbd3;background:rgba(13,59,73,.62);font-weight:700}
+.student-report-table td{padding:10px;border-top:1px solid rgba(84,153,166,.13);color:#c2e4e9}
+.student-report-table tbody tr{cursor:pointer}
+.student-report-table tbody tr:hover{background:rgba(17,113,126,.18)}
+.student-score{color:#69edc5!important;font-weight:800;font-variant-numeric:tabular-nums}
+.student-pass{color:#59e3b7!important}.student-fail{color:#ff8994!important}.student-pending{color:#f4c36e!important}
+.student-empty{padding:28px 14px;text-align:center;color:#759eaa;font-size:12px;line-height:1.9}
+.student-detail{margin-top:14px;padding:14px;border:1px solid rgba(60,185,195,.2);border-radius:7px;background:rgba(5,31,44,.72)}
+.student-detail h3{margin:0 0 10px;color:#d9fbff;font-size:13px}
+.student-detail-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.student-step-card{padding:10px 8px;border:1px solid rgba(76,160,174,.17);border-radius:6px;background:rgba(10,46,59,.58)}
+.student-step-card b{display:block;font-size:10px;color:#b9e5e9}
+.student-step-card span{display:block;margin-top:7px;font-size:10px}
+.student-connect-body{padding:20px 22px 22px}
+.student-connect-body label{display:block;margin:0 0 7px;color:#9ccbd2;font-size:11px}
+.student-connect-body input{width:100%;padding:12px;border:1px solid rgba(64,185,199,.35);border-radius:6px;outline:none;background:#061b29;color:#eaffff;font-size:12px}
+.student-connect-help{margin:13px 0;padding:12px;border:1px solid rgba(65,172,184,.18);border-radius:6px;background:rgba(6,36,49,.62);color:#86aeb8;font-size:10px;line-height:1.8}
+.student-connect-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.student-connect-actions button{padding:9px 15px;border:1px solid rgba(62,205,207,.4);border-radius:5px;background:rgba(8,105,119,.3);color:#cfffff;cursor:pointer}
+.student-connect-actions button.primary{background:linear-gradient(120deg,#117e88,#0c5367);border-color:#24cbd1}
+.student-report-open{border:1px solid rgba(65,224,181,.5)!important;background:rgba(18,112,89,.25)!important;color:#b8ffe8!important}
+@media(max-width:900px){.student-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.student-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{grid-template-columns:repeat(4,minmax(0,1fr))!important;height:auto!important}.student-report-mask,.student-connect-mask{padding:7px}.student-report-window,.student-connect-window{max-height:98vh}}
+
 </style>
 </head>
 <body>
@@ -664,6 +712,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <button class="top-btn" onclick="showPanel('devices')">设备管理</button>
     <button class="top-btn" onclick="showPanel('data')">数据分析</button>
     <button class="top-btn" onclick="showPanel('camera')">视频监控</button>
+    <button class="top-btn student-top-btn" onclick="openStudentReport()">学生实训成绩</button>
     <button class="top-btn" onclick="resetCameraView()">视角复位</button>
     <div class="clock" id="clock"></div>
   </div>
@@ -771,13 +820,17 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <button class="action" id="alarmBtn" onclick="toggleAlarm()">⚠ 设备告警</button>
   <button class="action" id="patrolBtn" onclick="runPatrol()">✓ 一键巡检</button>
   <button class="action" onclick="resetCameraView()">◎ 视角复位</button>
+  <button class="action student-report-open" onclick="openStudentReport()">▤ 学生成绩报告</button>
+  <button class="action" onclick="openStudentConnect()">⌁ 检测数据接入</button>
   <button class="action" onclick="dispatchTask()">⇧ 实训任务下发</button>
 </div>
 <div class="bottom">
- <div class="bottom-card"><label>当前实训任务</label><strong id="task">实训任务 #0826</strong><span class="spark">▰</span></div>
+ <div class="bottom-card"><label>当前实训任务</label><strong id="task">等待下发</strong><span class="spark">▰</span></div>
  <div class="bottom-card"><label>设备总数 / 在线设备</label><strong><span id="bottomDeviceTotal">07</span> / <span id="bottomOnlineCount">02</span></strong><small>台</small></div>
- <div class="bottom-card"><label>今日实训人数</label><strong id="bottomOutput">56</strong><small>人</small></div>
- <div class="bottom-card"><label>平均实训效率</label><strong>96.8</strong><small>%</small></div>
+ <div class="bottom-card student-bottom-card"><label>真实检测学生</label><strong id="studentTotal">--</strong><small>人</small></div>
+ <div class="bottom-card student-bottom-card"><label>已完成测试</label><strong id="studentCompleted">--</strong><small>人</small></div>
+ <div class="bottom-card student-bottom-card"><label>平均成绩</label><strong id="studentAverage">--</strong><small>分</small></div>
+ <div class="bottom-card student-bottom-card"><label>合格率</label><strong id="studentPassRate">--</strong><small>%</small></div>
  <div class="bottom-card"><label>系统运行状态</label><strong id="systemState">待启动</strong><small id="systemStateHint">等待实训任务下发</small></div>
 </div>
 
@@ -869,6 +922,40 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     </div>
     <div class="video-hint">支持播放、暂停、进度拖动、音量调节和全屏。关闭播放器后将返回数字孪生主界面。</div>
   </div>
+</div>
+
+
+<div class="student-report-mask" id="studentReportMask" onclick="closeStudentReport(event)">
+  <section class="student-report-window" onclick="event.stopPropagation()">
+    <header class="student-report-head">
+      <div><h2>学生真实操作检测报告</h2><p id="studentReportSubtitle">等待教师下发实训任务 · 仅展示接入的真实设备操作记录</p></div>
+      <button class="student-report-close" onclick="closeStudentReport()">✕</button>
+    </header>
+    <div class="student-report-content" id="studentReportContent"></div>
+  </section>
+</div>
+<div class="student-connect-mask" id="studentConnectMask" onclick="closeStudentConnect(event)">
+  <section class="student-connect-window" onclick="event.stopPropagation()">
+    <header class="student-connect-head">
+      <div><h2>真实操作数据接入</h2><p>连接实训设备网关 / 教学平台 WebSocket 数据流</p></div>
+      <button class="student-report-close" onclick="closeStudentConnect()">✕</button>
+    </header>
+    <div class="student-connect-body">
+      <label for="studentWsUrl">设备数据网关 WebSocket 地址</label>
+      <input id="studentWsUrl" type="url" placeholder="例如：wss://你的设备网关/ws/student-operations" autocomplete="off">
+      <div class="student-connect-help">
+        <b>数据格式要求（每条操作完成后推送一条 JSON）：</b><br>
+        {"student_id":"2026001","student_name":"张三","device_id":"01","operation":"safety_check","status":"pass","detail":"急停与安全互锁检查通过","timestamp":"2026-12-14T10:30:00+08:00","task_id":"0827"}<br>
+        <b>operation 可用值：</b> safety_check（安全检查）、clamping（工件装夹）、tool_setting（对刀操作）、program_setup（程序设置）、machining_check（加工检查）。<br>
+        <b>说明：</b>需由真实设备控制器、PLC/边缘网关或教学平台将学生身份和操作结果推送到该地址。未连接真实数据源时不生成成绩；建议使用 HTTPS 页面对应的 wss:// 地址。
+      </div>
+      <div class="student-feed-status" id="studentFeedStatus"><i></i><span>尚未连接真实操作数据源</span></div>
+      <div class="student-connect-actions">
+        <button onclick="disconnectStudentFeed()">断开连接</button>
+        <button class="primary" onclick="connectStudentFeed()">连接数据源</button>
+      </div>
+    </div>
+  </section>
 </div>
 
 <div class="modal-mask" id="modalMask" onclick="closePanel(event)"><div class="modal" onclick="event.stopPropagation()"><div class="modal-head"><b id="modalTitle">模块详情</b><button class="close-btn" onclick="closePanel()">✕</button></div><div id="modalBody" class="modal-body"></div></div></div>
@@ -2192,6 +2279,7 @@ function dispatchTask(){
   }
   dispatchInProgress=true;
   taskNo++;
+  startStudentAssessmentTask();
   document.getElementById('task').textContent='实训任务 #'+String(taskNo).padStart(4,'0');
   const button=document.querySelector('.actionbar button[onclick="dispatchTask()"]');
   if(button){button.disabled=true;button.textContent='⏳ 任务下发中';}
@@ -2237,6 +2325,166 @@ function dispatchTask(){
   };
   startNext();
 }
+
+/* ===== 学生真实操作检测逻辑：只接收真实网关推送，不生成演示成绩 ===== */
+let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='';
+const studentStepDefs=[
+  {key:'safety_check',label:'安全检查',aliases:['安全检查','安全确认','safety','safety_check'],score:20},
+  {key:'clamping',label:'工件装夹',aliases:['工件装夹','装夹','clamping','workpiece_clamping'],score:20},
+  {key:'tool_setting',label:'对刀操作',aliases:['对刀操作','对刀','tool_setting','toolsetting'],score:20},
+  {key:'program_setup',label:'程序设置',aliases:['程序设置','程序录入','program_setup','program'],score:20},
+  {key:'machining_check',label:'加工检查',aliases:['加工检查','加工确认','machining_check','inspection'],score:20}
+];
+function escapeStudentHtml(value){
+ return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});
+}
+function setStudentFeedStatus(message,state){
+ const el=document.getElementById('studentFeedStatus');if(!el)return;
+ el.className='student-feed-status'+(state?' '+state:'');
+ const span=el.querySelector('span');if(span)span.textContent=message;
+}
+function startStudentAssessmentTask(){
+ studentTaskActive=true;studentTaskId=String(taskNo).padStart(4,'0');studentRecords=new Map();
+ renderStudentOverview();
+ const subtitle=document.getElementById('studentReportSubtitle');
+ if(subtitle)subtitle.textContent='当前任务 #'+studentTaskId+' · 正在接收真实设备操作记录';
+ toast('学生真实操作检测已开启，等待设备数据上报');
+}
+function normalizeStudentStep(value){
+ const v=String(value||'').trim().toLowerCase();
+ for(const step of studentStepDefs){if(step.aliases.some(a=>String(a).toLowerCase()===v))return step.key;}
+ return '';
+}
+function isStudentOperationPassed(value){
+ if(value===true||value===1)return true;
+ const v=String(value==null?'':value).trim().toLowerCase();
+ return ['pass','passed','success','ok','正常','合格','完成','通过','true','1'].includes(v);
+}
+function renderStudentOverview(){
+ const rows=Array.from(studentRecords.values());
+ const completed=rows.filter(r=>studentStepDefs.every(st=>!!r.steps[st.key]));
+ const passed=completed.filter(r=>studentScore(r)>=60);
+ const avg=completed.length?Math.round(completed.reduce((sum,r)=>sum+studentScore(r),0)/completed.length):null;
+ const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+ set('studentTotal',rows.length?String(rows.length):'--');
+ set('studentCompleted',rows.length?String(completed.length):'--');
+ set('studentAverage',avg===null?'--':String(avg));
+ set('studentPassRate',completed.length?String(Math.round(passed.length/completed.length*100)):'--');
+}
+function studentScore(record){
+ return studentStepDefs.reduce((sum,st)=>sum+(record.steps[st.key]&&record.steps[st.key].passed?st.score:0),0);
+}
+function receiveStudentOperation(payload){
+ if(!studentTaskActive)return;
+ if(!payload||typeof payload!=='object')return;
+ const incomingTask=payload.task_id||payload.taskId||payload.task_no||payload.taskNo;
+ if(incomingTask!=null){
+   const normalized=String(incomingTask).replace(/[^0-9]/g,'');
+   if(normalized&&normalized!==studentTaskId)return;
+ }
+ const studentId=String(payload.student_id||payload.studentId||payload.student_no||'').trim();
+ const studentName=String(payload.student_name||payload.studentName||payload.name||'').trim();
+ const deviceId=String(payload.device_id||payload.deviceId||payload.device||'').trim();
+ const stepKey=normalizeStudentStep(payload.operation||payload.operation_type||payload.action||payload.step);
+ if(!studentId||!stepKey)return;
+ const passed=isStudentOperationPassed(payload.status===undefined?payload.result:payload.status);
+ const now=payload.timestamp||new Date().toISOString();
+ let record=studentRecords.get(studentId);
+ if(!record){
+   record={studentId:studentId,name:studentName||('学生'+studentId),device:deviceId||'--',steps:{},firstAt:now,lastAt:now};
+   studentRecords.set(studentId,record);
+ }
+ if(studentName)record.name=studentName;
+ if(deviceId)record.device=deviceId;
+ record.steps[stepKey]={passed:passed,detail:String(payload.detail||payload.message||(passed?'设备检测通过':'设备检测未通过')),timestamp:now};
+ record.lastAt=now;
+ if(studentStepDefs.every(st=>!!record.steps[st.key])&&!record.completedAt)record.completedAt=now;
+ renderStudentOverview();
+ if(document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+}
+function handleStudentSocketMessage(raw){
+ let data;
+ try{data=JSON.parse(raw);}catch(e){return;}
+ const events=Array.isArray(data)?data:(Array.isArray(data.events)?data.events:[data]);
+ events.forEach(receiveStudentOperation);
+}
+function connectStudentFeed(){
+ const input=document.getElementById('studentWsUrl');
+ const url=(input&&input.value||'').trim();
+ if(!/^wss?:\/\//i.test(url)){setStudentFeedStatus('地址格式不正确，请填写 ws:// 或 wss:// WebSocket 地址','error');return;}
+ if(studentSocket){try{studentSocket.close();}catch(e){}studentSocket=null;}
+ studentSocketUrl=url;
+ setStudentFeedStatus('正在连接真实设备数据网关…','');
+ try{
+   studentSocket=new WebSocket(url);
+   studentSocket.onopen=function(){setStudentFeedStatus('真实数据源已连接 · '+url,'connected');toast('学生操作数据源连接成功');};
+   studentSocket.onmessage=function(event){handleStudentSocketMessage(event.data);};
+   studentSocket.onerror=function(){setStudentFeedStatus('连接发生错误，请检查网关地址、网络及跨域 / TLS 配置','error');};
+   studentSocket.onclose=function(){setStudentFeedStatus('数据源连接已关闭','');};
+ }catch(err){setStudentFeedStatus('连接失败：'+String(err.message||err),'error');}
+}
+function disconnectStudentFeed(){
+ if(studentSocket){try{studentSocket.close();}catch(e){}studentSocket=null;}
+ setStudentFeedStatus('已主动断开真实操作数据源','');
+}
+function openStudentConnect(){
+ const mask=document.getElementById('studentConnectMask');mask.classList.add('show');
+ const input=document.getElementById('studentWsUrl');if(input&&studentSocketUrl)input.value=studentSocketUrl;
+}
+function closeStudentConnect(event){
+ if(!event||event.target.id==='studentConnectMask')document.getElementById('studentConnectMask').classList.remove('show');
+}
+function openStudentReport(){
+ if(!studentTaskActive){toast('请先点击“实训任务下发”，再查看本次学生检测结果');return;}
+ renderStudentReport();
+ document.getElementById('studentReportMask').classList.add('show');
+}
+function closeStudentReport(event){
+ if(!event||event.target.id==='studentReportMask')document.getElementById('studentReportMask').classList.remove('show');
+}
+function renderStudentReport(){
+ const body=document.getElementById('studentReportContent');if(!body)return;
+ const rows=Array.from(studentRecords.values()).sort((a,b)=>studentScore(b)-studentScore(a));
+ const completed=rows.filter(r=>studentStepDefs.every(st=>!!r.steps[st.key]));
+ const passed=completed.filter(r=>studentScore(r)>=60);
+ const avg=completed.length?Math.round(completed.reduce((sum,r)=>sum+studentScore(r),0)/completed.length):'--';
+ const connected=studentSocket&&studentSocket.readyState===WebSocket.OPEN;
+ let html='<div class="student-kpis">'+
+ '<div class="student-kpi"><small>本次检测学生</small><strong>'+rows.length+'</strong></div>'+
+ '<div class="student-kpi"><small>已完成测试</small><strong>'+completed.length+'</strong></div>'+
+ '<div class="student-kpi"><small>已完成学生平均分</small><strong>'+avg+'</strong></div>'+
+ '<div class="student-kpi"><small>合格率（≥60分）</small><strong>'+(completed.length?Math.round(passed.length/completed.length*100)+'%':'--')+'</strong></div></div>'+
+ '<div class="student-feed-status '+(connected?'connected':'')+'"><i></i><span>'+(connected?'真实设备数据流已连接':'真实设备数据流未连接')+' · '+(studentTaskActive?'当前任务 #'+studentTaskId:'尚未下发任务')+'</span></div>';
+ if(!rows.length){
+   html+='<div class="student-empty">当前任务尚未收到学生真实操作记录。<br>请先连接设备数据网关，并让学生在实训设备上完成操作。</div>';
+ }else{
+   html+='<div class="student-report-table-wrap"><table class="student-report-table"><thead><tr><th>学生姓名</th><th>学号</th><th>实训设备</th><th>完成环节</th><th>测试成绩</th><th>测试状态</th><th>最近上报</th></tr></thead><tbody>';
+   rows.forEach(record=>{
+     const count=studentStepDefs.filter(st=>!!record.steps[st.key]).length;
+     const done=count===studentStepDefs.length;
+     const score=studentScore(record);
+     const status=done?(score>=60?'合格':'未合格'):'进行中';
+     const cls=done?(score>=60?'student-pass':'student-fail'):'student-pending';
+     html+='<tr data-student-key="'+escapeStudentHtml(record.studentId)+'"><td>'+escapeStudentHtml(record.name)+'</td><td>'+escapeStudentHtml(record.studentId)+'</td><td>'+escapeStudentHtml(record.device)+'</td><td>'+count+'/5</td><td class="student-score">'+(done?score:'--')+'</td><td class="'+cls+'">'+status+'</td><td>'+escapeStudentHtml(record.lastAt)+'</td></tr>';
+   });
+   html+='</tbody></table></div><div class="student-detail" id="studentDetailPanel"><div class="student-empty">点击上方学生记录，查看五个实训环节的逐项检测结果。</div></div>';
+ }
+ body.innerHTML=html;
+ body.querySelectorAll('tr[data-student-key]').forEach(row=>row.addEventListener('click',function(){openStudentDetail(this.getAttribute('data-student-key'));}));
+}
+function openStudentDetail(studentId){
+ const record=studentRecords.get(studentId),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
+ const score=studentScore(record),done=studentStepDefs.every(st=>!!record.steps[st.key]);
+ let html='<h3>'+escapeStudentHtml(record.name)+' · 学号 '+escapeStudentHtml(record.studentId)+' · '+(done?'总分 '+score+' 分':'测试进行中')+'</h3><div class="student-detail-grid">';
+ studentStepDefs.forEach(st=>{
+   const result=record.steps[st.key];
+   html+='<div class="student-step-card"><b>'+st.label+'（20分）</b><span class="'+(result?(result.passed?'student-pass':'student-fail'):'student-pending')+'">'+(result?(result.passed?'通过':'未通过'):'待检测')+'</span><small>'+escapeStudentHtml(result?result.detail:'等待设备上报')+'</small></div>';
+ });
+ html+='</div><div style="margin-top:10px;color:#729eaa;font-size:10px">设备：'+escapeStudentHtml(record.device)+'　首次记录：'+escapeStudentHtml(record.firstAt)+'　最近记录：'+escapeStudentHtml(record.lastAt)+'</div>';
+ panel.innerHTML=html;
+}
+renderStudentOverview();
+
 function drawLineChart(id,values,color){const c=document.getElementById(id),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(60,135,151,.25)';ctx.lineWidth=1;for(let y=20;y<h;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}const max=Math.max(...values)+10,min=Math.min(...values)-10;ctx.beginPath();values.forEach((v,i)=>{const x=15+i*(w-30)/(values.length-1),y=h-18-(v-min)/(max-min)*(h-38);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.strokeStyle=color;ctx.lineWidth=3;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;values.forEach((v,i)=>{const x=15+i*(w-30)/(values.length-1),y=h-18-(v-min)/(max-min)*(h-38);ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fillStyle='#b9ffff';ctx.fill();});}
 function drawBars(id,values){const c=document.getElementById(id),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.font='10px Arial';values.forEach((v,i)=>{const bw=31,gap=23,x=12+i*(bw+gap),bh=v/100*(h-35),y=h-22-bh;ctx.fillStyle='#12bfd2';ctx.shadowColor='#10cddd';ctx.shadowBlur=7;ctx.fillRect(x,y,bw,bh);ctx.shadowBlur=0;ctx.fillStyle='#9edee5';ctx.fillText(v+'%',x,y-5);});}
 drawLineChart('loadChart',[38,45,57,53,69,74,66,82,88,73,79],'#22dce8');
