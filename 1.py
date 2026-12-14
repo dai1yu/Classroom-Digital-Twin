@@ -963,7 +963,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 <div class="theory-modal-mask" id="theoryExamMask" onclick="closeTheoryExam(event)">
   <section class="theory-modal" onclick="event.stopPropagation()">
     <header class="theory-head">
-      <div><div class="theory-title">理论考试 · 真题风格练习</div><div class="theory-sub">数控加工基础知识 · 单项选择题 · 提交后自动判分并显示解析</div></div>
+      <div><div class="theory-title">理论考试 · 多套试卷练习</div><div class="theory-sub">5 套不同试卷可选 · 单项选择题 · 提交后自动判分并显示解析</div></div>
       <button class="theory-close" onclick="closeTheoryExam()">✕</button>
     </header>
     <div class="theory-meta"><span>考试时长：不限时练习</span><span>题目数量：10 题</span><span>每题 10 分</span><span>满分：100 分</span></div>
@@ -971,7 +971,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <div id="theoryQuestionList"></div>
     <div class="theory-actions">
       <span id="theoryAnsweredCount" style="font-size:10px;color:#81b8c8">已答 0 / 10 题</span>
-      <div style="display:flex;gap:8px"><button onclick="resetTheoryExam()">重新作答</button><button class="primary" id="theorySubmitBtn" onclick="submitTheoryExam()">提交试卷</button></div>
+      <div style="display:flex;gap:8px"><button onclick="renderTheorySelection()">返回选卷</button><button onclick="resetTheoryExam()">重新作答</button><button class="primary" id="theorySubmitBtn" onclick="submitTheoryExam()">提交试卷</button></div>
     </div>
     <div class="theory-result" id="theoryExamResult"></div>
   </section>
@@ -2294,29 +2294,111 @@ function showPanel(type){const title=document.getElementById('modalTitle'),body=
 /* ===== 理论考试真题风格练习 =====
    以下为根据数控加工基础知识编写的模拟练习题，不冒充官方历年真题。
 */
-const theoryQuestions=[
- {q:'数控机床开机后，通常应首先执行哪项操作？',o:['直接启动自动加工程序','检查机床状态并进行回参考点操作','立即提高主轴转速','关闭所有安全防护装置'],a:1,e:'开机后应先确认急停、润滑、气压等状态，并按机床要求回参考点，建立机床坐标系。'},
- {q:'数控加工中，G00 指令通常表示什么？',o:['直线插补切削','顺时针圆弧插补','快速定位','暂停'],a:2,e:'G00 为快速定位指令，通常用于刀具快速移动到指定位置，不作为切削进给使用。'},
- {q:'数控程序中的 F 字通常用于指定什么参数？',o:['主轴转速','进给速度','刀具编号','坐标系编号'],a:1,e:'F 用于指定进给速度，具体单位取决于机床编程方式及相关设置。'},
- {q:'工件装夹时，最重要的要求之一是什么？',o:['夹紧力越大越好','只要外观整齐即可','定位可靠、夹紧牢固且不产生明显变形','可以遮挡机床急停按钮'],a:2,e:'装夹应保证定位准确、夹紧可靠，同时避免夹紧力过大导致工件变形。'},
- {q:'数控加工前进行刀具与工件之间的对刀，主要目的是什么？',o:['确定工件坐标系与刀具位置关系','改变工件材料硬度','提高冷却液浓度','清除程序中的注释'],a:0,e:'对刀用于建立刀具与工件坐标系之间的正确位置关系，保证加工位置准确。'},
- {q:'加工过程中发现刀具异常振动，较合理的处理方式是什么？',o:['继续加工观察','立即提高进给速度','按安全规程暂停或停止加工并检查原因','用手直接接触旋转刀具'],a:2,e:'出现异常振动应按规程安全停机，检查装夹、刀具、切削参数和设备状态。'},
- {q:'下列哪项属于数控机床的安全操作要求？',o:['加工时打开防护门观察','机床运行时用手清理切屑','穿戴合适防护用品并确认防护装置有效','设备运行时调整工件装夹'],a:2,e:'应按要求穿戴防护用品，确认防护门、急停和安全互锁有效，禁止运行中进行危险操作。'},
- {q:'G01 指令通常表示什么？',o:['直线插补','快速定位','主轴停止','程序结束'],a:0,e:'G01 为直线插补指令，刀具按设定进给速度沿直线运动。'},
- {q:'加工完成后，检查工件尺寸通常应使用什么工具？',o:['扳手','游标卡尺或千分尺等量具','油枪','螺丝刀'],a:1,e:'应根据尺寸精度要求选择游标卡尺、千分尺等合适量具进行检测。'},
- {q:'数控程序运行前进行空运行或仿真检查，主要作用是什么？',o:['代替所有实际测量','提前发现轨迹、坐标或程序设置错误','自动修复机床机械故障','提高工件材料硬度'],a:1,e:'空运行或仿真可帮助检查程序轨迹、坐标设置和潜在干涉，降低正式加工风险。'}
+
+const theoryPapers=[
+ {id:'A',title:'第一套：数控基础与编程',tag:'基础入门',level:'基础',questions:[
+  ['数控机床开机后，通常应首先执行哪项操作？',['直接启动自动加工程序','检查机床状态并按要求回参考点','立即提高主轴转速','关闭安全防护装置'],1,'开机后先确认急停、润滑、气压等状态，并按机床要求回参考点。'],
+  ['G00 指令通常表示什么？',['直线插补切削','顺时针圆弧插补','快速定位','程序暂停'],2,'G00 为快速定位指令，不作为常规切削进给指令。'],
+  ['数控程序中的 F 字通常指定什么？',['主轴转速','进给速度','刀具编号','坐标系编号'],1,'F 用于指定进给速度，单位取决于编程方式。'],
+  ['G01 指令通常表示什么？',['直线插补','快速定位','主轴停止','程序结束'],0,'G01 为直线插补，刀具按设定进给速度沿直线运动。'],
+  ['数控程序中的 S 字通常表示什么？',['刀具长度','主轴转速','进给倍率','工件编号'],1,'S 通常用于指定主轴转速。'],
+  ['M03 指令通常用于控制什么？',['主轴正转','主轴反转','冷却液关闭','程序结束'],0,'常见数控系统中 M03 表示主轴正转。'],
+  ['程序中的绝对坐标编程常用哪一个指令？',['G91','G90','G04','M05'],1,'G90 通常表示绝对值编程，G91 通常表示增量值编程。'],
+  ['加工程序中，M30 通常表示什么？',['主轴启动','程序结束并复位','刀具补偿取消','冷却液开启'],1,'M30 常用于程序结束并返回程序起始状态。'],
+  ['数控机床坐标轴方向与位置基准通常由什么建立？',['回参考点操作','更换刀具','清理切屑','关闭显示屏'],0,'回参考点可建立机床坐标系的位置基准。'],
+  ['程序运行前进行图形仿真的主要作用是什么？',['替代工件测量','检查刀具轨迹及潜在干涉','改变材料硬度','自动修复机械故障'],1,'仿真可提前检查轨迹、坐标设置及可能的碰撞干涉。']
+ ]},
+ {id:'B',title:'第二套：安全操作与设备维护',tag:'安全规范',level:'基础',questions:[
+  ['机床加工时，防护门应处于什么状态？',['保持打开便于观察','按设备要求关闭并确认互锁有效','用工具顶住门开关','加工中随时伸手调整'],1,'加工时应按安全规程关闭防护门，确保安全互锁有效。'],
+  ['发现急停按钮或安全互锁失效，应如何处理？',['继续低速加工','安排同学看护后加工','停止使用并报告检修','屏蔽安全互锁'],2,'安全装置失效时不得继续作业，应停机并报告处理。'],
+  ['清理机床切屑时，正确做法是什么？',['用手直接抓取','使用合适的专用工具并遵守停机要求','机床高速运行时清理','用压缩空气对人吹扫'],1,'清理切屑应使用专用工具，遵守停机和防护要求。'],
+  ['加工中听到异常撞击声，首先应怎样做？',['加快进给尽快完成','按规程安全暂停或停机检查','用手扶住工件','忽略声音继续运行'],1,'异常声响可能意味着碰撞或故障，应安全停机检查原因。'],
+  ['操作旋转设备时，衣着应注意什么？',['佩戴松散围巾','袖口宽松','避免宽松衣物并按要求束好长发','佩戴悬挂饰物'],2,'应避免衣物、头发或饰物卷入旋转部件。'],
+  ['机床维护保养前，应重点确认什么？',['设备已按规程停机并隔离能源','主轴保持高速','防护门打开即可','程序仍在自动运行'],0,'维护前应停机并按规定执行能源隔离，防止意外启动。'],
+  ['冷却液飞溅或泄漏时，合理处理方式是什么？',['不作处理','按规定清理并检查泄漏原因','用手擦拭旋转部位','继续加工直到结束'],1,'应按现场规程处理泄漏，并检查冷却系统及防滑风险。'],
+  ['使用量具测量工件前，通常应注意什么？',['工件必须处于旋转状态','按要求停止运动并清洁测量面','用量具敲击工件','忽略量具量程'],1,'测量前应确保工件安全静止，测量面清洁且量具适用。'],
+  ['设备出现报警时，正确做法是什么？',['直接屏蔽报警','记录报警信息并按手册排查','反复强制启动','拔掉传感器'],1,'应记录报警内容，按设备说明和安全流程处理。'],
+  ['发生人员受伤或险情时，首先应做什么？',['继续完成当前程序','优先确保人员安全并启动现场应急流程','自行拆卸设备','隐瞒事故'],1,'应立即确保人员安全，按现场应急预案报告和处置。']
+ ]},
+ {id:'C',title:'第三套：工件装夹与刀具对刀',tag:'工艺准备',level:'进阶',questions:[
+  ['工件装夹的首要要求是什么？',['夹紧力越大越好','定位准确、夹紧可靠且避免变形','只考虑装夹速度','遮挡机床急停按钮'],1,'装夹应定位准确、夹紧可靠，并避免夹紧力导致工件变形。'],
+  ['对刀操作的主要目的是什么？',['改变材料硬度','建立刀具与工件坐标系的位置关系','清除程序注释','改变主轴方向'],1,'对刀用于确定刀具相对工件坐标系的位置关系。'],
+  ['工件基准面有毛刺时，可能造成什么问题？',['坐标自动修正','定位不可靠和测量误差','主轴自动停止','刀具寿命必然增加'],1,'毛刺会影响定位贴合，导致装夹和测量误差。'],
+  ['刀具长度补偿主要用于补偿什么？',['刀具长度差异','工件颜色差异','冷却液温度','主轴噪声'],0,'刀具长度补偿用于修正不同刀具长度带来的 Z 向位置差异。'],
+  ['装夹薄壁工件时，应特别注意什么？',['使用过大夹紧力','合理支撑并控制夹紧力，防止变形','只夹持一个角','取消定位基准'],1,'薄壁件刚性较弱，应合理支撑并控制夹紧力。'],
+  ['更换刀具后，通常需要重新确认什么？',['刀具补偿和相关参数','显示器亮度','机床颜色','操作员工号格式'],0,'更换刀具后应核对刀具号、长度/半径补偿等参数。'],
+  ['对刀过程中发现刀具与工件位置异常，应如何处理？',['强行执行加工','停止操作并重新核对对刀步骤','提高主轴转速','忽略偏差'],1,'位置异常应停止后核查对刀基准、偏置和操作步骤。'],
+  ['工件定位时使用基准面，主要为了什么？',['让工件外观更亮','建立稳定、可重复的位置参考','增加切削热量','减少程序行数'],1,'基准面为工件定位提供统一参考，保证加工位置一致。'],
+  ['刀具伸出长度过长，可能带来什么影响？',['刚性下降、振动风险增加','自动提高精度','切削力消失','工件无需夹紧'],0,'刀具悬伸过长会降低系统刚性，增加振动和变形风险。'],
+  ['装夹完成后，正式加工前应检查什么？',['夹紧状态、干涉空间及坐标设置','只检查工件颜色','只检查照明','无需检查即可运行'],0,'应确认夹紧可靠、刀具路径无干涉且坐标与程序设置正确。']
+ ]},
+ {id:'D',title:'第四套：切削参数与加工工艺',tag:'加工工艺',level:'进阶',questions:[
+  ['切削速度主要与哪些因素有关？',['工件材料、刀具材料及加工条件','屏幕分辨率','操作台颜色','程序文件名'],0,'切削速度需结合工件材料、刀具材料和加工条件选择。'],
+  ['进给量设置过大，可能导致什么？',['切削负荷增大、表面质量下降','刀具永不磨损','机床功率需求为零','加工时间必然变长'],0,'进给量过大可能增加切削力、振动和表面粗糙度。'],
+  ['粗加工通常优先考虑什么？',['高效率去除余量并保证合理工艺安全','只追求镜面表面','完全不留余量','取消工件装夹'],0,'粗加工主要高效去除大部分余量，同时保证工艺安全和稳定。'],
+  ['精加工通常更关注什么？',['尺寸精度和表面质量','尽可能大的切深','忽略刀具磨损','不检查尺寸'],0,'精加工通常关注尺寸精度、形位精度和表面质量。'],
+  ['切削液的常见作用不包括哪一项？',['冷却','润滑','排屑辅助','替代工件夹紧'],3,'切削液可冷却、润滑和辅助排屑，不能替代夹紧装置。'],
+  ['刀具磨损严重时，可能出现什么现象？',['尺寸偏差和表面质量变差','加工精度自动提高','切削力必然为零','工件自动定位'],0,'刀具磨损会影响切削状态、尺寸精度和表面质量。'],
+  ['加工中出现积屑瘤，可能影响什么？',['切削刃状态和工件表面质量','机床网络名称','工件标签字体','急停按钮颜色'],0,'积屑瘤会改变实际切削刃形态，影响表面质量和尺寸。'],
+  ['选择切削参数时，正确做法是什么？',['不考虑刀具厂商建议','结合材料、刀具、机床能力和工艺要求','所有材料使用同一参数','参数越高越好'],1,'参数应综合材料、刀具、机床刚性及加工要求合理选择。'],
+  ['加工中工件表面出现明显振纹，应重点检查什么？',['装夹刚性、刀具状态和切削参数','键盘布局','屏幕壁纸','操作员头像'],0,'振纹可能与系统刚性、刀具磨损或切削参数不合理有关。'],
+  ['加工余量的设置应考虑什么？',['前后工序能力和最终精度要求','随机设定','仅看工件颜色','与工艺无关'],0,'加工余量应结合毛坯、工序安排、变形及最终精度要求确定。']
+ ]},
+ {id:'E',title:'第五套：质量检测与综合应用',tag:'质量检验',level:'综合',questions:[
+  ['测量外径尺寸常用哪种量具？',['外径千分尺或游标卡尺','角尺以外的任何工具','油枪','扳手'],0,'外径尺寸可按精度要求选用外径千分尺或游标卡尺。'],
+  ['测量结果超出图纸公差范围，正确做法是什么？',['直接交付','记录结果并按质量流程隔离、复核和处理','修改量具读数','隐瞒偏差'],1,'超差件应记录并按质量流程复核、标识和处置。'],
+  ['加工首件检验的主要目的是什么？',['确认工艺和程序能否稳定满足要求','替代所有后续检验','减少图纸内容','提高主轴转速'],0,'首件检验用于验证工艺、程序和装夹等是否满足质量要求。'],
+  ['游标卡尺读数前，应注意什么？',['检查零位并确认测量面清洁','随意倾斜测量','用力夹到工件变形','忽略量程'],0,'测量前检查零位、量程和测量面状态，可减少测量误差。'],
+  ['同一尺寸多次测量结果差异较大，可能说明什么？',['测量方法、定位或工件状态不稳定','工件自动合格','量具无需校验','尺寸公差自动扩大'],0,'重复性差可能来自测量方法、定位、温度或量具状态等因素。'],
+  ['加工完成后，工件去毛刺应注意什么？',['保护基准面和已加工表面','随意磨掉尺寸边缘','不做任何防护','在机床运行时徒手处理'],0,'去毛刺应避免损伤基准面、精加工表面和锐边尺寸。'],
+  ['形位公差主要用于控制什么？',['形状和位置误差','材料颜色','工件重量标签','机床电压显示格式'],0,'形位公差用于限制实际要素的形状、方向、位置和跳动等误差。'],
+  ['质量记录中最重要的是保证什么？',['数据真实、可追溯','只记录合格件','允许事后随意修改','不写检验依据'],0,'质量记录应真实、完整并可追溯，便于分析和质量管理。'],
+  ['发现加工尺寸呈持续偏移趋势，应如何处理？',['分析刀具磨损、热变形及坐标偏置等原因','继续不检查','直接删除检测记录','放宽图纸要求'],0,'持续偏移可能与刀具磨损、热变形或坐标偏置变化有关，应查明原因。'],
+  ['最终检验时，检验依据通常是什么？',['产品图样、技术要求和检验规范','个人感觉','工件颜色','设备开机时间'],0,'最终检验应依据图样、技术要求和适用检验规范进行。']
+ ]}
 ];
+let theoryQuestions=theoryPapers[0].questions.map(q=>({q:q[0],o:q[1],a:q[2],e:q[3]}));
+let activeTheoryPaper=theoryPapers[0];
 let theoryAnswers={};
 let theorySubmitted=false;
 function openTheoryExam(){
- theoryAnswers={};theorySubmitted=false;
+ theoryAnswers={};theorySubmitted=false;activeTheoryPaper=null;
  document.getElementById('theoryExamMask').classList.add('show');
+ renderTheorySelection();
+}
+function renderTheorySelection(){
+ const list=document.getElementById('theoryQuestionList');
+ document.querySelector('.theory-meta').innerHTML='<span>可选试卷：5 套</span><span>每套 10 题</span><span>每题 10 分</span><span>满分 100 分</span>';
+ document.querySelector('.theory-progress').style.display='none';
+ document.querySelector('.theory-actions').style.display='none';
+ document.getElementById('theoryExamResult').classList.remove('show');
+ list.innerHTML='<div style="margin:8px 0 14px;color:#8fc6d5;font-size:11px">请选择一套试卷开始答题。每套题目独立，提交后显示本套答案与解析。</div>'+
+ theoryPapers.map(p=>'<button type="button" onclick="selectTheoryPaper(\''+p.id+'\')" style="display:block;width:100%;text-align:left;margin:9px 0;padding:15px;border:1px solid rgba(75,184,235,.3);border-radius:6px;background:linear-gradient(100deg,rgba(14,75,100,.5),rgba(5,30,44,.75));color:#d9f5ff;cursor:pointer"><b style="font-size:13px">'+p.title+'</b><div style="display:flex;gap:8px;margin-top:7px;color:#83b8c8;font-size:10px"><span>'+p.tag+'</span><span>难度：'+p.level+'</span><span>10 道单选题</span><span>100 分</span></div></button>').join('')+
+ '<div style="margin-top:12px;color:#729eaa;font-size:10px;line-height:1.8">说明：以上为数控加工知识模拟练习卷，采用考试真题风格编写，并非官方历年真题原卷。</div>';
+ document.getElementById('theoryAnsweredCount').textContent='请选择试卷';
+ document.getElementById('theorySubmitBtn').disabled=true;
+}
+function selectTheoryPaper(paperId){
+ activeTheoryPaper=theoryPapers.find(p=>p.id===paperId);
+ if(!activeTheoryPaper)return;
+ theoryQuestions=activeTheoryPaper.questions.map(q=>({q:q[0],o:q[1],a:q[2],e:q[3]}));
+ theoryAnswers={};theorySubmitted=false;
+ document.querySelector('.theory-meta').innerHTML='<span>'+activeTheoryPaper.title+'</span><span>10 道单选题</span><span>每题 10 分</span><span>满分 100 分</span>';
+ document.querySelector('.theory-progress').style.display='block';
+ document.querySelector('.theory-actions').style.display='flex';
+ document.getElementById('theorySubmitBtn').disabled=false;
+ document.getElementById('theorySubmitBtn').textContent='提交试卷';
  renderTheoryExam();
 }
 function closeTheoryExam(event){
  if(!event||event.target.id==='theoryExamMask')document.getElementById('theoryExamMask').classList.remove('show');
 }
 function renderTheoryExam(){
+ if(!activeTheoryPaper){renderTheorySelection();return;}
+ document.querySelector('.theory-progress').style.display='block';
+ document.querySelector('.theory-actions').style.display='flex';
+ document.getElementById('theorySubmitBtn').disabled=theorySubmitted;
+
  const list=document.getElementById('theoryQuestionList');
  list.innerHTML=theoryQuestions.map((item,index)=>{
   const selected=theoryAnswers[index];
