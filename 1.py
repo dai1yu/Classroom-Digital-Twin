@@ -3073,7 +3073,14 @@ function closeStudentConnect(event){
  if(!event||event.target.id==='studentConnectMask')document.getElementById('studentConnectMask').classList.remove('show');
 }
 function openStudentReport(){
- if(!studentTaskActive){toast('请先点击“实训任务下发”，再查看本次学生检测结果');return;}
+ if(!studentTaskActive){
+  if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生'){
+   toast('等待老师下发实训任务');
+  }else{
+   toast('请先点击“实训任务下发”，再查看本次学生检测结果');
+  }
+  return;
+ }
  renderStudentReport();
  document.getElementById('studentReportMask').classList.add('show');
 }
