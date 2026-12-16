@@ -7,6 +7,7 @@
 """
 import streamlit as st
 import streamlit.components.v1 as components
+import json
 
 st.set_page_config(
     page_title="课堂教学数字孪生平台",
@@ -14,6 +15,13 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+
+# 登录账号配置：后续可直接修改账号和密码。
+# 注意：此文件位于公开 GitHub 仓库时，这些初始凭据也会公开。
+LOGIN_ACCOUNTS = {
+    "teacher": {"password": "teacher123", "role": "教师"},
+    "student": {"password": "student123", "role": "学生"},
+}
 
 st.markdown("""
 <style>
@@ -731,6 +739,37 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .student-report-open{border:1px solid rgba(65,224,181,.5)!important;background:rgba(18,112,89,.25)!important;color:#b8ffe8!important}
 @media(max-width:900px){.student-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.student-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{grid-template-columns:repeat(4,minmax(0,1fr))!important;height:auto!important}.student-report-mask,.student-connect-mask{padding:7px}.student-report-window,.student-connect-window{max-height:98vh}}
 
+
+/* 登录层：保留原数字孪生场景在底层显示，
+<div id="dt-login-mask">
+  <form id="dt-login-card" autocomplete="off">
+    <p class="dt-login-kicker">CLASSROOM DIGITAL TWIN</p>
+    <h1>课堂教学数字孪生平台</h1>
+    <p class="dt-login-sub">智能制造实训教学管理系统</p>
+    <label for="dt-login-user">登录账号</label>
+    <input id="dt-login-user" name="username" type="text" placeholder="请输入教师或学生账号" autocomplete="username" required>
+    <label for="dt-login-password">登录密码</label>
+    <input id="dt-login-password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+    <button id="dt-login-submit" type="submit">登 录 平 台</button>
+    <p id="dt-login-error" role="alert"></p>
+    <p id="dt-login-foot">教师与学生使用各自的账号登录</p>
+  </form>
+</div>
+并通过毛玻璃遮罩模糊背景 */
+#dt-login-mask{position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(1,12,24,.48);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#dt-login-card{width:min(430px,94vw);padding:34px 32px 28px;border:1px solid rgba(48,224,239,.38);border-radius:18px;background:linear-gradient(145deg,rgba(5,29,48,.96),rgba(3,17,32,.94));box-shadow:0 0 48px rgba(0,214,235,.16),0 24px 80px rgba(0,0,0,.48);color:#e8fbff}
+#dt-login-card .dt-login-kicker{margin:0 0 9px;color:#38dce8;font-size:11px;letter-spacing:3px;text-align:center}
+#dt-login-card h1{margin:0 0 8px;text-align:center;font-size:25px;font-weight:700;letter-spacing:2px;color:#f0fdff}
+#dt-login-card .dt-login-sub{margin:0 0 27px;text-align:center;color:#8dbbc8;font-size:12px;letter-spacing:1px}
+#dt-login-card label{display:block;margin:15px 0 7px;color:#b9dce5;font-size:13px}
+#dt-login-card input{display:block;width:100%;height:44px;padding:0 13px;border:1px solid rgba(83,174,194,.38);border-radius:8px;outline:none;background:rgba(1,13,25,.82);color:#effcff;font-size:14px}
+#dt-login-card input:focus{border-color:#27dbe7;box-shadow:0 0 0 3px rgba(39,219,231,.12)}
+#dt-login-submit{width:100%;height:45px;margin-top:23px;border:0;border-radius:8px;background:linear-gradient(90deg,#087eaa,#10bfc9);color:white;font-size:15px;font-weight:700;letter-spacing:3px;cursor:pointer}
+#dt-login-submit:hover{filter:brightness(1.12)}
+#dt-login-error{min-height:19px;margin:11px 0 0;text-align:center;color:#ff8e8e;font-size:12px}
+#dt-login-foot{margin:16px 0 0;text-align:center;color:#668b99;font-size:11px}
+#dt-current-role{display:inline-block;margin-left:12px;padding:3px 9px;border:1px solid rgba(39,219,231,.45);border-radius:12px;color:#7cebf0;font-size:11px;vertical-align:middle}
+@media(max-width:520px){#dt-login-card{padding:27px 22px}}
 </style>
 </head>
 <body>
@@ -4178,7 +4217,37 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     if(k==='Escape'){closeSim();return true;}
     if(e.ctrlKey||e.altKey||e.metaKey)return false;
     if(k==='Enter'){hitKey('⏎');return true;}
-    if(k==='Backspace'){hitKey('⌫');return true;}
+    if(k==='Backspace'){hitK
+<script>
+(function(){
+  const LOGIN_ACCOUNTS = __DT_LOGIN_ACCOUNTS__;
+  const mask = document.getElementById('dt-login-mask');
+  const form = document.getElementById('dt-login-card');
+  const error = document.getElementById('dt-login-error');
+  if(!mask || !form) return;
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+    const username = document.getElementById('dt-login-user').value.trim();
+    const password = document.getElementById('dt-login-password').value;
+    const account = LOGIN_ACCOUNTS[username];
+    if(!account || account.password !== password){
+      error.textContent = '账号或密码错误，请重新输入。';
+      document.getElementById('dt-login-password').value = '';
+      return;
+    }
+    window.digitalTwinUser = {username:username, role:account.role};
+    mask.style.display = 'none';
+    const brand = document.querySelector('.brand');
+    if(brand && !document.getElementById('dt-current-role')){
+      const role = document.createElement('span');
+      role.id = 'dt-current-role';
+      role.textContent = account.role + '已登录';
+      brand.appendChild(role);
+    }
+  });
+})();
+</script>
+ey('⌫');return true;}
     if(k==='Delete'){hitKey('取消');return true;}
     if(k===' '){hitKey('单位');return true;}
     if(k.length===1){
@@ -4252,5 +4321,6 @@ _VIDEO_URL = (
     "main/%E6%93%8D%E4%BD%9C%E6%BC%94%E7%A4%BA.mp4"
 )
 html = html.replace("__VIDEO_DATA_URL__", _VIDEO_URL)
+html = html.replace("__DT_LOGIN_ACCOUNTS__", json.dumps(LOGIN_ACCOUNTS, ensure_ascii=False))
 
 components.html(html, height=960, scrolling=False)
