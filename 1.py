@@ -945,7 +945,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <button class="action" id="patrolBtn" onclick="runPatrol()">✓ 一键巡检</button>
   <button class="action" onclick="resetCameraView()">◎ 视角复位</button>
   <button class="action student-report-open" onclick="openStudentReport()">▤ 成绩总览 / 详细报告</button>
-  <button class="action" onclick="openStudentConnect()">⌁ 检测数据接入</button>
+  <button class="action teacher-only-action" id="studentConnectBtn" onclick="openStudentConnect()">⌁ 检测数据接入（教师）</button>
   <button class="action role-disabled" id="dispatchTaskBtn" aria-disabled="true" title="请教师登录后下发任务" onclick="dispatchTask()">⇧ 实训任务下发（教师）</button>
 </div>
 <div class="bottom">
@@ -2566,6 +2566,27 @@ function updateEquipmentCounters(){
   set('deviceTotal',total);set('onlineCount',online);set('readyCount',ready);set('inspectCount',inspecting);
   set('bottomDeviceTotal',total);set('bottomOnlineCount',online);
 }
+let applyingSharedDeviceState=false;
+const classroomSyncKey='dt_classroom_shared_state_v1';
+let classroomChannel=null;
+try{if('BroadcastChannel' in window)classroomChannel=new BroadcastChannel('dt-classroom-sync-v1');}catch(e){}
+function publishSharedDeviceStates(){
+ if(applyingSharedDeviceState)return;
+ const states=[...document.querySelectorAll('#equipmentList .device')].map(el=>({id:el.dataset.device,state:el.classList.contains('running')?'running':el.classList.contains('inspect')?'inspect':'ready'}));
+ try{localStorage.setItem(classroomSyncKey,JSON.stringify({type:'devices',states:states,at:Date.now()}));}catch(e){}
+ if(classroomChannel)try{classroomChannel.postMessage({type:'devices',states:states,at:Date.now()});}catch(e){}
+}
+function applySharedDeviceStates(states){
+ if(!Array.isArray(states))return;
+ applyingSharedDeviceState=true;
+ states.forEach(item=>{
+  const el=document.querySelector('#equipmentList .device[data-device="'+String(item.id).replace(/[^0-9]/g,'')+'"]');
+  if(!el)return;
+  const state=['running','ready','inspect'].includes(item.state)?item.state:'ready';
+  setDeviceState(el,state,state==='running'?'运行中':state==='inspect'?'待检查':'正常·待运行');
+ });
+ applyingSharedDeviceState=false;
+}
 function setDeviceState(device,state,label){
   if(!device)return;
   device.classList.remove('running','ready','inspect','starting');
@@ -2578,6 +2599,7 @@ function setDeviceState(device,state,label){
     badge.textContent=label;
   }
   updateEquipmentCounters();
+  if(!applyingSharedDeviceState)publishSharedDeviceStates();
 setToolSetterState('green','绿灯：刀尖靠近但未触碰对刀面，处于安全接近区间。');
 }
 function updateDevice04Ready(){
@@ -2901,6 +2923,34 @@ const studentStepDefs=[
   {key:'program_setup',label:'程序设置',aliases:['程序设置','程序录入','program_setup','program'],score:20},
   {key:'machining_check',label:'加工检查',aliases:['加工检查','加工确认','machining_check','inspection'],score:20}
 ];
+function publishSharedStudentState(){
+ const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,records:Array.from(studentRecords.values()),at:Date.now()};
+ try{localStorage.setItem(classroomSyncKey,JSON.stringify(payload));}catch(e){}
+ if(classroomChannel)try{classroomChannel.postMessage(payload);}catch(e){}
+}
+function applySharedStudentState(payload){
+ if(!payload||payload.type!=='student-data')return;
+ studentTaskActive=!!payload.active;studentTaskId=String(payload.taskId||'');
+ if(Array.isArray(payload.records)){
+  studentRecords=new Map(payload.records.filter(r=>r&&r.studentId).map(r=>[String(r.studentId),r]));
+ }
+ const taskLabel=document.getElementById('task');
+ if(taskLabel&&studentTaskActive)taskLabel.textContent='实训任务 #'+studentTaskId;
+ renderStudentOverview();
+ const subtitle=document.getElementById('studentReportSubtitle');
+ if(subtitle)subtitle.textContent=studentTaskActive?'当前任务 #'+studentTaskId+' · 教师已开启检测数据接入':'等待教师下发实训任务';
+ if(document.getElementById('studentReportMask')&&document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+}
+function handleClassroomSyncMessage(payload){
+ if(!payload)return;
+ if(payload.type==='devices')applySharedDeviceStates(payload.states);
+ if(payload.type==='student-data')applySharedStudentState(payload);
+}
+window.addEventListener('storage',function(event){
+ if(event.key!==classroomSyncKey||!event.newValue)return;
+ try{handleClassroomSyncMessage(JSON.parse(event.newValue));}catch(e){}
+});
+if(classroomChannel)classroomChannel.onmessage=function(event){handleClassroomSyncMessage(event.data);};
 function escapeStudentHtml(value){
  return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});
 }
@@ -2911,6 +2961,7 @@ function setStudentFeedStatus(message,state){
 }
 function startStudentAssessmentTask(){
  studentTaskActive=true;studentTaskId=String(taskNo).padStart(4,'0');studentRecords=new Map();
+ publishSharedStudentState();
  renderStudentOverview();
  const subtitle=document.getElementById('studentReportSubtitle');
  if(subtitle)subtitle.textContent='当前任务 #'+studentTaskId+' · 正在接收真实设备操作记录';
@@ -2966,6 +3017,7 @@ function receiveStudentOperation(payload){
  record.lastAt=now;
  if(studentStepDefs.every(st=>!!record.steps[st.key])&&!record.completedAt)record.completedAt=now;
  renderStudentOverview();
+ publishSharedStudentState();
  if(document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
 }
 function handleStudentSocketMessage(raw){
@@ -2975,6 +3027,7 @@ function handleStudentSocketMessage(raw){
  events.forEach(receiveStudentOperation);
 }
 function connectStudentFeed(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('检测数据接入仅教师账号可以操作');return;}
  const input=document.getElementById('studentWsUrl');
  const url=(input&&input.value||'').trim();
  if(!/^wss?:\/\//i.test(url)){setStudentFeedStatus('地址格式不正确，请填写 ws:// 或 wss:// WebSocket 地址','error');return;}
@@ -2994,6 +3047,7 @@ function disconnectStudentFeed(){
  setStudentFeedStatus('已主动断开真实操作数据源','');
 }
 function openStudentConnect(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('检测数据接入仅教师账号可以操作');return;}
  const mask=document.getElementById('studentConnectMask');mask.classList.add('show');
  const input=document.getElementById('studentWsUrl');if(input&&studentSocketUrl)input.value=studentSocketUrl;
 }
@@ -4393,7 +4447,10 @@ window.applyDigitalTwinRole=function(role){
   dispatch.textContent=teacher?'⇧ 实训任务下发':'⇧ 实训任务下发（仅教师）';
  }
  if(update)update.style.display=teacher?'inline-block':'none';
+ var connectBtn=document.getElementById('studentConnectBtn');
+ if(connectBtn)connectBtn.style.display=teacher?'inline-flex':'none';
  document.body.setAttribute('data-login-role',teacher?'teacher':'student');
+ try{var saved=localStorage.getItem(classroomSyncKey);if(saved)handleClassroomSyncMessage(JSON.parse(saved));}catch(e){}
  if(window.renderTeacherResources)window.renderTeacherResources();
 };
 window.openResourceUpdate=function(){
