@@ -4533,8 +4533,8 @@ def _render_cloud_teaching_resources():
                             safe_file = re.sub(r"[^0-9A-Za-z._-]+", "_", original_name).strip("._") or "resource_file"
                             safe_title = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff._-]+", "_",
                                                 (resource_title or original_name).strip()).strip("._") or "教学资源"
-                            object_name = "resource_%s__%s__%s" % (
-                                int(time.time()), uuid.uuid4().hex[:10], safe_title + "__" + safe_file
+                            object_name = "resource_%s_%s__%s__%s" % (
+                                int(time.time()), uuid.uuid4().hex[:10], safe_title, safe_file
                             )
                             _resource_storage_request(
                                 "POST",
