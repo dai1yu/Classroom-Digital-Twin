@@ -743,7 +743,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <button class="top-btn" onclick="showPanel('devices')">设备管理</button>
     <button class="top-btn" onclick="showPanel('data')">数据分析</button>
     <button class="top-btn" onclick="showPanel('camera')">视频监控</button>
-    <button class="top-btn student-top-btn" onclick="openStudentReport()">学生实训成绩</button>
+    <button class="top-btn student-top-btn" onclick="openStudentReport()">真实操作成绩总览</button>
     <button class="top-btn" onclick="resetCameraView()">视角复位</button>
     <div class="clock" id="clock"></div>
   </div>
@@ -793,7 +793,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <span style="color:#55dce2;font-size:17px">›</span>
   </div>
   <div class="video-demo-entry theory-entry" onclick="openTheoryExam()">
-    <div class="demo-left"><div class="demo-play theory-play">✎</div><div><b>理论考试 · 真题练习</b><small>数控加工基础知识 · 模拟试卷</small></div></div>
+    <div class="demo-left"><div class="demo-play theory-play">✎</div><div><b>理论考试 · 真题练习</b><small>数控加工理论知识 · 五套独立试卷</small></div></div>
     <span style="color:#55dce2;font-size:17px">›</span>
   </div>
 </div>
@@ -855,7 +855,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <button class="action" id="alarmBtn" onclick="toggleAlarm()">⚠ 设备告警</button>
   <button class="action" id="patrolBtn" onclick="runPatrol()">✓ 一键巡检</button>
   <button class="action" onclick="resetCameraView()">◎ 视角复位</button>
-  <button class="action student-report-open" onclick="openStudentReport()">▤ 学生成绩报告</button>
+  <button class="action student-report-open" onclick="openStudentReport()">▤ 成绩总览 / 详细报告</button>
   <button class="action" onclick="openStudentConnect()">⌁ 检测数据接入</button>
   <button class="action" onclick="dispatchTask()">⇧ 实训任务下发</button>
 </div>
@@ -963,10 +963,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 <div class="theory-modal-mask" id="theoryExamMask" onclick="closeTheoryExam(event)">
   <section class="theory-modal" onclick="event.stopPropagation()">
     <header class="theory-head">
-      <div><div class="theory-title">理论考试 · 多套试卷练习</div><div class="theory-sub">5 套不同试卷可选 · 单项选择题 · 提交后自动判分并显示解析</div></div>
+      <div><div class="theory-title">理论考试 · 多套试卷练习</div><div class="theory-sub">5 套不同试卷可选 · 单项选择题 · 自动判分与逐题解析</div></div>
       <button class="theory-close" onclick="closeTheoryExam()">✕</button>
     </header>
-    <div class="theory-meta"><span>考试时长：不限时练习</span><span>题目数量：10 题</span><span>每题 10 分</span><span>满分：100 分</span></div>
+    <div class="theory-meta"><span>考试模式：分套练习</span><span>题目数量：10 题</span><span>每题 10 分</span><span>满分：100 分</span></div>
     <div class="theory-progress"><i id="theoryProgressBar"></i></div>
     <div id="theoryQuestionList"></div>
     <div class="theory-actions">
@@ -997,10 +997,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
       <label for="studentWsUrl">设备数据网关 WebSocket 地址</label>
       <input id="studentWsUrl" type="url" placeholder="例如：wss://你的设备网关/ws/student-operations" autocomplete="off">
       <div class="student-connect-help">
-        <b>数据格式要求（每条操作完成后推送一条 JSON）：</b><br>
+        <b>真实操作数据格式（每完成一个实训环节，由真实设备网关推送一条 JSON）：</b><br>
         {"student_id":"2026001","student_name":"张三","device_id":"01","operation":"safety_check","status":"pass","detail":"急停与安全互锁检查通过","timestamp":"2026-12-14T10:30:00+08:00","task_id":"0827"}<br>
         <b>operation 可用值：</b> safety_check（安全检查）、clamping（工件装夹）、tool_setting（对刀操作）、program_setup（程序设置）、machining_check（加工检查）。<br>
-        <b>说明：</b>需由真实设备控制器、PLC/边缘网关或教学平台将学生身份和操作结果推送到该地址。未连接真实数据源时不生成成绩；建议使用 HTTPS 页面对应的 wss:// 地址。
+        <b>评分规则：</b>安全检查、工件装夹、对刀操作、程序设置、加工检查共 5 个环节，每项 20 分，按设备上报的通过/未通过结果计分。必须连接真实设备控制器、PLC/边缘网关或教学平台；未收到真实操作记录时不生成成绩，不使用模拟数据。建议使用 HTTPS 页面对应的 wss:// 地址。
       </div>
       <div class="student-feed-status" id="studentFeedStatus"><i></i><span>尚未连接真实操作数据源</span></div>
       <div class="student-connect-actions">
@@ -2548,9 +2548,7 @@ function selectDevice(el,n){
 function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 56 人，已到课 52 人，已请假 4 人；已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
 
 
-/* ===== 理论考试真题风格练习 =====
-   以下为根据数控加工基础知识编写的模拟练习题，不冒充官方历年真题。
-*/
+/* ===== 理论考试：五套独立试卷与逐题判分 ===== */
 
 const theoryPapers=[
  {id:'A',title:'第一套：数控基础与编程',tag:'基础入门',level:'基础',questions:[
@@ -2690,7 +2688,7 @@ function submitTheoryExam(){
  const score=correct*10;
  theorySubmitted=true;renderTheoryExam();
  const result=document.getElementById('theoryExamResult');
- result.innerHTML='<div>本次练习得分</div><strong>'+score+' 分</strong><div>答对 '+correct+' 题，答错 '+(theoryQuestions.length-correct)+' 题。'+(score>=60?'达到 60 分练习合格线。':'未达到 60 分练习合格线，建议复习错题。')+'</div><div class="theory-explain">本练习题为数控加工基础知识模拟题，供教学练习使用，并非官方考试真题原卷。</div>';
+ result.innerHTML='<div>本套试卷成绩</div><strong>'+score+' 分</strong><div>答对 '+correct+' 题，答错 '+(theoryQuestions.length-correct)+' 题。'+(score>=60?'达到 60 分及格线。':'未达到 60 分及格线，建议复习错题。')+'</div><div class="theory-explain">可返回试卷列表，选择其他套题继续作答。</div>';
  result.classList.add('show');
  document.getElementById('theorySubmitBtn').textContent='已提交';
 }
@@ -2809,7 +2807,7 @@ function startStudentAssessmentTask(){
  renderStudentOverview();
  const subtitle=document.getElementById('studentReportSubtitle');
  if(subtitle)subtitle.textContent='当前任务 #'+studentTaskId+' · 正在接收真实设备操作记录';
- toast('学生真实操作检测已开启，等待设备数据上报');
+ toast('真实操作检测已开启，等待真实设备数据上报');
 }
 function normalizeStudentStep(value){
  const v=String(value||'').trim().toLowerCase();
