@@ -740,22 +740,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 @media(max-width:900px){.student-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.student-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{grid-template-columns:repeat(4,minmax(0,1fr))!important;height:auto!important}.student-report-mask,.student-connect-mask{padding:7px}.student-report-window,.student-connect-window{max-height:98vh}}
 
 
-/* 登录层：保留原数字孪生场景在底层显示，
-<div id="dt-login-mask">
-  <form id="dt-login-card" autocomplete="off">
-    <p class="dt-login-kicker">CLASSROOM DIGITAL TWIN</p>
-    <h1>课堂教学数字孪生平台</h1>
-    <p class="dt-login-sub">智能制造实训教学管理系统</p>
-    <label for="dt-login-user">登录账号</label>
-    <input id="dt-login-user" name="username" type="text" placeholder="请输入教师或学生账号" autocomplete="username" required>
-    <label for="dt-login-password">登录密码</label>
-    <input id="dt-login-password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
-    <button id="dt-login-submit" type="submit">登 录 平 台</button>
-    <p id="dt-login-error" role="alert"></p>
-    <p id="dt-login-foot">教师与学生使用各自的账号登录</p>
-  </form>
-</div>
-并通过毛玻璃遮罩模糊背景 */
+/* 登录层：保留原数字孪生场景在底层显示，并通过毛玻璃遮罩模糊背景 */
 #dt-login-mask{position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(1,12,24,.48);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #dt-login-card{width:min(430px,94vw);padding:34px 32px 28px;border:1px solid rgba(48,224,239,.38);border-radius:18px;background:linear-gradient(145deg,rgba(5,29,48,.96),rgba(3,17,32,.94));box-shadow:0 0 48px rgba(0,214,235,.16),0 24px 80px rgba(0,0,0,.48);color:#e8fbff}
 #dt-login-card .dt-login-kicker{margin:0 0 9px;color:#38dce8;font-size:11px;letter-spacing:3px;text-align:center}
@@ -773,6 +758,21 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 </style>
 </head>
 <body>
+<div id="dt-login-mask">
+  <form id="dt-login-card" autocomplete="off">
+    <p class="dt-login-kicker">CLASSROOM DIGITAL TWIN</p>
+    <h1>课堂教学数字孪生平台</h1>
+    <p class="dt-login-sub">智能制造实训教学管理系统</p>
+    <label for="dt-login-user">登录账号</label>
+    <input id="dt-login-user" name="username" type="text" placeholder="请输入教师或学生账号" autocomplete="username" required>
+    <label for="dt-login-password">登录密码</label>
+    <input id="dt-login-password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+    <button id="dt-login-submit" type="submit">登 录 平 台</button>
+    <p id="dt-login-error" role="alert"></p>
+    <p id="dt-login-foot">教师与学生使用各自的账号登录</p>
+  </form>
+</div>
+
 <div id="app">
 <canvas id="scene"></canvas>
 <div class="topbar">
@@ -4217,37 +4217,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     if(k==='Escape'){closeSim();return true;}
     if(e.ctrlKey||e.altKey||e.metaKey)return false;
     if(k==='Enter'){hitKey('⏎');return true;}
-    if(k==='Backspace'){hitK
-<script>
-(function(){
-  const LOGIN_ACCOUNTS = __DT_LOGIN_ACCOUNTS__;
-  const mask = document.getElementById('dt-login-mask');
-  const form = document.getElementById('dt-login-card');
-  const error = document.getElementById('dt-login-error');
-  if(!mask || !form) return;
-  form.addEventListener('submit', function(event){
-    event.preventDefault();
-    const username = document.getElementById('dt-login-user').value.trim();
-    const password = document.getElementById('dt-login-password').value;
-    const account = LOGIN_ACCOUNTS[username];
-    if(!account || account.password !== password){
-      error.textContent = '账号或密码错误，请重新输入。';
-      document.getElementById('dt-login-password').value = '';
-      return;
-    }
-    window.digitalTwinUser = {username:username, role:account.role};
-    mask.style.display = 'none';
-    const brand = document.querySelector('.brand');
-    if(brand && !document.getElementById('dt-current-role')){
-      const role = document.createElement('span');
-      role.id = 'dt-current-role';
-      role.textContent = account.role + '已登录';
-      brand.appendChild(role);
-    }
-  });
-})();
-</script>
-ey('⌫');return true;}
+    if(k==='Backspace'){hitKey('⌫');return true;}
     if(k==='Delete'){hitKey('取消');return true;}
     if(k===' '){hitKey('单位');return true;}
     if(k.length===1){
@@ -4308,6 +4278,36 @@ ey('⌫');return true;}
     var over=(window.toolPickDoor&&window.toolPickDoor(nx,ny))||(window.toolPickShell&&window.toolPickShell(nx,ny))||(window.toolPickScreen&&window.toolPickScreen(nx,ny));
     cv.style.cursor=over?'pointer':'grab';
   },true);
+})();
+</script>
+
+<script>
+(function(){
+  const LOGIN_ACCOUNTS = __DT_LOGIN_ACCOUNTS__;
+  const mask = document.getElementById('dt-login-mask');
+  const form = document.getElementById('dt-login-card');
+  const error = document.getElementById('dt-login-error');
+  if(!mask || !form) return;
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+    const username = document.getElementById('dt-login-user').value.trim();
+    const password = document.getElementById('dt-login-password').value;
+    const account = LOGIN_ACCOUNTS[username];
+    if(!account || account.password !== password){
+      error.textContent = '账号或密码错误，请重新输入。';
+      document.getElementById('dt-login-password').value = '';
+      return;
+    }
+    window.digitalTwinUser = {username:username, role:account.role};
+    mask.style.display = 'none';
+    const brand = document.querySelector('.brand');
+    if(brand && !document.getElementById('dt-current-role')){
+      const role = document.createElement('span');
+      role.id = 'dt-current-role';
+      role.textContent = account.role + '已登录';
+      brand.appendChild(role);
+    }
+  });
 })();
 </script>
 </body>
