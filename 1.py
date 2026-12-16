@@ -2587,6 +2587,24 @@ function applySharedDeviceStates(states){
  });
  applyingSharedDeviceState=false;
 }
+function resetDevicesToOriginalState(){
+ const original=[
+  {id:'1',state:'running',label:'运行中'},
+  {id:'2',state:'running',label:'运行中'},
+  {id:'3',state:'ready',label:'正常·待运行'},
+  {id:'4',state:'inspect',label:'待检查'},
+  {id:'5',state:'ready',label:'正常·待运行'},
+  {id:'6',state:'ready',label:'正常·待运行'},
+  {id:'7',state:'ready',label:'正常·待运行'}
+ ];
+ applyingSharedDeviceState=true;
+ original.forEach(item=>{
+  const el=document.querySelector('#equipmentList .device[data-device="'+item.id+'"]');
+  if(el)setDeviceState(el,item.state,item.label);
+ });
+ applyingSharedDeviceState=false;
+ publishSharedDeviceStates();
+}
 function setDeviceState(device,state,label){
   if(!device)return;
   device.classList.remove('running','ready','inspect','starting');
@@ -4450,7 +4468,12 @@ window.applyDigitalTwinRole=function(role){
  var connectBtn=document.getElementById('studentConnectBtn');
  if(connectBtn)connectBtn.style.display=teacher?'inline-flex':'none';
  document.body.setAttribute('data-login-role',teacher?'teacher':'student');
- try{var saved=localStorage.getItem(classroomSyncKey);if(saved)handleClassroomSyncMessage(JSON.parse(saved));}catch(e){}
+ if(teacher){
+  // 教师每次登录都将设备面板恢复到页面原始演示状态，并同步给学生端。
+  resetDevicesToOriginalState();
+ }else{
+  try{var saved=localStorage.getItem(classroomSyncKey);if(saved)handleClassroomSyncMessage(JSON.parse(saved));}catch(e){}
+ }
  if(window.renderTeacherResources)window.renderTeacherResources();
 };
 window.openResourceUpdate=function(){
