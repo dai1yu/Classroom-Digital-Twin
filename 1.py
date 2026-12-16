@@ -768,6 +768,23 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 #dt-login-foot{margin:16px 0 0;text-align:center;color:#668b99;font-size:11px}
 #dt-current-role{display:inline-block;margin-left:12px;padding:3px 9px;border:1px solid rgba(39,219,231,.45);border-radius:12px;color:#7cebf0;font-size:11px;vertical-align:middle}
 @media(max-width:520px){#dt-login-card{padding:27px 22px}}
+
+#teacherResourceUpdateBtn{float:right;margin-top:-5px;padding:5px 9px;border:1px solid rgba(35,218,226,.55);border-radius:5px;background:rgba(0,135,150,.22);color:#8ffaff;font-size:9px;cursor:pointer}
+#teacherResourceUpdateBtn:hover{background:rgba(0,175,190,.34);box-shadow:0 0 10px rgba(25,220,230,.2)}
+#dispatchTaskBtn.role-disabled{opacity:.38!important;filter:grayscale(.7);cursor:not-allowed!important;pointer-events:none!important}
+#resourceUpdateMask{display:none;position:fixed;z-index:100000;inset:0;align-items:center;justify-content:center;padding:18px;background:rgba(0,8,18,.82);backdrop-filter:blur(9px)}
+#resourceUpdateMask.show{display:flex}
+#resourceUpdateWindow{width:min(560px,94vw);max-height:90vh;overflow:auto;padding:22px;border:1px solid rgba(39,213,226,.5);border-radius:14px;background:linear-gradient(145deg,#0b293b,#061724);box-shadow:0 0 34px rgba(0,190,210,.18);color:#d9faff}
+#resourceUpdateWindow h3{margin:0;color:#e4fcff;font-size:18px}
+#resourceUpdateWindow .resource-hint{margin:8px 0 18px;color:#85b8c4;font-size:11px;line-height:1.7}
+#resourceUpdateWindow label{display:block;margin:12px 0 6px;color:#bde5eb;font-size:12px}
+#resourceUpdateWindow input[type=text],#resourceUpdateWindow input[type=file]{width:100%;padding:10px;border:1px solid rgba(76,171,190,.4);border-radius:6px;background:#061522;color:#dffaff;font-size:12px}
+#resourceUpdateWindow .resource-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+#resourceUpdateWindow button{padding:9px 15px;border:1px solid rgba(57,196,209,.45);border-radius:6px;background:rgba(15,103,122,.35);color:#dffaff;cursor:pointer}
+#resourceUpdateWindow button.primary{background:linear-gradient(90deg,#087eaa,#10aeb8);border:0}
+#teacherResourceList{margin-top:8px}
+.teacher-resource-item{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding:8px 9px;border:1px solid rgba(40,190,205,.25);background:rgba(3,35,48,.5);color:#bdebf0;font-size:10px}
+.teacher-resource-item small{color:#6eb6c2;font-size:8px}
 </style>
 </head>
 <body>
@@ -839,7 +856,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <div class="section-label">实训负荷趋势</div>
   <canvas id="loadChart" class="chart" width="420" height="150"></canvas>
   <div class="chart-labels"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span></div>
-  <div class="section-label">教学资源</div>
+  <div class="section-label">教学资源 <button id="teacherResourceUpdateBtn" type="button" onclick="openResourceUpdate()" style="display:none">＋ 更新教学资源</button></div><div id="teacherResourceList"></div>
   <div class="video-demo-entry" onclick="openVideoDemo()">
     <div class="demo-left"><div class="demo-play">▶</div><div><b>视频操作演示</b><small>HPY-RS03 实训操作教学</small></div></div>
     <span style="color:#55dce2;font-size:17px">›</span>
@@ -909,7 +926,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <button class="action" onclick="resetCameraView()">◎ 视角复位</button>
   <button class="action student-report-open" onclick="openStudentReport()">▤ 成绩总览 / 详细报告</button>
   <button class="action" onclick="openStudentConnect()">⌁ 检测数据接入</button>
-  <button class="action" onclick="dispatchTask()">⇧ 实训任务下发</button>
+  <button class="action role-disabled" id="dispatchTaskBtn" aria-disabled="true" title="请教师登录后下发任务" onclick="dispatchTask()">⇧ 实训任务下发（教师）</button>
 </div>
 <div class="bottom">
  <div class="bottom-card"><label>当前实训任务</label><strong id="task">等待下发</strong><span class="spark">▰</span></div>
@@ -1063,6 +1080,18 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   </section>
 </div>
 
+<div id="resourceUpdateMask" onclick="closeResourceUpdate(event)">
+<section id="resourceUpdateWindow" onclick="event.stopPropagation()">
+<h3>更新教学资源</h3>
+<p class="resource-hint">演示模式：选择本地文件并模拟发布到教学资源列表。文件不会真正上传到云端，刷新页面后新增记录会清空。</p>
+<label for="resourceDisplayName">资源名称</label>
+<input id="resourceDisplayName" type="text" placeholder="例如：数控加工操作指导书">
+<label for="resourceDemoFile">选择文件（PDF、Word、PPT、图片、视频等）</label>
+<input id="resourceDemoFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.mp4,.mov,.avi">
+<div class="resource-actions">
+<button type="button" onclick="closeResourceUpdate()">取消</button>
+<button class="primary" type="button" onclick="submitResourceUpdate()">模拟发布</button>
+</div></section></div>
 <div class="modal-mask" id="modalMask" onclick="closePanel(event)"><div class="modal" onclick="event.stopPropagation()"><div class="modal-head"><b id="modalTitle">模块详情</b><button class="close-btn" onclick="closePanel()">✕</button></div><div id="modalBody" class="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 </div>
@@ -2777,6 +2806,7 @@ function toggleAlarm(){alarmOn=!alarmOn;document.getElementById('alarmBtn').clas
 function runPatrol(){patrolOn=!patrolOn;document.getElementById('patrolBtn').classList.toggle('active',patrolOn);window.dispatchEvent(new CustomEvent('twin-patrol',{detail:patrolOn}));toast(patrolOn?'一键巡检已启动，巡检人员开始移动':'巡检结束，人员返回待命位置');}
 let dispatchInProgress=false;
 function dispatchTask(){
+  if(!window.digitalTwinUser || window.digitalTwinUser.role!=='教师'){toast('仅教师账号可以下发实训任务');return;}
   if(dispatchInProgress){toast('实训任务正在下发，请稍候');return;}
   const available=[...document.querySelectorAll('#equipmentList .device.ready')];
   if(!available.length){
@@ -4312,6 +4342,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       return;
     }
     window.digitalTwinUser = {username:username, role:account.role};
+    applyDigitalTwinRole(account.role);
     mask.style.display = 'none';
     const brand = document.querySelector('.brand');
     if(brand && !document.getElementById('dt-current-role')){
@@ -4322,6 +4353,48 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     }
   });
 })();
+<script>
+(function(){
+window.applyDigitalTwinRole=function(role){
+ var teacher=role==='教师';
+ var dispatch=document.getElementById('dispatchTaskBtn');
+ var update=document.getElementById('teacherResourceUpdateBtn');
+ if(dispatch){
+  dispatch.classList.toggle('role-disabled',!teacher);
+  dispatch.setAttribute('aria-disabled',teacher?'false':'true');
+  dispatch.title=teacher?'教师可下发实训任务':'学生账号无权下发实训任务';
+  dispatch.textContent=teacher?'⇧ 实训任务下发':'⇧ 实训任务下发（仅教师）';
+ }
+ if(update)update.style.display=teacher?'inline-block':'none';
+ document.body.setAttribute('data-login-role',teacher?'teacher':'student');
+};
+window.openResourceUpdate=function(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
+ document.getElementById('resourceUpdateMask').classList.add('show');
+};
+window.closeResourceUpdate=function(event){
+ if(event&&event.target.id!=='resourceUpdateMask')return;
+ document.getElementById('resourceUpdateMask').classList.remove('show');
+};
+window.submitResourceUpdate=function(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
+ var fileInput=document.getElementById('resourceDemoFile');
+ var nameInput=document.getElementById('resourceDisplayName');
+ var file=fileInput&&fileInput.files?fileInput.files[0]:null;
+ if(!file){toast('请先选择一个教学资源文件');return;}
+ var name=(nameInput&&nameInput.value.trim())||file.name;
+ var list=document.getElementById('teacherResourceList');
+ if(list){
+  var row=document.createElement('div');row.className='teacher-resource-item';
+  var info=document.createElement('span');info.textContent=name;
+  var meta=document.createElement('small');meta.textContent='演示资源 · '+file.name;
+  row.appendChild(info);row.appendChild(meta);list.appendChild(row);
+ }
+ fileInput.value='';if(nameInput)nameInput.value='';
+ window.closeResourceUpdate();toast('教学资源演示发布成功：'+name+'（未实际上传文件）');
+};
+})();
+</script>
 </script>
 </body>
 </html>
