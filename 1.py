@@ -1322,31 +1322,31 @@ import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples
 let tool3d=null,tool3dResizeObserver=null;
 function initToolSetter3D(){
  const canvas=document.getElementById('tool3DCanvas'); if(!canvas)return;if(tool3d){tool3d.resize();tool3d.startAnimation();return;}
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
- renderer.shadowMap.enabled=false;renderer.outputColorSpace=T.SRGBColorSpace;
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
- const scene=new T.Scene();scene.background=new T.Color(0x111d26);scene.fog=new T.Fog(0x111d26,18,34);
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.00;
+ const scene=new T.Scene();scene.background=new T.Color(0xf1f4f6);scene.fog=new T.Fog(0xf1f4f6,34,78);
  const camera=new T.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(10.5,7.2,11.8);
  const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(0,2.35,.05);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
  const mat=(color,metalness=.3,roughness=.4,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
- const shell=mat(0xcbd3d5,.36,.3),shellLight=mat(0xe4e8e8,.28,.32),shellDark=mat(0x25333d,.68,.31),graphite=mat(0x111c24,.72,.27),steel=mat(0x89999f,.86,.23),steelBright=mat(0xc5d0d1,.9,.19),rail=mat(0x465963,.82,.27),rubber=mat(0x17232a,.12,.72),glass=new T.MeshPhysicalMaterial({color:0x183746,metalness:.25,roughness:.12,transparent:true,opacity:.42,clearcoat:1}),cyan=mat(0x20cce0,.35,.22,{emissive:0x087b94,emissiveIntensity:.28}),amber=mat(0xe8aa36,.22,.35);
+ const shell=mat(0xdde4e7,.30,.34),shellLight=mat(0xf3f6f7,.24,.34),shellDark=mat(0x9dabb2,.55,.34),graphite=mat(0x74828a,.55,.34),steel=mat(0xaab6bc,.75,.3),steelBright=mat(0xd7e0e3,.8,.24),rail=mat(0xb6c1c6,.7,.3),rubber=mat(0x6f7c84,.15,.7),glass=new T.MeshPhysicalMaterial({color:0xd4e9f0,metalness:.1,roughness:.06,transparent:true,opacity:.30,clearcoat:1}),cyan=mat(0x20cce0,.35,.22,{emissive:0x087b94,emissiveIntensity:.28}),amber=mat(0xe8aa36,.22,.35);
  function box(p,x,y,z,w,h,d,m,bevel=false){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
  function cyl(p,x,y,z,r1,r2,h,m,n=32){const o=new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
  function rod(p,a,b,r,m){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A);const o=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),16),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());o.castShadow=true;p.add(o);return o;}
  function line(p,a,b,r,m){const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const o=new T.Line(g,new T.LineBasicMaterial({color:m,transparent:true,opacity:.7}));p.add(o);return o;}
  // OPEN-FRAME 3-AXIS VERTICAL MACHINING CENTRE — rebuilt to match the user's reference
  // Coordinate convention: X = left/right (world X), Y = front/back (world Z), Z = spindle up/down (world Y).
- scene.background=new T.Color(0x182832);scene.fog=new T.Fog(0x182832,24,42);
+ scene.background=new T.Color(0xf1f4f6);scene.fog=new T.Fog(0xf1f4f6,34,78);
  camera.position.set(10.5,7.2,11.8);controls.target.set(0,2.35,.05);controls.minDistance=7.5;controls.maxDistance=20;
- scene.add(new T.HemisphereLight(0xeaf5fa,0x26343b,2.0));
- const key=new T.DirectionalLight(0xfff1dc,3.2);key.position.set(-7,12,8);key.castShadow=false;scene.add(key);
- const fill=new T.DirectionalLight(0x8bcfe8,1.55);fill.position.set(8,7,-7);scene.add(fill);
- const rim=new T.DirectionalLight(0xffffff,1.25);rim.position.set(-2,8,-8);scene.add(rim);
- const inner=new T.PointLight(0xd9f5ff,13,10);inner.position.set(0,4.2,.25);scene.add(inner);
+ scene.add(new T.HemisphereLight(0xffffff,0xdde5e9,2.4));
+ const key=new T.DirectionalLight(0xfff6ea,2.15);key.position.set(-8,13,9);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-8;key.shadow.camera.right=8;key.shadow.camera.top=8;key.shadow.camera.bottom=-8;key.shadow.camera.near=1;key.shadow.camera.far=34;key.shadow.bias=-0.0006;key.shadow.normalBias=0.02;scene.add(key);
+ const fill=new T.DirectionalLight(0xdfeef6,1.0);fill.position.set(8,7,-7);scene.add(fill);
+ const rim=new T.DirectionalLight(0xffffff,.95);rim.position.set(-2,8,-8);scene.add(rim);
+ const inner=new T.PointLight(0xeaf8ff,7,10);inner.position.set(0,4.2,.25);scene.add(inner);
  // Floor and realistic industrial ground plane
- const floor=box(scene,0,-.24,0,20,.35,16,mat(0x566168,.12,.82));floor.receiveShadow=true;
- const grid=new T.GridHelper(20,40,0x477080,0x344d58);grid.position.y=-.055;grid.material.transparent=true;grid.material.opacity=.18;scene.add(grid);
+ const floor=box(scene,0,-.24,0,20,.35,16,mat(0xdde3e6,.08,.86));floor.receiveShadow=true;
+ const grid=new T.GridHelper(20,40,0x93a9b4,0xc4d0d6);grid.position.y=-.055;grid.material.transparent=true;grid.material.opacity=.45;scene.add(grid);
  // Wide cast-iron base and levelling feet
  box(scene,0,.28,-.65,8.25,.62,7.30,graphite);
  box(scene,0,.62,-.65,8.05,.18,7.10,rail);
@@ -1447,7 +1447,7 @@ function initToolSetter3D(){
  const stockMat=mat(0x71858d,.52,.34);
  const machinedEdgeMat=mat(0x547984,.82,.22);
  const machinedFaceMat=mat(0xb9cbd0,.88,.20);
- const workpiece=box(carriage,0,2.421,0,1.50,.44,.72,stockMat);
+ const workpiece=box(carriage,0,2.421,-.10,1.50,.44,.72,stockMat);
  workpiece.visible=true;
  workpiece.name='CNC blank - rounded flange / raised-island stock';
  function roundedShape(w,d,r){
@@ -1463,7 +1463,7 @@ function initToolSetter3D(){
  pocketRing.geometry.rotateX(-Math.PI/2);pocketRing.position.set(0,2.201,0);pocketRing.visible=false;pocketRing.castShadow=false;pocketRing.receiveShadow=false;carriage.add(pocketRing);
  const centerBoss=new T.Mesh(roundedExtrusion(1.18,.56,.17,.358),islandMat);
  centerBoss.position.set(0,2.201,0);centerBoss.visible=false;centerBoss.castShadow=false;centerBoss.receiveShadow=false;carriage.add(centerBoss);
- workpiece.userData={minX:-.75,maxX:.75,minZ:-.36,maxZ:.36,topY:2.641};
+ workpiece.userData={minX:-.75,maxX:.75,minZ:-.46,maxZ:.26,topY:2.641};
  let cncCorner=-1,cncHX=-1,cncHZ=-1;
  window.cncStockPlaced=true;
  function makeMachinedGeometry(corner,hx,hz){
@@ -1483,7 +1483,7 @@ function initToolSetter3D(){
   if(!force&&Math.abs(corner-cncCorner)<.014&&Math.abs(hx-cncHX)<.014&&Math.abs(hz-cncHZ)<.014&&Math.abs(ringProgress-(pocketRing.userData.progress||0))<.014&&Math.abs(bossProgress-(centerBoss.userData.progress||0))<.014)return;
   const two=mode===2&&ringProgress>0;
   const g=two?makeModeTwoBaseGeometry(corner):makeMachinedGeometry(corner,mode===2?0:hx,mode===2?0:hz);
-  workpiece.geometry.dispose();workpiece.geometry=g;workpiece.material=two?machinedFaceMat:[machinedEdgeMat,machinedFaceMat];workpiece.position.set(0,2.421,0);
+  workpiece.geometry.dispose();workpiece.geometry=g;workpiece.material=two?machinedFaceMat:[machinedEdgeMat,machinedFaceMat];workpiece.position.set(0,2.421,-.10);
   if(two){
    const innerW=1.18-.60*ringProgress,innerD=.56-.28*ringProgress,innerR=.17-.07*ringProgress;
    const floorShape=roundedShape(1.18,.56,.17),floorHole=roundedShape(innerW,innerD,innerR);floorShape.holes.push(floorHole);
@@ -1498,7 +1498,7 @@ function initToolSetter3D(){
   cncCorner=corner;cncHX=hx;cncHZ=hz;
  }
  function resetMachinedGeometry(){
-  workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.material=stockMat;workpiece.position.set(0,2.421,0);
+  workpiece.geometry.dispose();workpiece.geometry=new T.BoxGeometry(1.50,.44,.72);workpiece.material=stockMat;workpiece.position.set(0,2.421,-.10);
   pocketRing.visible=false;centerBoss.visible=false;
   pocketRing.userData.progress=0;centerBoss.userData.progress=0;
   cncCorner=cncHX=cncHZ=-1;
@@ -1568,12 +1568,13 @@ function initToolSetter3D(){
  for(let i=0;i<3;i++)for(let j=0;j<3;j++)cyl(pendant,-.15+j*.15,-.18-i*.13,.14,.027,.027,.03,[amber,steelBright,cyan][(i+j)%3],16);
  // Work light and status beacon on the column crown
  box(scene,0,6.22,-1.10,2.55,.12,.18,steelBright);
- const workLamp=new T.PointLight(0xd7f4ff,5,6);workLamp.position.set(0,5.65,.55);scene.add(workLamp);
+ const workLamp=new T.PointLight(0xd7f4ff,1.1,3.4);workLamp.position.set(0,5.65,.55);scene.add(workLamp);
  cyl(scene,1.28,6.25,-1.55,.11,.11,.12,graphite,20);
  const beaconGreen=cyl(scene,1.28,6.40,-1.55,.085,.085,.13,mat(0x164b3d,.18,.28,{emissive:0x24d99b,emissiveIntensity:.9}),20);
  const beaconAmber=cyl(scene,1.28,6.56,-1.55,.085,.085,.13,mat(0x5a421c,.18,.28,{emissive:0xffb83f,emissiveIntensity:.08}),20);
  const beaconRed=cyl(scene,1.28,6.72,-1.55,.085,.085,.13,mat(0x501e27,.18,.28,{emissive:0xff4e60,emissiveIntensity:.08}),20);
- const beaconGlow=new T.PointLight(0x35dfaa,1.2,2.4);beaconGlow.position.set(1.28,6.48,-1.55);scene.add(beaconGlow);
+ beaconGreen.visible=false;beaconAmber.visible=false;beaconRed.visible=false;
+ const beaconGlow=new T.PointLight(0x35dfaa,0,2.4);beaconGlow.position.set(1.28,6.48,-1.55);scene.add(beaconGlow);
  const setBeaconState=(state)=>{
   const lamps={green:beaconGreen,amber:beaconAmber,red:beaconRed};
   Object.entries(lamps).forEach(([name,lamp])=>{
@@ -1590,7 +1591,28 @@ function initToolSetter3D(){
  // Enclosed VMC-style sheet-metal cabinet inspired by the supplied reference.
  // Solid painted panels, angular shoulders, central glazed sliding doors and a right-side CNC pendant.
  const toolGuardGroup=new T.Group();toolGuardGroup.name="VMC sheet-metal safety enclosure";scene.add(toolGuardGroup);
- const guardWhite=mat(0xe2e5e4,.30,.34),guardWhiteTop=mat(0xf1f2ef,.22,.36),guardSide=mat(0xb9c3c4,.48,.32),guardCharcoal=mat(0x26343b,.72,.30),guardBlack=mat(0x10191e,.62,.28),guardGlass=new T.MeshPhysicalMaterial({color:0x183746,metalness:.32,roughness:.16,transparent:true,opacity:.68,clearcoat:1,clearcoatRoughness:.08,depthWrite:false,side:T.DoubleSide}),guardOrange=mat(0xe87527,.28,.34),screenMat=mat(0x123746,.36,.2,{emissive:0x0b5368,emissiveIntensity:.35});
+ const guardWhite=mat(0xeef2f3,.26,.36),guardWhiteTop=mat(0xfbfcfc,.20,.38),guardSide=mat(0xd3dcdf,.42,.34),guardCharcoal=mat(0x8e9ba2,.55,.34),guardBlack=mat(0x5d6a71,.5,.32),guardGlass=new T.MeshPhysicalMaterial({color:0xdfeef5,metalness:.06,roughness:.04,transparent:true,opacity:.20,clearcoat:1,clearcoatRoughness:.04,depthWrite:false,side:T.DoubleSide}),guardOrange=mat(0xe87527,.28,.34),screenMat=mat(0x123746,.36,.2,{emissive:0x0b5368,emissiveIntensity:.35});
+ // 顶部单只红色报警灯：装在机床外壳右上角外侧（真机同款，只有一个灯）
+ const alarmTower=new T.Group();alarmTower.position.set(4.32,6.62,3.28);toolGuardGroup.add(alarmTower);
+ cyl(alarmTower,0,.045,0,.20,.24,.10,guardCharcoal,20);
+ cyl(alarmTower,0,.17,0,.045,.045,.22,guardBlack,14);
+ const lampOf=c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.10,roughness:.28,metalness:.12,transparent:true,opacity:.94});
+ const lampRed=new T.Mesh(new T.SphereGeometry(.155,24,16,0,Math.PI*2,0,Math.PI*.62),lampOf(0xdd3324));lampRed.position.y=.40;alarmTower.add(lampRed);
+ cyl(alarmTower,0,.28,0,.158,.158,.05,guardBlack,24);
+ cyl(alarmTower,0,.455,0,.158,.128,.055,guardCharcoal,24);
+ alarmTower.scale.setScalar(1.38);
+ const lampGlow=new T.PointLight(0xff4b39,.30,3.4,2);lampGlow.position.y=.40;alarmTower.add(lampGlow);
+ // 圆形刀路吃刀后在工件顶面留下的环形刀痕（随工作台一起动）
+ let cutRing=null,pocketGrp=null;
+ function ensureCutRing(){
+  if(cutRing)return cutRing;
+  const g=new T.RingGeometry(.90,1,140);
+  const m=new T.MeshBasicMaterial({color:0x1d2328,transparent:true,opacity:.92,side:T.DoubleSide,depthWrite:false});
+  cutRing=new T.Mesh(g,m);cutRing.rotation.x=-Math.PI/2;cutRing.position.y=2.6465;cutRing.visible=false;carriage.add(cutRing);
+  return cutRing;
+ }
+ let alarmState='green',alarmPhase=0;
+ function setAlarmState(v){alarmState=v||'green';}
  // Heavy lower machine plinth and dark separation seam.
  box(toolGuardGroup,0,1.00,-.65,9.12,.62,7.50,guardCharcoal);
  box(toolGuardGroup,0,1.34,-.65,8.96,.18,7.30,guardSide);
@@ -1598,7 +1620,7 @@ function initToolSetter3D(){
  box(toolGuardGroup,0,1.60,-.65,8.78,.14,7.18,guardWhite);
  // Upper cabinet roof and raised spindle-motor cover.
  box(toolGuardGroup,0,6.48,-.65,9.12,.38,7.50,guardWhiteTop);
- box(toolGuardGroup,0,6.70,-.65,8.72,.10,7.10,guardCharcoal);
+ box(toolGuardGroup,0,6.70,-.65,8.72,.10,7.10,guardSide);
  box(toolGuardGroup,-.78,6.91,-.72,2.12,.48,1.82,guardWhiteTop);
  box(toolGuardGroup,-.78,7.16,-.72,1.92,.08,1.62,guardSide);
  // Rear and side sheet-metal walls; narrow inset windows retain a real enclosure appearance.
@@ -1621,26 +1643,38 @@ function initToolSetter3D(){
  // Recessed CNC display, bezel and keypad on the right front panel.
  box(toolGuardGroup,3.72,4.42,2.925,.78,1.42,.12,guardCharcoal);
  box(toolGuardGroup,3.72,4.72,3.00,.61,.54,.035,guardBlack);
- box(toolGuardGroup,3.72,4.72,3.025,.53,.43,.018,screenMat);
+ const opScreenMesh=box(toolGuardGroup,3.72,4.72,3.025,.53,.43,.018,screenMat);
+ // 操作面板点击热区（透明，比屏幕稍微放大一点，方便点中）
+ const opHit=new T.Mesh(new T.BoxGeometry(.94,.86,.06),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+ opHit.position.set(3.72,4.70,3.07);toolGuardGroup.add(opHit);
  for(let row=0;row<4;row++)for(let col=0;col<3;col++){
   box(toolGuardGroup,3.52+col*.18,4.28-row*.13,3.00,.105,.075,.035,(row===3&&col===0)?guardOrange:guardSide);
  }
  cyl(toolGuardGroup,3.48,3.73,3.00,.055,.055,.045,guardOrange,18);
- // Central twin sliding doors: dark door skins, large safety-glass viewports and orange handles.
- box(toolGuardGroup,-.92,3.98,2.79,1.64,4.68,.16,guardCharcoal);
- box(toolGuardGroup,.92,3.98,2.79,1.64,4.68,.16,guardCharcoal);
- for(const x of [-.92,.92]){
-  box(toolGuardGroup,x,4.18,2.885,1.20,2.78,.055,guardGlass);
-  box(toolGuardGroup,x,4.18,2.925,1.08,2.62,.018,guardBlack);
-  box(toolGuardGroup,x,4.18,2.94,1.00,2.48,.012,guardGlass);
-  box(toolGuardGroup,x,5.62,2.90,1.32,.10,.07,guardSide);
-  box(toolGuardGroup,x,2.73,2.90,1.32,.10,.07,guardSide);
- }
- box(toolGuardGroup,0,3.98,2.91,.12,4.76,.16,guardSide);
- for(const x of [-.16,.16]){
-  box(toolGuardGroup,x,4.08,3.02,.075,.78,.12,guardOrange);
-  box(toolGuardGroup,x,4.08,3.09,.035,.55,.025,guardWhiteTop);
- }
+ // Central twin sliding doors: split into two groups so the CNC simulator can slide them open on click.
+ const toolDoorLeft=new T.Group(),toolDoorRight=new T.Group();
+ toolDoorLeft.position.set(-.92,0,0);toolDoorRight.position.set(.92,0,0);
+ toolGuardGroup.add(toolDoorLeft);toolGuardGroup.add(toolDoorRight);
+ const toolDoorHome={left:-.92,right:.92};
+ [[toolDoorLeft,-.92],[toolDoorRight,.92]].forEach(pair=>{
+  const g=pair[0],side=pair[1];
+  // 钣金门框（左右立边 + 上下横边）+ 一块整玻璃观察窗：和真机一样，关着门也能看进去
+  box(g,-.755,4.05,2.70,.13,4.72,.17,guardWhite);
+  box(g, .755,4.05,2.70,.13,4.72,.17,guardWhite);
+  box(g,0,6.31,2.70,1.64,.16,.17,guardWhite);
+  box(g,0,1.79,2.70,1.64,.26,.17,guardWhite);
+  box(g,0,4.03,2.775,1.34,4.36,.018,guardGlass);
+  // 玻璃四周的橡胶密封条
+  box(g,0,6.215,2.782,1.36,.045,.026,guardBlack);
+  box(g,0,1.855,2.782,1.36,.045,.026,guardBlack);
+  box(g,-.675,4.03,2.782,.045,4.40,.026,guardBlack);
+  box(g, .675,4.03,2.782,.045,4.40,.026,guardBlack);
+  // 橙色拉手 + 拉手座
+  const handleLocal=side<0?.80:-.80;
+  box(g,handleLocal,4.05,2.715,.075,1.12,.095,guardOrange);
+  box(g,handleLocal,4.05,2.782,.045,.88,.028,guardWhiteTop);
+ });
+ box(toolGuardGroup,0,3.98,2.91,.22,4.76,.17,guardSide);
  // Door tracks, lower safety rail and orange caution strip.
  box(toolGuardGroup,0,1.76,2.91,4.05,.12,.12,guardCharcoal);
  box(toolGuardGroup,0,6.28,2.91,4.05,.12,.12,guardSide);
@@ -1658,6 +1692,9 @@ function initToolSetter3D(){
  box(toolGuardGroup,3.05,2.02,2.925,.72,.22,.035,guardWhite);
  box(toolGuardGroup,3.05,2.02,2.95,.42,.06,.018,guardOrange);
  window.toolMachineGuardGroup=toolGuardGroup;
+ // 外罩保持完整实心钣金（不做半透明、不拆面板）；需要看里面时把两扇防护门滑开
+ const frontPanels=[];
+ window.__setCutaway=function(v){doorTarget=v?1:0;};
  window.toolMachineGuardVisible=true;
  window.toggleToolMachineGuard=()=>{
    const group=window.toolMachineGuardGroup;if(!group)return;
@@ -1713,21 +1750,235 @@ function initToolSetter3D(){
  }else{
   console.info('CNC static clearance audit passed',machineClearanceAudit);
  }
- const X_AXIS_SCALE=.018,Y_AXIS_SCALE=.015,Z_AXIS_SCALE=.04375;
+ const X_AXIS_SCALE=.018,Y_AXIS_SCALE=.018,Z_AXIS_SCALE=.04375;
  let zTarget=8*Z_AXIS_SCALE,zCurrent=8*Z_AXIS_SCALE,xTarget=0,xCurrent=0,yTarget=0,yCurrent=0,phase='idle',rpm=0,spin=0;
- const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+ let doorOpen=0,doorTarget=0,coolantOn=false;
+ let toolW=0,toolH=0;
+ const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+  if(w===toolW&&h===toolH)return;toolW=w;toolH=h;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));
+  renderer.setSize(w,h,false);camera.clearViewOffset();camera.aspect=w/h;camera.updateProjectionMatrix();};
  let tool3dRAF=0,tool3dActive=false;
  function stopAnimation(){tool3dActive=false;if(tool3dRAF){cancelAnimationFrame(tool3dRAF);tool3dRAF=0;}}
  function startAnimation(){if(tool3dActive)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animate);}
- function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolRotatingParts.forEach(part=>part.rotation.y=spin);coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
+ function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent=xTarget;yCurrent=yTarget;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.30;zAxis.position.y=zCurrent;spin+=((zTarget<-.02)?.105:(rpm?Math.min(.030,rpm*.000012):0))*(window.__cncSpinDir||1);toolRotatingParts.forEach(part=>part.rotation.y=spin);doorOpen+=(doorTarget-doorOpen)*.10;toolDoorLeft.position.x=toolDoorHome.left-doorOpen*1.06;toolDoorRight.position.x=toolDoorHome.right+doorOpen*1.06;alarmPhase+=.016;const blink=Math.sin(alarmPhase*7)>0;const lampE=alarmState==='red'?(blink?2.6:.20):(alarmState==='amber'?.95:.05);lampRed.material.emissiveIntensity=lampE;lampGlow.intensity=alarmState==='red'?(blink?1.7:.10):(alarmState==='amber'?.80:0);coolant.visible=coolantOn;if(pocketGrp&&pocketGrp.children.length){pocketRing.visible=false;centerBoss.visible=false;}renderer.render(scene,camera);}
  tool3dResizeObserver=new ResizeObserver(resize);tool3dResizeObserver.observe(canvas);
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.65,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false,mode=1,ringProgress=0,bossProgress=0){setMachinedGeometry(c,hx,hz,force,mode,ringProgress,bossProgress);},resetCncGeometry(){resetMachinedGeometry();},setStockPlaced(placed){workpiece.visible=true;pocketRing.visible=!!pocketRing.visible;centerBoss.visible=!!centerBoss.visible;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},resize};
+function cncPanelBand(cv){
+  var er=cv.getBoundingClientRect(),W=Math.max(1,er.width),L=0,R=W;
+  var cons=document.querySelector('#cncSim .cnc-console');
+  if(cons){
+    var pr=cons.getBoundingClientRect();
+    var pl=Math.max(0,pr.left-er.left),prr=Math.min(W,pr.right-er.left);
+    if(prr>L&&pl<R){
+      if(pl>W*.42){R=Math.max(W*.35,pl);}
+      else if(prr<W*.58){L=Math.min(W*.65,prr);}
+      else if(pl>W-prr){R=Math.max(W*.35,pl);}
+      else{L=Math.min(W*.65,prr);}
+    }
+  }
+  return {fw:Math.max(.3,(R-L)/W),want:(((L+R)/2)/W)*2-1};
+}
+// 用投影偏移(setViewOffset)把画面整体推到面板留出的空档中心：测-改正，不依赖任何符号约定
+function cncApplyBand(cam,cw,ch,wantX,measure){
+  try{
+    cam.clearViewOffset();cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+    var base=measure();
+    var s0=48;
+    cam.setViewOffset(cw,ch,s0,0,cw,ch);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+    var m2=measure();
+    cam.setViewOffset(cw,ch,0,0,cw,ch);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+    var k=(m2-base)/s0;
+    if(!isFinite(k)||Math.abs(k)<1e-9){cam.clearViewOffset();cam.updateProjectionMatrix();return;}
+    var sh=(Number(wantX||0)-base)/k;
+    sh=Math.max(-cw*0.75,Math.min(cw*0.75,sh));
+    cam.setViewOffset(cw,ch,sh,0,cw,ch);
+    cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+  }catch(e){window.__bandErr=String(e&&e.message||e);}
+}
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,startAnimation,stopAnimation,setAxes(x,y){const dx=Number(x)*X_AXIS_SCALE,dy=Number(y)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){var zv=Number(v);if(isNaN(zv))zv=0;zv=Math.max(-40,Math.min(30,zv));zTarget=Math.max(-.24,Math.min(1.05,zv*Z_AXIS_SCALE+.0006));},setCncPose(x,z,headY,r){xTarget=Math.max(-.92,Math.min(.92,x));yTarget=Math.max(-.48,Math.min(.48,z));zTarget=Math.max(-.65,Math.min(.20,headY));rpm=r||0;phase='milling';},setCncGeometry(c,hx,hz,force=false,mode=1,ringProgress=0,bossProgress=0){setMachinedGeometry(c,hx,hz,force,mode,ringProgress,bossProgress);},resetCncGeometry(){resetMachinedGeometry();},setStockPlaced(placed){workpiece.visible=true;pocketRing.visible=!!pocketRing.visible;centerBoss.visible=!!centerBoss.visible;},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact'||v==='milling')?'amber':'green');},setRPM(v){rpm=v;},fitView(){const cw=Math.max(1,canvas.clientWidth),ch=Math.max(1,canvas.clientHeight);if(cw!==toolW||ch!==toolH){toolW=cw;toolH=ch;renderer.setSize(cw,ch,false);camera.aspect=cw/ch;camera.updateProjectionMatrix();}const box=new T.Box3().setFromObject(toolGuardGroup);if(!isFinite(box.min.x))return;const c=box.getCenter(new T.Vector3()),sz=box.getSize(new T.Vector3());camera.fov=39;const _band=cncPanelBand(canvas);const tanV=Math.tan(camera.fov*Math.PI/360),asp=Math.max(.45,camera.aspect*_band.fw);const halfH=Math.max(sz.y*.5,2.0)*1.04;const halfW=(sz.x*.70+sz.z*.70)*.5*1.00+.16;const d=Math.max(halfH/tanV,halfW/(tanV*asp));controls.target.set(c.x,c.y*.90,c.z);controls.maxDistance=Math.max(26,d*2.0);controls.minDistance=Math.min(7.5,d*.42);const dir=new T.Vector3(.26,.24,.94).normalize();camera.position.copy(controls.target).add(dir.multiplyScalar(d*.97));camera.lookAt(controls.target);camera.updateMatrixWorld(true);const vR=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,0).normalize();const _mc=new T.Vector3(c.x,c.y*.90,c.z);cncApplyBand(camera,cw,ch,_band.want,function(){var p=_mc.clone().project(camera);return p.x;});camera.near=Math.max(.1,d*.015);camera.far=Math.max(120,d*8);camera.updateProjectionMatrix();controls.update();},setCoolant(v){coolantOn=!!v;},cutRingAt(mx,my,rMM){const c=ensureCutRing();const r=Math.max(.03,Number(rMM||16)*X_AXIS_SCALE);c.scale.set(r,r,r);c.position.set(0,2.6465,-.10);c.visible=true;},
+ carvePocket(p,a0,da,rMM,dMM){try{
+   var pr=Math.max(0.004,Math.min(1,Number(p||0)));
+   var toolRmm=Number(window.__cncToolRmm||5);
+   var Rmm=Math.abs(Number(rMM||12))+toolRmm;
+   var R=Math.min(.30,Math.max(.04,Rmm*X_AXIS_SCALE));
+   var RZ=Math.min(.30,Math.max(.04,Rmm*Y_AXIS_SCALE));
+   var W=1.50,Dp=.72,H=.44,top=2.641,CZ=-.10;
+   var dep=Math.max(.02,Math.min(H*.78,Math.abs(Number(dMM||4.5))*Z_AXIS_SCALE));
+   var gen=Math.max(0,Math.round(Number(window.__pkGen||0)));
+   var pk=gen*2000+((pr>=0.995)?999:Math.round(pr*400));
+   if(pocketGrp&&pocketGrp.userData.pk===pk)return;
+   if(pocketGrp&&(pocketGrp.userData.maxpk||0)>pk)return;
+   if(pocketGrp)pocketGrp.userData.maxpk=Math.max(pk,pocketGrp.userData.maxpk||0);
+   if(!pocketGrp){
+     pocketGrp=new T.Group();
+     var baseH=H-dep;
+     var floorM=new T.MeshStandardMaterial({color:0x46575f,metalness:.40,roughness:.62});
+     var b=new T.Mesh(new T.BoxGeometry(W,baseH,Dp),[stockMat,stockMat,floorM,stockMat,stockMat,stockMat]);
+     b.position.set(0,top-dep-baseH/2-.004,CZ);pocketGrp.add(b);
+     (workpiece.parent||scene).add(pocketGrp);workpiece.visible=false;
+     try{if(centerBoss.parent)centerBoss.parent.remove(centerBoss);if(pocketRing.parent)pocketRing.parent.remove(pocketRing);centerBoss.visible=false;pocketRing.visible=false;}catch(e){}
+   }
+   pocketGrp.userData.pk=pk;
+   // 老加工系统留下的“凸台/槽底环”会露在坑里，用新坑时一律藏掉
+   try{pocketRing.visible=false;centerBoss.visible=false;}catch(e){}
+   if(pocketGrp.userData.rim){pocketGrp.remove(pocketGrp.userData.rim);try{pocketGrp.userData.rim.geometry.dispose();}catch(e){}}
+   var sh=new T.Shape();
+   sh.moveTo(-W/2,-Dp/2);sh.lineTo(W/2,-Dp/2);sh.lineTo(W/2,Dp/2);sh.lineTo(-W/2,Dp/2);sh.lineTo(-W/2,-Dp/2);
+   var a0n=Number(a0||0),a1=a0n+Number(da||0)*pr;
+   var sgn=(Number(da||0)>=0)?1:-1;
+   var rcmm=Math.abs(Number(rMM||12));
+   var RoMm=rcmm+toolRmm;
+   // 坑不能超出毛坯：面铣刀这种大直径要把外沿压在工件内，否则坑壁会伸到工件外面
+   var maxRmm=Math.min(W*.40/X_AXIS_SCALE,Dp*.40/Y_AXIS_SCALE);
+   if(RoMm>maxRmm)RoMm=maxRmm;
+   pocketGrp.userData.endP=[rcmm*Math.cos(a1),rcmm*Math.sin(a1)];
+   var MM=function(mx,my){return [-mx*X_AXIS_SCALE,my*Y_AXIS_SCALE];};
+   var hole=new T.Path();
+   var FULL=(pr>=0.995);
+   var pts=[];var i,q,psi,t,aa,ab,aq;
+   // 刀是走一圈圆弧：刀心半径 rcmm、刀具半径 toolRmm，所以真正被削掉的是“环带”，
+   // 中间 rcmm-toolRmm 那一圈刀根本没碰到，必须留成凸台——以前把孔一路连回圆心，
+   // 等于把刀没走过的中间那圈也挖了，看着就是“切削比刀快、切在前面等着”。
+   var RiMm=Math.max(0,rcmm-toolRmm);
+   var hasCore=(RiMm>0.6);
+   var Riw=RiMm*X_AXIS_SCALE,RiwZ=RiMm*Y_AXIS_SCALE;
+   if(FULL){
+     var NS=128;
+     for(q=0;q<NS;q++){aq=a0n+sgn*Math.PI*2*(q/NS);pts.push(MM(RoMm*Math.cos(aq),RoMm*Math.sin(aq)));}
+     if(hasCore){
+       for(q=NS-1;q>=0;q--){aq=a0n+sgn*Math.PI*2*(q/NS)+0.006*sgn;pts.push(MM(RiMm*Math.cos(aq),RiMm*Math.sin(aq)));}
+     }
+     hole.moveTo(pts[0][0],pts[0][1]);
+     for(q=1;q<pts.length;q++){hole.lineTo(pts[q][0],pts[q][1]);}
+   }else if(hasCore){
+     var nS=Math.max(8,Math.min(150,Math.round(150*pr)));
+     // 1) 起刀处：刀具轮廓从外壁绕到内壁
+     for(q=0;q<=12;q++){psi=a0n+sgn*Math.PI*(q/12);pts.push(MM(rcmm*Math.cos(a0n)+toolRmm*Math.cos(psi),rcmm*Math.sin(a0n)+toolRmm*Math.sin(psi)));}
+     // 2) 内壁：刀心弧内侧（半径 rcmm-toolRmm）
+     for(i=0;i<=nS;i++){aa=a0n+(a1-a0n)*(i/nS);pts.push(MM(RiMm*Math.cos(aa),RiMm*Math.sin(aa)));}
+     // 3) 当前刀位：刀具轮廓从内壁绕到外壁，刀齿就压在这条弧上
+     for(q=0;q<=12;q++){psi=a1+sgn*Math.PI*(1-q/12);pts.push(MM(rcmm*Math.cos(a1)+toolRmm*Math.cos(psi),rcmm*Math.sin(a1)+toolRmm*Math.sin(psi)));}
+     // 4) 外壁：回到起刀处
+     for(i=nS;i>=0;i--){ab=a0n+(a1-a0n)*(i/nS);pts.push(MM(RoMm*Math.cos(ab),RoMm*Math.sin(ab)));}
+     hole.moveTo(pts[0][0],pts[0][1]);
+     for(q=1;q<pts.length;q++){hole.lineTo(pts[q][0],pts[q][1]);}
+   }else{
+     // 刀比圆弧半径还大（比如 Φ50 面铣刀），中心已经被削掉，按实心扇形处理
+     if(pr<=0.80){for(q=0;q<=14;q++){psi=a0n+Math.PI*(1+sgn*q/14);pts.push(MM(rcmm*Math.cos(a0n)+toolRmm*Math.cos(psi),rcmm*Math.sin(a0n)+toolRmm*Math.sin(psi)));}}
+     var nS2=Math.max(8,Math.min(150,Math.round(150*pr)));
+     for(i=0;i<=nS2;i++){aa=a0n+(a1-a0n)*(i/nS2);pts.push(MM(RoMm*Math.cos(aa),RoMm*Math.sin(aa)));}
+     for(q=0;q<=16;q++){t=a1+sgn*Math.PI*(q/16);pts.push(MM(rcmm*Math.cos(a1)+toolRmm*Math.cos(t),rcmm*Math.sin(a1)+toolRmm*Math.sin(t)));}
+     hole.moveTo(0,0);
+     for(q=0;q<pts.length;q++){hole.lineTo(pts[q][0],pts[q][1]);}
+     hole.lineTo(0,0);
+   }
+   hole.closePath();sh.holes.push(hole);
+   // 只用挤出体提供“外框侧壁 + 孔内壁”，它自带的前后盖一律不画（colorWrite/depthWrite 关掉），
+   // 顶面另外用一张带孔的 ShapeGeometry 平片补上，坑里就不会再有多余的亮面
+   var capInvisible=pocketGrp.userData.capInvisible;
+   if(!capInvisible){capInvisible=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});pocketGrp.userData.capInvisible=capInvisible;}
+   var wallM=pocketGrp.userData.wallM;
+   if(!wallM){wallM=new T.MeshStandardMaterial({color:0x6a7d85,metalness:.34,roughness:.66,side:T.DoubleSide});pocketGrp.userData.wallM=wallM;}
+   var geo=new T.ExtrudeGeometry(sh,{depth:dep,bevelEnabled:false,curveSegments:6});
+   var rim=new T.Mesh(geo,[capInvisible,wallM]);rim.rotation.x=-Math.PI/2;rim.position.set(0,top-dep,CZ);
+   pocketGrp.add(rim);pocketGrp.userData.rim=rim;
+   var oldCore=pocketGrp.userData.core;
+   if(oldCore){pocketGrp.remove(oldCore);pocketGrp.userData.core=null;}
+   if(hasCore){
+     var coreGeo=pocketGrp.userData.coreGeo;
+     if(!coreGeo){coreGeo=new T.CylinderGeometry(1,1,1,64,1,false);pocketGrp.userData.coreGeo=coreGeo;}
+     var coreM=pocketGrp.userData.coreM;
+     if(!coreM){coreM=new T.MeshStandardMaterial({color:0x71858d,metalness:.52,roughness:.34});pocketGrp.userData.coreM=coreM;}
+     var core=new T.Mesh(coreGeo,coreM);
+     core.scale.set(Math.max(.02,Riw-.002),dep+.02,Math.max(.02,RiwZ-.002));
+     core.position.set(0,top-dep/2+.006,CZ);
+     pocketGrp.add(core);pocketGrp.userData.core=core;
+   }
+   var oldCap=pocketGrp.userData.capFace;
+   if(oldCap){pocketGrp.remove(oldCap);try{oldCap.geometry.dispose();}catch(e){}}
+   var capGeo=new T.ShapeGeometry(sh,8);capGeo.rotateX(-Math.PI/2);
+   var capF=new T.Mesh(capGeo,stockMat);capF.position.set(0,top+.0018,CZ);
+   pocketGrp.add(capF);pocketGrp.userData.capFace=capF;
+   if(cutRing)cutRing.visible=false;
+  }catch(e){window.__pkErr2=String(e&&e.message||e);}},
+ clearPocket(){try{if(pocketGrp){(workpiece.parent||scene).remove(pocketGrp);pocketGrp=null;}workpiece.visible=true;}catch(e){}},resetCut(){if(cutRing)cutRing.visible=false;},focusCut(){
+   // 切削特写：52° 广角、机位固定在罩门内侧，用投影偏移把工件推到面板留出的空档中心
+   var bnd=cncPanelBand(canvas);
+   var cw=Math.max(1,canvas.clientWidth),ch=Math.max(1,canvas.clientHeight);
+   camera.fov=52;camera.clearViewOffset();
+   var tanV=Math.tan(26*Math.PI/180);
+   var tgt=new T.Vector3(0,2.78,-.10);
+   var dir=new T.Vector3(.72,.40,.57).normalize();
+   var d=1.96/Math.max(.30,bnd.fw)/(2*tanV*Math.max(.6,camera.aspect));
+   d=Math.max(2.85,Math.min(4.30,d));
+   camera.position.copy(tgt).addScaledVector(dir,d);
+   controls.target.copy(tgt);
+   controls.minDistance=1.4;controls.maxDistance=Math.max(24,d*8);
+   camera.near=Math.max(.08,d*.02);camera.far=Math.max(80,d*10);
+   camera.updateProjectionMatrix();camera.lookAt(controls.target);camera.updateMatrixWorld(true);
+   var pc=new T.Vector3(0,2.62,-.10);
+   cncApplyBand(camera,cw,ch,bnd.want,function(){var p=pc.clone().project(camera);return p.x;});
+   controls.update();},pickAt(cx,cy){var rc=new T.Raycaster();var er=canvas.getBoundingClientRect();
+  rc.setFromCamera(new T.Vector2(((cx-er.left)/er.width)*2-1,-(((cy-er.top)/er.height)*2-1)),camera);
+  var hs=rc.intersectObjects(scene.children,true);var r=[];
+  for(var i=0;i<Math.min(6,hs.length);i++){var h=hs[i];r.push({id:h.object.id,geo:h.object.geometry&&h.object.geometry.type,col:h.object.material&&h.object.material.color?h.object.material.color.getHexString():'-',par:h.object.parent&&h.object.parent.type,pk:!!(pocketGrp&&pocketGrp.children.indexOf(h.object)>=0),x:+h.point.x.toFixed(3),y:+h.point.y.toFixed(3),z:+h.point.z.toFixed(3)});}
+  return r;},
+dbg(){try{var o={},a=new T.Vector3();
+  o.names=(function(){var n=[];scene.traverse(function(m){if(m.isMesh&&m.geometry&&m.geometry.type==='ExtrudeGeometry'){n.push([m.id,m.type,m.material&&m.material.color?m.material.color.getHexString():'-',m.parent&&m.parent.type]);}});return n;})();
+  o.car=carriage.position.toArray().map(function(v){return +v.toFixed(3);});
+  o.ys=ySaddle.position.toArray().map(function(v){return +v.toFixed(3);});
+  zAxis.getWorldPosition(a);o.zaxis=a.toArray().map(function(v){return +v.toFixed(3);});
+  workpiece.getWorldPosition(a);o.wp=a.toArray().map(function(v){return +v.toFixed(3);});
+  if(toolTip){toolTip.getWorldPosition(a);o.tip=a.toArray().map(function(v){return +v.toFixed(4);});}
+  try{var bb=new T.Box3();bb.expandByObject(toolBody);bb.expandByObject(toolTip);o.toolY=[+bb.min.y.toFixed(4),+bb.max.y.toFixed(4)];}catch(e){}
+  o.zY=+zAxis.position.y.toFixed(4);
+  if(pocketGrp){o.pk=pocketGrp.userData.pk;o.maxpk=pocketGrp.userData.maxpk;o.rimPts=(pocketGrp.userData.rim&&pocketGrp.userData.rim.geometry&&pocketGrp.userData.rim.geometry.attributes.position)?pocketGrp.userData.rim.geometry.attributes.position.count:0;}
+  if(pocketGrp){var bb=new T.Box3().setFromObject(pocketGrp);var c=bb.getCenter(new T.Vector3());
+    o.pkC=c.toArray().map(function(v){return +v.toFixed(3);});o.pkMin=bb.min.toArray().map(function(v){return +v.toFixed(3);});o.pkMax=bb.max.toArray().map(function(v){return +v.toFixed(3);});
+    o.pkParent=pocketGrp.parent?pocketGrp.parent.type:'none';
+    try{var eP=pocketGrp.userData.endP;if(eP){var eL=[-eP[0]*X_AXIS_SCALE,-eP[1]*Y_AXIS_SCALE];var tL=[-carriage.position.x,-ySaddle.position.z];o.pkChk={end:[+eL[0].toFixed(4),+eL[1].toFixed(4)],tool:[+tL[0].toFixed(4),+tL[1].toFixed(4)],d:+Math.hypot(eL[0]-tL[0],eL[1]-tL[1]).toFixed(4)};}}catch(e){}}
+  return o;}catch(e){return String(e&&e.message||e);}},
+guardBox(){const gb=new T.Box3().setFromObject(toolGuardGroup);return {min:gb.min.toArray().map(function(v){return +v.toFixed(2);}),max:gb.max.toArray().map(function(v){return +v.toFixed(2);}),cam:camera.position.toArray().map(function(v){return +v.toFixed(2);}),tgt:controls.target.toArray().map(function(v){return +v.toFixed(2);})};},
+  probe(){const a=new T.Vector3(),b=new T.Vector3();toolTip.getWorldPosition(a);workpiece.getWorldPosition(b);return {tip:[+a.x.toFixed(3),+a.y.toFixed(3),+a.z.toFixed(3)],stock:[+b.x.toFixed(3),+b.y.toFixed(3),+b.z.toFixed(3)],ring:cutRing?[+cutRing.position.x.toFixed(3),+cutRing.position.z.toFixed(3),cutRing.visible,+cutRing.scale.x.toFixed(3)]:null,pocket:!!pocketGrp,wk:workpiece.visible};},setGhost(v){toolGuardGroup.traverse(function(o){if(!o.isMesh||!o.material||!o.material.color)return;var m=o.material;if(!m.userData.__org){m.userData.__org={t:m.transparent,o:m.opacity,d:m.depthWrite};}if(v){m.transparent=true;var cw=(m.color&&m.color.r>.45&&m.color.b<.62&&(m.color.r-m.color.b)>.10);m.opacity=cw?.02:.12;m.depthWrite=false;}else{var s=m.userData.__org;m.transparent=s.t;m.opacity=s.o;m.depthWrite=s.d;}});},setDoor(open){doorTarget=open?1:0;},isDoorOpen(){return doorTarget>.5;},pickDoor(nx,ny){const rc=new T.Raycaster();rc.setFromCamera(new T.Vector2(nx,ny),camera);return rc.intersectObjects([toolDoorLeft,toolDoorRight],true).length>0;},pickAny(nx,ny){const rc=new T.Raycaster();rc.setFromCamera(new T.Vector2(nx,ny),camera);const hit=rc.intersectObject(toolGuardGroup,true);return hit.length>0;},pickScreen(nx,ny){const rc=new T.Raycaster();rc.setFromCamera(new T.Vector2(nx,ny),camera);const hs=rc.intersectObject(toolGuardGroup,true);if(!hs.length){window.__pickDbg=null;return false;}const p=hs[0].point;window.__pickDbg=[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)];return (p.y>3.05);},setToolKind(kind){try{const g=kind||'flat';if(g==='ball'){toolBody.scale.set(.86,.86,.86);toolTip.geometry.dispose();toolTip.geometry=new T.SphereGeometry(.055,20,14);toolTip.position.set(0,2.735,.10);toolTip.rotation.z=0;}else if(g==='drill'){toolBody.scale.set(.78,.92,.78);toolTip.geometry.dispose();toolTip.geometry=new T.ConeGeometry(.05,.22,20);toolTip.position.set(0,2.66,.10);toolTip.rotation.z=Math.PI;}else if(g==='chamfer'){toolBody.scale.set(.95,.92,.95);toolTip.geometry.dispose();toolTip.geometry=new T.ConeGeometry(.085,.10,20);toolTip.position.set(0,2.71,.10);toolTip.rotation.z=Math.PI;}else if(g==='face'){toolBody.scale.set(3.4,.34,3.4);toolTip.geometry.dispose();toolTip.geometry=new T.CylinderGeometry(.20,.20,.06,28);toolTip.position.set(0,2.66,.10);toolTip.rotation.z=0;}else{toolBody.scale.set(1,1,1);toolTip.geometry.dispose();toolTip.geometry=new T.ConeGeometry(.056,.12,24);toolTip.position.set(0,2.70,.10);toolTip.rotation.z=Math.PI;}}catch(err){}},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
 window.initToolSetter3D=()=>{try{initToolSetter3D();if(tool3d)tool3d.startAnimation();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
 window.stopToolSetter3D=()=>{if(tool3d)tool3d.stopAnimation();};
 window.updateToolSetter3D=(x,y,z,phase,rpm)=>{if(tool3d){tool3d.setAxes(x,y);tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);}};
 window.updateCncMachinePose=(x,z,h,r)=>{if(tool3d)tool3d.setCncPose(x,z,h,r);};
+window.toolSetDoor=(open)=>{if(tool3d)tool3d.setDoor(open);};
+window.toolFitView=()=>{if(tool3d)tool3d.fitView();};
+window.__cncCam=(px,py,pz,tx,ty,tz)=>{try{var t=tool3d;t.camera.position.set(px,py,pz);t.controls.target.set(tx,ty,tz);t.camera.lookAt(t.controls.target);t.controls.update();return 1;}catch(e){return String(e);}};
+window.toolAxisLabels=(v)=>{if(tool3d&&tool3d.axisLabels)tool3d.axisLabels.visible=!!v;};
+window.toolDoorIsOpen=()=>!!(tool3d&&tool3d.isDoorOpen());
+window.toolSetCoolant=(v)=>{if(tool3d)tool3d.setCoolant(v);};
+window.toolSetAlarm=(v)=>{try{setAlarmState(v);}catch(e){}};
+window.toolPickDoor=(nx,ny)=>{return !!(tool3d&&tool3d.pickDoor(nx,ny));};
+window.toolPickShell=(nx,ny)=>{return !!(tool3d&&tool3d.pickAny(nx,ny));};
+window.toolPickScreen=(nx,ny)=>{return !!(tool3d&&tool3d.pickScreen(nx,ny));};
+window.toolSetToolKind=(k)=>{
+  var TR={flat:5,ball:4,chamfer:6,drill:2,face:25};
+  window.__cncToolRmm=TR[k]!==undefined?TR[k]:5;
+  try{if(tool3d&&tool3d.setToolKind)tool3d.setToolKind(k);}catch(e){}
+};
+window.__cncToolRmm=5;
+window.toolSetGhost=(v)=>{try{if(window.__setCutaway)window.__setCutaway(!!v);}catch(e){}};
+window.__cncProbe=()=>{try{return tool3d.probe();}catch(e){return String(e);}};
+ window.__cncPick=(cx,cy)=>{try{var rc=new T.Raycaster();var er=canvas.getBoundingClientRect();
+  rc.setFromCamera(new T.Vector2(((cx-er.left)/er.width)*2-1,-(((cy-er.top)/er.height)*2-1)),camera);
+  var hs=rc.intersectObjects(scene.children,true);var r=[];for(var i=0;i<Math.min(4,hs.length);i++){var h=hs[i];r.push({d:+h.distance.toFixed(2),type:h.object.type,geo:h.object.geometry&&h.object.geometry.type,col:h.object.material&&h.object.material.color?h.object.material.color.getHexString():'-',p:h.object.parent&&h.object.parent.type,y:+h.point.y.toFixed(3),vis:h.object.visible});}
+  return r;}catch(e){return String(e);}};
+window.__cncPickAt=(x,y)=>{try{return tool3d.pickAt(x,y);}catch(e){return String(e);}};
+window.__pkInfo=()=>{try{if(!pocketGrp)return 'none';return pocketGrp.children.map((c,i)=>i+':'+c.geometry.type+':'+(c.material&&c.material.color?c.material.color.getHexString():'arr')+':'+c.visible+'@'+c.position.y.toFixed(3)).join(' | ');}catch(e){return String(e);}};
+window.__pkHide=(i,v)=>{try{if(!pocketGrp||!pocketGrp.children[i])return 'x';pocketGrp.children[i].visible=!!v;return pocketGrp.children[i].geometry.type+'->'+v;}catch(e){return String(e);}};
+window.__cncDbg=()=>{try{return tool3d.dbg();}catch(e){return String(e);}};
+ window.__cncGuardBox=()=>{try{return tool3d.guardBox();}catch(e){return String(e);}};
+window.toolCutRing=(mx,my,rMM)=>{try{if(tool3d)tool3d.cutRingAt(mx,my,rMM);}catch(e){}};
+window.toolResetCut=()=>{try{if(tool3d)tool3d.resetCut();}catch(e){}};
+window.toolFocusCut=()=>{try{if(tool3d)tool3d.focusCut();}catch(e){}};
+window.toolCarve=(p,a0,da,rMM,dMM)=>{try{if(tool3d&&tool3d.carvePocket)tool3d.carvePocket(p,a0,da,rMM,dMM);}catch(e){window.__pkErr=String(e&&e.message||e);}};
+ window.toolPocket=(mx,my,rU,dMM)=>{try{if(tool3d&&tool3d.carvePocket)tool3d.carvePocket(1,0,Math.PI*2,rU,dMM);}catch(e){window.__pkErr=String(e&&e.message||e);}};
+window.toolClearPocket=()=>{try{if(tool3d)tool3d.clearPocket();}catch(e){}};
 window.updateCncWorkpiece=(c,hx,hz,force,mode=1,ringProgress=0,bossProgress=0)=>{if(tool3d)tool3d.setCncGeometry(c,hx,hz,!!force,mode,ringProgress,bossProgress);};
 window.resetCncWorkpiece=()=>{if(tool3d)tool3d.resetCncGeometry();};
 window.addEventListener('resize',()=>tool3d&&tool3d.resize());
@@ -1781,6 +2032,12 @@ function toggleToolBeep(){
   }else toast('蜂鸣提示已关闭');
 }
 function openToolDemoPage(){
+ // 数控加工 → 进入仿真操作台（左侧机床可点外壳，右侧真实 CNC 面板）
+ if(window.openCncSim){
+   window.openCncSim();
+   const entry=document.getElementById('toolDemoEntryBtn');if(entry)entry.textContent='⚙ 数控加工';
+   return;
+ }
  const modal=document.getElementById('toolDemoModal');if(!modal)return;
  // 只打开工作台，不自动启动任何轴运动或加工循环。
  resetActiveToolSimulation();
@@ -2695,6 +2952,1295 @@ drawLineChart('loadChart',[38,45,57,53,69,74,66,82,88,73,79],'#22dce8');
 drawBars('effChart',[82,91,76,64,88,95,79]);
 updateEquipmentCounters();
 setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.floor(Math.random()*6),temp=(36.3+Math.random()*.6).toFixed(1);document.getElementById('rpm').textContent=rpm;document.getElementById('load').textContent=load;document.getElementById('temp').textContent=temp;},1800);
+</script>
+<style>
+/* ============ 数控仿真操作台 v3：照华中 HNC-8 真机面板 1:1 复刻 ============ */
+#cncSim{position:fixed;inset:0;z-index:12060;display:none;background:#dfe4e7;font-family:"Microsoft YaHei","Segoe UI",Arial,sans-serif;color:#1b3550}
+#cncSim.show{display:block}
+#cncSim .cnc-wrap{position:absolute;inset:0 0 16px 0;display:flex;flex-direction:column;background:#dfe4e7}
+/* 顶部标题条 + 主菜单页签（同一行，仿原图） */
+#cncSim .cnc-titlebar{height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;background:linear-gradient(180deg,#eaf4fa,#cfe3ee);border-bottom:1px solid #9fb3bf}
+#cncSim .cnc-logo{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7fd2f0,#1f6f96);border:1px solid #4d93b5;font:0/0 a;flex:none}
+#cncSim .cnc-chip{font-size:11px;padding:2px 7px;border:1px solid #a9c2d0;background:#f8fbfd;border-radius:2px;color:#1f4b66;letter-spacing:.5px}
+#cncSim .cnc-cno{font:700 10px/1 Consolas;background:#f3d34a;border:1px solid #c9a71c;color:#4a3c00;padding:3px 6px;border-radius:2px}
+#cncSim .cnc-tabs{display:flex;align-items:center;gap:2px;margin-left:4px}
+#cncSim .cnc-tab{font-size:11px;padding:3px 11px;border:1px solid #8fb4c9;background:linear-gradient(180deg,#f3f9fc,#d3e6f0);color:#1c4a63;cursor:pointer;border-radius:2px}
+#cncSim .cnc-tab.active{background:linear-gradient(180deg,#3f93c0,#1d6b91);border-color:#17597b;color:#fff;font-weight:700}
+#cncSim .cnc-clock{margin-left:auto;font:11px Consolas;color:#1f4b66}
+#cncSim .cnc-x{width:20px;height:16px;border:1px solid #9fb3bf;background:linear-gradient(180deg,#fbfdfe,#dde8ee);color:#274b60;cursor:pointer;font-size:10px;line-height:1;padding:0}
+#cncSim .cnc-x:hover{background:#e8f2f8}
+#cncSim .cnc-body{flex:1;display:flex;gap:6px;padding:6px;min-height:0}
+/* 左侧三维视口：白底 CAD 视图 + 机床按钮条（按钮在机床外面） */
+#cncSim .cnc-stage{position:relative;flex:1;min-width:0;border:1px solid #9fb3bf;background:#f6f8f9;overflow:hidden;display:flex;flex-direction:column}
+#cncSim .cnc-stage .tool-machine-scene{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:44px!important;height:auto!important;min-height:0!important;border:0!important;background:transparent!important}
+#cncSim .cnc-stage .tool3d-axis-readout,#cncSim .cnc-stage .tool3d-axis-legend,#cncSim .cnc-stage .tool3d-hud{display:none!important}
+#cncSim .cnc-stage-tip{position:absolute;z-index:5;left:8px;bottom:50px;font-size:10.5px;color:#456;background:rgba(255,255,255,.85);border:1px solid #b9c6cd;padding:4px 8px;border-radius:2px;pointer-events:none}
+#cncSim .cnc-stage-tip b{color:#1a6f96}
+#cncSim .cnc-alarmstrip.on ~ .cnc-stage-tip{display:none}
+#cncSim .cnc-stage-tools{position:absolute;z-index:6;right:760px;top:10px;display:flex;gap:5px}
+#cncSim .cnc-stage-btn{font-size:10.5px;padding:4px 8px;border:1px solid #9fb0b9;background:linear-gradient(180deg,#fff,#e9eff2);color:#245064;cursor:pointer;border-radius:2px}
+#cncSim .cnc-stage-btn:hover{border-color:#2c7fb0;color:#0f5c80}
+#cncSim .cnc-stage-state{position:absolute;z-index:5;left:8px;top:8px;font-size:10.5px;color:#2c4c5f;background:rgba(255,255,255,.85);border:1px solid #b9c6cd;padding:4px 8px;border-radius:2px}
+/* 机床报警横幅（在外面，不在面板里） */
+#cncSim .cnc-alarmstrip{position:absolute;z-index:8;left:0;right:0;bottom:44px;height:26px;display:none;align-items:center;gap:8px;padding:0 10px;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(180deg,#e2544a,#bf3a2f)}
+#cncSim .cnc-alarmstrip.on{display:flex}
+#cncSim .cnc-alarmstrip.warn{background:linear-gradient(180deg,#f0b53c,#d18f14);color:#3b2a00}
+/* 机床操作按钮条：循环启动 / 进给保持 / 停止 / 急停 / 主轴 / 冷却 / 刀库 */
+#cncSim .cnc-btnstrip{position:absolute;z-index:7;left:0;right:0;bottom:0;height:44px;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:4px 6px;background:linear-gradient(180deg,#e6ebee,#cdd6db);border-top:1px solid #9fb3bf}
+#cncSim .cnc-mbtn{font:700 11px/1.1 "Microsoft YaHei";border:1px solid #8d9ba3;border-radius:3px;background:linear-gradient(180deg,#fbfdfe,#e2e9ed);color:#23445a;cursor:pointer;box-shadow:0 1px 0 #fff inset}
+#cncSim .cnc-mbtn:active{transform:translateY(1px)}
+#cncSim .cnc-mbtn.start{background:linear-gradient(180deg,#5ec98d,#2f9e63);border-color:#24804f;color:#fff}
+#cncSim .cnc-mbtn.hold{background:linear-gradient(180deg,#f7ca5f,#e0a41f);border-color:#c08812;color:#493200}
+#cncSim .cnc-mbtn.stop{background:linear-gradient(180deg,#ec6a5e,#cd4235);border-color:#ad3328;color:#fff}
+#cncSim .cnc-mbtn.emg{background:radial-gradient(circle at 50% 35%,#f2604f,#b3231a);border-color:#8d1a10;color:#fff;font-size:12px}
+/* 右侧：数控面板 */
+#cncSim .cnc-console{width:706px;flex:none;display:flex;flex-direction:column;background:#e8edf0;border:1px solid #8fa3ae;box-shadow:0 4px 14px rgba(20,40,55,.16);overflow:hidden}
+#cncSim .cnc-mid{flex:1;display:flex;gap:0;min-height:0;background:#e8edf0}
+#cncSim .cnc-left{flex:1;min-width:0;display:flex;flex-direction:column;background:#eaeef1;border-right:1px solid #9fb3bf;min-height:0}
+/* 坐标大区 */
+#cncSim .cnc-coord{flex:none;display:flex;background:#eaeef1;border-bottom:1px solid #b7c6cf}
+#cncSim .cnc-coord-main{flex:1;min-width:0;padding:2px 8px 4px}
+#cncSim .cnc-coord-title{font-size:12px;color:#14486b;padding:2px 0 1px}
+#cncSim .cnc-coord-row{display:grid;grid-template-columns:16px 14px 1fr 20px;align-items:center;gap:2px;padding:0}
+#cncSim .cnc-coord-row s{text-decoration:none;width:13px;height:13px;border-radius:50%;border:1.5px solid #3a5a70;position:relative;display:inline-block}
+#cncSim .cnc-coord-row s:before,#cncSim .cnc-coord-row s:after{content:'';position:absolute;background:#3a5a70}
+#cncSim .cnc-coord-row s:before{left:5px;top:1px;width:1.5px;height:9px}
+#cncSim .cnc-coord-row s:after{top:5px;left:1px;height:1.5px;width:9px}
+#cncSim .cnc-coord-row i{font-style:normal;font:700 12px/1 Consolas;color:#14395c}
+#cncSim .cnc-coord-row b{font:700 25px/1.2 Consolas,"Segoe UI";color:#0f3355;text-align:right;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+#cncSim .cnc-coord-row b.neg{color:#c0392b}
+#cncSim .cnc-coord-row em{font-style:normal;font-size:9.5px;color:#5b7484}
+/* 坐标右侧信息列 */
+#cncSim .cnc-scrcol{width:196px;flex:none;border-left:1px solid #b7c6cf;padding:2px 5px 3px;font-size:9.5px;color:#2b4b63;background:#eaeef1}
+#cncSim .cnc-ctabs{display:flex;gap:2px;margin-bottom:2px}
+#cncSim .cnc-ctab{font-size:10px;padding:2px 7px;border:1px solid #8fb4c9;background:linear-gradient(180deg,#f3f9fc,#d3e6f0);color:#1c4a63;cursor:pointer}
+#cncSim .cnc-ctab.active{background:linear-gradient(180deg,#3f93c0,#1d6b91);border-color:#17597b;color:#fff;font-weight:700}
+#cncSim .cnc-mini{display:grid;grid-template-columns:10px 1fr;gap:0 4px;padding:0 0 2px}
+#cncSim .cnc-mini span{font:700 9.5px/1.5 Consolas;color:#2b4b63}
+#cncSim .cnc-mini b{font:700 10.5px/1.5 Consolas;color:#0f3355;text-align:right}
+#cncSim .cnc-detail{border-top:1px solid #c6d3da;padding-top:2px;line-height:1.45}
+#cncSim .cnc-detail div{display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
+#cncSim .cnc-detail b{color:#0f3355;font:700 9.5px Consolas}
+/* 程序名 + 程序表 */
+#cncSim .cnc-progname{height:20px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;background:#ffe680;border-bottom:1px solid #cbb64a;font-size:10.5px;color:#14395c}
+#cncSim .cnc-progname b{font-weight:700}
+#cncSim .cnc-progname span{margin-left:auto;font:10px Consolas;color:#14395c}
+#cncSim .cnc-pane{flex:1;display:flex;flex-direction:column;min-height:0;background:#eef1f3}
+#cncSim .cnc-prog{flex:1;display:flex;flex-direction:column;min-height:0}
+#cncSim .cnc-prog-lines{flex:1;overflow:auto;font:12px/21px Consolas,monospace;color:#123;padding:0;background:#eef1f3 repeating-linear-gradient(180deg,transparent 0 20px,rgba(20,60,90,.10) 20px 21px)}
+#cncSim .cnc-line{display:flex;gap:8px;height:21px;padding:0 6px;cursor:pointer;white-space:pre}
+#cncSim .cnc-line span{color:#6d8797;min-width:30px;text-align:right}
+#cncSim .cnc-line.cur{background:#bfe3f7;box-shadow:inset 2px 0 0 #1d6b91}
+#cncSim .cnc-inputline{height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;border-top:1px solid #b7c6cf;background:#e2e8ec;font:12px Consolas;color:#0f3355}
+#cncSim .cnc-inputline span{font:700 9px/1 "Microsoft YaHei";background:#1d6b91;color:#fff;padding:2px 5px;border-radius:2px}
+#cncSim .cnc-inputline i{margin-left:auto;font-style:normal;font-size:9.5px;color:#5b7484}
+#cncSim .cnc-info{flex:1;display:none;flex-direction:column;padding:6px 8px;overflow:auto;font-size:11px;color:#2b4b63}
+#cncSim .cnc-info-title{font-weight:700;color:#14486b;padding-bottom:3px;border-bottom:1px solid #b7c6cf;margin-bottom:3px}
+#cncSim .cnc-info-row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dotted #c6d3da}
+#cncSim .cnc-info-row b{color:#0f3355}
+/* 屏幕底部功能键行（选择程序…） */
+#cncSim .cnc-fkeys{flex:none;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:3px 4px;background:#dfe6ea;border-top:1px solid #b7c6cf}
+#cncSim .cnc-fbtn{height:30px;font:700 9.5px/1.1 "Microsoft YaHei";border:1px solid #94a7b2;background:linear-gradient(180deg,#fdfefe,#dde6ea);color:#1d4156;cursor:pointer;border-radius:2px;padding:0}
+#cncSim .cnc-fbtn:hover{background:linear-gradient(180deg,#fff,#cfdde5)}
+#cncSim .cnc-blankrow{flex:none;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:2px 4px 4px;background:#dfe6ea}
+#cncSim .cnc-blankrow b{height:14px;border:1px solid #b0bfc7;background:linear-gradient(180deg,#fff,#e7eef2);border-radius:1px}
+/* 右侧键盘区 */
+#cncSim .cnc-right{width:252px;flex:none;display:flex;flex-direction:column;background:#e4eaee;min-height:0}
+#cncSim .cnc-pad{padding:5px 4px 0;display:flex;flex-direction:column;gap:3px}
+#cncSim .cnc-padrow{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+#cncSim .cnc-key{height:29px;font:700 11px/1 Consolas,"Microsoft YaHei";border:1px solid #93a5b0;background:linear-gradient(180deg,#fdfefe,#dde6ea);color:#17324a;cursor:pointer;border-radius:2px;padding:0}
+#cncSim .cnc-key small{font:700 7px/1 "Microsoft YaHei";display:block;color:#5b7484}
+#cncSim .cnc-key.on{background:linear-gradient(180deg,#3f93c0,#1d6b91);color:#fff;border-color:#17597b}
+#cncSim .cnc-key.yel{background:linear-gradient(180deg,#ffe479,#e9be2c);border-color:#c39f17;color:#3f3200}
+#cncSim .cnc-key.blank{visibility:hidden}
+#cncSim .cnc-arrow{padding:3px 4px 0}
+#cncSim .cnc-arrowgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:3px}
+#cncSim .cnc-blue{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:4px}
+#cncSim .cnc-bkey{height:30px;font:700 10px/1.1 "Microsoft YaHei";border:1px solid #1c6288;background:linear-gradient(180deg,#3f9cc4,#1d6b91);color:#fff;cursor:pointer;border-radius:2px}
+#cncSim .cnc-bkey:hover{filter:brightness(1.06)}
+#cncSim .cnc-side{flex:1;margin:4px;border:1px solid #b7c6cf;background:#eef2f4;padding:3px 5px;font-size:9.5px;color:#4b6577;overflow:hidden}
+#cncSim .cnc-side .row{display:flex;justify-content:space-between;gap:4px;padding:1px 0;border-bottom:1px dotted #cfdae1}
+#cncSim .cnc-side .row b{color:#0f3355;font-weight:700;max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cncSim .cnc-side .row.bad b{color:#c0392b}
+#cncSim .cnc-ovr{padding:0 5px 5px;display:flex;flex-direction:column;gap:3px}
+#cncSim .cnc-ovr-row{display:grid;grid-template-columns:42px 1fr 34px;align-items:center;gap:5px;font-size:9.5px;color:#2b4b63}
+#cncSim .cnc-ovr-row b{font:700 10px Consolas;color:#0f3355;text-align:right}
+#cncSim .cnc-ovr-row input[type=range]{width:100%;height:12px;accent-color:#1d6b91}
+/* 底部状态条 */
+#cncSim .cnc-console-bar{height:22px;flex:none;display:flex;align-items:center;padding:0 8px;background:#dfe6ea;border-top:1px solid #9fb3bf;font-size:10.5px;color:#245064}
+#cncSim .cnc-console-bar.bad{background:linear-gradient(180deg,#e2544a,#bf3a2f);color:#fff;font-weight:700}
+/* ===== 浮动窗口外观（照真机：面板是浮在机床画面上的一个窗口） ===== */
+#cncSim{background:#f1f4f6}
+#cncSim .cnc-wrap{position:absolute;inset:2.4% 1.8% 4.2% 1.8%;background:transparent;border:0;box-shadow:none;overflow:visible}
+#cncSim .cnc-stage{border:0!important;border-radius:0;box-shadow:none!important;background:transparent!important}
+#cncSim .cnc-console{border:1px solid #6f8794!important;border-radius:3px;box-shadow:0 14px 36px rgba(0,0,0,.42)}
+/* 面板整体缩小约 16%，接近真机窗口里的比例 */
+#cncSim .cnc-console{position:absolute;right:14px;top:22px;width:726px;height:492px;zoom:1;z-index:12}
+#cncSim .cnc-right{width:278px;flex:none}
+#cncSim .cnc-side{display:none}
+#cncSim .cnc-body{position:relative;display:block;padding:6px}
+#cncSim .cnc-stage{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;z-index:2;overflow:hidden}
+/* 声音开关 */
+#cncSim .cnc-snd{height:18px;padding:0 7px;margin-left:6px;border:1px solid #9fb3bf;background:linear-gradient(180deg,#fbfdfe,#dde8ee);color:#274b60;font-size:10px;cursor:pointer;border-radius:2px;white-space:nowrap}
+#cncSim .cnc-snd.off{color:#8b99a3;background:#e7edf0}
+/* 报警灯状态提示（面板里，跟灯同步） */
+#cncSim .cnc-lamp{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:10px;color:#2b4b63}
+#cncSim .cnc-lamp i{width:9px;height:9px;border-radius:50%;background:#5b7484;box-shadow:none;display:inline-block}
+#cncSim .cnc-lamp.amber i{background:#f0b53c;box-shadow:0 0 6px #f0b53c}
+#cncSim .cnc-lamp.red i{background:#e2544a;box-shadow:0 0 8px #ff6a5c;animation:cncLamp .5s steps(1) infinite}
+@keyframes cncLamp{0%,49%{opacity:1}50%,100%{opacity:.25}}
+/* ===== 机床刀具选择窗口（照真机「机床刀具」窗口） ===== */
+#cncSim .cnc-dlg{position:absolute;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:600px;background:#eef2f4;border:1px solid #7d909c;box-shadow:0 16px 40px rgba(0,0,0,.35);display:none;flex-direction:column;font-size:11px;color:#26414f}
+#cncSim .cnc-dlg.on{display:flex}
+#cncSim .cnc-dlg-head{height:24px;display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;background:linear-gradient(180deg,#e7f1f7,#cfdfe9);border-bottom:1px solid #9fb3bf;font-weight:700;color:#1e4a63}
+#cncSim .cnc-dlg-head button{margin-left:auto;width:20px;height:16px;border:1px solid #9fb3bf;background:#fbfdfe;color:#274b60;cursor:pointer;font-size:10px;line-height:1}
+#cncSim .cnc-dlg-body{display:flex;gap:8px;padding:8px;min-height:0}
+#cncSim .cnc-dlg-list{width:212px;flex:none;border:1px solid #a9bcc8;background:#fff;overflow:auto;max-height:250px}
+#cncSim .cnc-dlg-list .th,#cncSim .cnc-dlg-list .tr{display:grid;grid-template-columns:44px 1fr 42px;gap:2px;padding:2px 4px;font-size:10.5px}
+#cncSim .cnc-dlg-list .th{background:linear-gradient(180deg,#f3f8fb,#dbe9f2);border-bottom:1px solid #b7c6cf;color:#1e4a63;font-weight:700;position:sticky;top:0}
+#cncSim .cnc-dlg-list .tr{cursor:pointer;border-bottom:1px dotted #dfe8ed}
+#cncSim .cnc-dlg-list .tr:hover{background:#eef7fd}
+#cncSim .cnc-dlg-list .tr.sel{background:#cfe7fb;outline:1px solid #79b3d8;outline-offset:-1px;font-weight:700}
+#cncSim .cnc-dlg-list .tr.cur b{color:#1d6b91}
+#cncSim .cnc-dlg-prev{flex:1;min-width:0;border:1px solid #a9bcc8;background:#fff;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+#cncSim .cnc-dlg-prev .nm{font-weight:700;color:#14395c}
+#cncSim .cnc-dlg-prev .pic{flex:1;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#fbfdfe,#e6edf1);border:1px solid #dbe5ea;min-height:132px}
+#cncSim .cnc-dlg-prev .pic svg{height:150px;width:auto}
+#cncSim .cnc-dlg-prev .kv{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-size:10.5px;color:#40606f}
+#cncSim .cnc-dlg-prev .kv b{color:#0f3355;font-family:Consolas}
+#cncSim .cnc-dlg-foot{display:flex;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid #b7c6cf;background:#e7edf0}
+#cncSim .cnc-dlg-foot span{margin-right:auto;font-size:10px;color:#5b7484}
+#cncSim .cnc-dlg-foot button{min-width:74px;height:24px;border:1px solid #8fb4c9;background:linear-gradient(180deg,#f3f9fc,#d3e6f0);color:#1c4a63;cursor:pointer;font-size:11px}
+#cncSim .cnc-dlg-foot button.pri{background:linear-gradient(180deg,#3f93c0,#1d6b91);border-color:#17597b;color:#fff;font-weight:700}
+/* ===== 点击机床操作面板弹出的快捷操作卡 ===== */
+#cncSim .cnc-quick{position:absolute;z-index:30;left:14px;bottom:56px;width:206px;background:rgba(246,249,251,.97);border:1px solid #7d909c;box-shadow:0 10px 26px rgba(0,0,0,.28);display:none;flex-direction:column}
+#cncSim .cnc-quick.on{display:flex}
+#cncSim .cnc-quick .qh{height:22px;display:flex;align-items:center;padding:0 6px;background:linear-gradient(180deg,#e7f1f7,#cfdfe9);border-bottom:1px solid #9fb3bf;font-size:10.5px;font-weight:700;color:#1e4a63}
+#cncSim .cnc-quick .qh button{margin-left:auto;width:18px;height:14px;border:1px solid #9fb3bf;background:#fbfdfe;font-size:9px;line-height:1;cursor:pointer;color:#274b60}
+#cncSim .cnc-quick .qb{padding:5px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#cncSim .cnc-quick .qb button{height:26px;font-size:10.5px;border:1px solid #8d9ba3;background:linear-gradient(180deg,#fbfdfe,#e2e9ed);color:#23445a;cursor:pointer}
+#cncSim .cnc-quick .qb button.wide{grid-column:1/-1}
+#cncSim .cnc-quick .qb button.danger{background:linear-gradient(180deg,#ec6a5e,#cd4235);color:#fff;border-color:#ad3328}
+</style>
+<div id="cncSim" aria-hidden="true">
+  <div class="cnc-wrap">
+    <div class="cnc-titlebar">
+      <span class="cnc-logo"></span>
+      <span class="cnc-chip" id="cncModeChip">手轮</span>
+      <span class="cnc-cno">CNO</span>
+      <div class="cnc-tabs">
+        <button class="cnc-tab active" data-tab="program">加工</button>
+        <button class="cnc-tab" data-tab="set">设置</button>
+        <button class="cnc-tab" data-tab="program2">程序</button>
+        <button class="cnc-tab" data-tab="diag">诊断</button>
+        <button class="cnc-tab" data-tab="maint">维护</button>
+      </div>
+      <button class="cnc-snd" id="cncSndBtn" title="报警提示音开关">🔊 声音</button>
+      <span class="cnc-clock" id="cncClock">--:--:--</span>
+      <button class="cnc-x" id="cncCloseBtn" title="退出仿真">✕</button>
+    </div>
+    <div class="cnc-body">
+      <div class="cnc-stage" id="cncSimStage">
+        <div class="cnc-alarmstrip" id="cncAlarmStrip"><span id="cncAlarmStripText">机床报警</span></div>
+        <div class="cnc-stage-state" id="cncStageState">防护门：关闭　主轴：停止</div>
+        <div class="cnc-stage-tools">
+          <button class="cnc-stage-btn" id="cncDoorBtn">开防护门</button>
+          <button class="cnc-stage-btn" id="cncGuardBtn">隐藏外罩</button>
+          <button class="cnc-stage-btn" id="cncPinBtn">视角复位</button>
+        </div>
+        <div class="cnc-stage-tip">左键拖动旋转 · 滚轮缩放 · <b>点击机床外壳（防护门）开门 / 关门</b> · <b>点右侧操作面板弹出操作卡</b></div>
+        <div class="cnc-btnstrip" id="cncBtnStrip"></div>
+      </div>
+      <div class="cnc-console">
+        <div class="cnc-mid">
+          <div class="cnc-left">
+            <div class="cnc-coord" id="cncCoordMode">
+              <div class="cnc-coord-main">
+                <div class="cnc-coord-title">机床实际</div>
+                <div class="cnc-coord-row"><s></s><i>X</i><b id="cncX">0.000</b><em>mm</em></div>
+                <div class="cnc-coord-row"><s></s><i>Y</i><b id="cncY">0.000</b><em>mm</em></div>
+                <div class="cnc-coord-row"><s></s><i>Z</i><b id="cncZ">20.000</b><em>mm</em></div>
+                <div class="cnc-coord-row"><s></s><i>A</i><b id="cncA">0.000</b><em>mm</em></div>
+              </div>
+              <div class="cnc-scrcol">
+                <div class="cnc-ctabs">
+                  <button class="cnc-ctab active" data-coord="actual">机床实际</button>
+                  <button class="cnc-ctab" data-coord="cmd">机床指令</button>
+                </div>
+                <div class="cnc-mini">
+                  <span>X</span><b id="cncMX">0.000</b><span>Y</span><b id="cncMY">0.000</b>
+                  <span>Z</span><b id="cncMZ">0.000</b><span>A</span><b id="cncMA">0.000</b>
+                </div>
+                <div class="cnc-detail">
+                  <div><span>T <b id="cncT">001</b></span><span>G49 H<b id="cncH">1</b></span></div>
+                  <div><span>G<b id="cncG">40</b> D<b id="cncD">1</b></span><span id="cncUnit">mm</span></div>
+                  <div><span>F</span><b id="cncF">0.000</b><span>mm/min</span></div>
+                  <div><span>倍率</span><b id="cncFovr2">100%</b><span id="cncSovr2">100%</span></div>
+                  <div><span>S</span><b id="cncS">0</b><span>r/min</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="cnc-progname"><span>程序名: <b id="cncProgName">/O0001</b></span><span id="cncProgState">0/13</span></div>
+            <div class="cnc-pane" id="cncPane">
+              <div class="cnc-prog" id="cncProgView">
+                <div class="cnc-prog-lines" id="cncProgLines"></div>
+                <div class="cnc-inputline"><span>MDI</span><b id="cncBuf">▊</b><i id="cncCmdHint">录入指令后回车执行</i></div>
+              </div>
+              <div class="cnc-info" id="cncInfoView"></div>
+            </div>
+            <div class="cnc-fkeys" id="cncFuncGrid"></div>
+            <div class="cnc-blankrow" id="cncBlankRow"></div>
+          </div>
+          <div class="cnc-right">
+            <div class="cnc-pad" id="cncPad"></div>
+            <div class="cnc-arrow" id="cncArrowPad"></div>
+            <div class="cnc-blue" id="cncBlueKeys"></div>
+            <div class="cnc-side" id="cncSide">
+              <div class="row"><span>运行方式</span><b id="stMode">JOG</b></div>
+              <div class="row"><span>循环状态</span><b id="stCycle">待机</b></div>
+              <div class="row"><span>当前程序段</span><b id="stLine">N10</b></div>
+              <div class="row"><span>主轴转速</span><b id="stSp">0 rpm</b></div>
+              <div class="row"><span>进给速度</span><b id="stFeed">0 mm/min</b></div>
+              <div class="row"><span>当前刀具</span><b id="stTool">T01</b></div>
+              <div class="row"><span>安全门</span><b id="stDoor">关闭</b></div>
+              <div class="row" data-bad="1"><span>报警信息</span><b id="stAlarm">无</b></div>
+            </div>
+            <div class="cnc-ovr">
+              <div class="cnc-ovr-row"><label>进给倍率</label><input type="range" id="cncFeedOvr" min="0" max="150" step="10" value="100"><b id="cncFeedOvrV">100%</b></div>
+              <div class="cnc-ovr-row"><label>主轴倍率</label><input type="range" id="cncSpOvr" min="50" max="120" step="10" value="100"><b id="cncSpOvrV">100%</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="cnc-console-bar" id="cncAlarmBar">状态：待机</div>
+      </div>
+    </div>
+    <!-- 点击机床操作面板后出现的快捷操作卡 -->
+    <div class="cnc-quick" id="cncQuick">
+      <div class="qh"><span>机床操作面板</span><button id="cncQuickClose">✕</button></div>
+      <div class="qb">
+        <button data-q="cycleStart">循环启动</button>
+        <button data-q="hold">进给保持</button>
+        <button data-q="stop">停止</button>
+        <button data-q="emg" class="danger">急停</button>
+        <button data-q="door">开门/关门</button>
+        <button data-q="tool">选择刀具</button>
+        <button data-q="spindle" class="wide">主轴 正转 / 停止</button>
+        <button data-q="warn">碰撞预警 试响</button>
+        <button data-q="alarm" class="danger">报警 试响</button>
+      </div>
+    </div>
+    <!-- 机床刀具（照真机窗口） -->
+    <div class="cnc-dlg" id="cncToolDlg">
+      <div class="cnc-dlg-head"><span>机床刀具</span><button id="cncToolDlgX">✕</button></div>
+      <div class="cnc-dlg-body">
+        <div class="cnc-dlg-list" id="cncToolList"></div>
+        <div class="cnc-dlg-prev">
+          <div class="nm" id="cncToolNm">T01 平底立铣刀 Φ10</div>
+          <div class="pic" id="cncToolPic"></div>
+          <div class="kv" id="cncToolKv"></div>
+        </div>
+      </div>
+      <div class="cnc-dlg-foot">
+        <span id="cncToolHint">选中刀具 → 装入主轴</span>
+        <button id="cncToolClr">清除</button>
+        <button id="cncToolEdit">编辑</button>
+        <button class="pri" id="cncToolLoad">装入主轴</button>
+        <button id="cncToolExit">离开</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id);};
+  var LIM={x:[-80,80],y:[-60,60],z:[-40,30]};
+  var PROG=[
+    {n:'N10',t:'G54 G90 G17 G40 G49 G80'},
+    {n:'N20',t:'T01 M06'},
+    {n:'N30',t:'S3000 M03'},
+    {n:'N40',t:'G00 X0 Y0 Z20'},
+    {n:'N50',t:'G00 X5 Y0'},
+    {n:'N60',t:'G01 Z2 F200'},
+    {n:'N70',t:'G01 Z-4.5 F120'},
+    {n:'N80',t:'G02 X5 Y0 I-5 J0 F300'},
+    {n:'N90',t:'G00 Z20'},
+    {n:'N100',t:'M30'}
+  ];
+  var S={mode:'jog',axis:'x',step:0,feedOvr:100,spOvr:100,rapid:false,unit:'mm',
+    pos:{x:0,y:0,z:20,a:0},cmd:{x:0,y:0,z:0,a:0},
+    spindle:false,rpm:0,coolant:false,door:false,guard:true,
+    running:false,paused:false,line:0,tab:'program',buf:'',alarm:'',emg:false,
+    tool:'T01',insert:true,coordMode:'actual',warn:'',toolKind:'flat'};
+  var motion=null,rafId=0,lastRender=0,padTimer=null,clockTimer=null,loopOn=false;
+
+  function f(v){return (S.unit==='inch'?v/25.4:v).toFixed(3);}
+  function modeText(){
+    return {auto:'AUTO 自动',mdi:'MDI 录入',jog:'JOG 手动',handle:'HANDLE 手轮',ref:'REF 回零',single:'SBL 单段'}[S.mode]||'JOG 手动';
+  }
+  function modeChip(){
+    return {auto:'自动',mdi:'录入',jog:'点动',handle:'手轮',ref:'回零',single:'单段'}[S.mode]||'点动';
+  }
+  function toast2(msg){ if(typeof window.toast==='function'){window.toast(msg);} }
+
+  // ================= 刀库（照真机「机床刀具」窗口） =================
+  var TOOLS=[
+    {n:'T01',name:'平底立铣刀',type:'flat',dia:10,sp:3000,feed:300},
+    {n:'T02',name:'球头铣刀',type:'ball',dia:8,sp:4000,feed:220},
+    {n:'T03',name:'90°倒角刀',type:'chamfer',dia:12,sp:2500,feed:180},
+    {n:'T04',name:'中心钻',type:'drill',dia:4,sp:1800,feed:120},
+    {n:'T05',name:'面铣刀',type:'face',dia:50,sp:1200,feed:400},
+    {n:'T06',name:'平底立铣刀',type:'flat',dia:6,sp:5000,feed:180},
+    {n:'T07',name:'球头铣刀',type:'ball',dia:4,sp:6000,feed:150},
+    {n:'T08',name:'钻头',type:'drill',dia:8,sp:1500,feed:100}
+  ];
+  function toolByNo(n){for(var i=0;i<TOOLS.length;i++){if(TOOLS[i].n===n)return TOOLS[i];}return TOOLS[0];}
+  function toolNoOf(t){if(!t)return 'T00';var m=/T0*(\d+)/i.exec(String(t));return m?('T'+('0'+m[1]).slice(-2)):'T00';}
+  var toolSel='T01';
+
+  // ================= 报警 / 预警提示音（WebAudio 合成，无需音频文件） =================
+  var AC=null,sndOn=(localStorage.getItem('cncSnd')!=='0'),sndTimer=null,sndMode='';
+  function acCtx(){
+    if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}
+    if(AC&&AC.state==='suspended'){try{AC.resume();}catch(e){}}
+    return AC;
+  }
+  function tone(freq,dur,when,vol,type){
+    var c=acCtx();if(!c||!sndOn)return;
+    try{
+      var t0=c.currentTime+(when||0),o=c.createOscillator(),g=c.createGain();
+      o.type=type||'square';o.frequency.value=freq;
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(vol||0.14,t0+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+0.03);
+    }catch(e){}
+  }
+  // 真机报警蜂鸣：1.7kHz 方波 + 3.4kHz 泛音，三短一停（工业蜂鸣器味道）
+  function sndAlarmBeat(){
+    for(var i=0;i<3;i++){
+      tone(1720,.115,i*.175,.20,'square');
+      tone(3450,.115,i*.175,.055,'square');
+      tone(640,.115,i*.175,.05,'square');
+    }
+  }
+  // 预警：两声短促提示
+  function sndWarnBeat(){tone(1180,.09,0,.12,'square');tone(940,.09,.15,.12,'square');}
+  // 碰撞/撞刀：低频撞击 + 短促蜂鸣
+  function sndCrashBeat(){tone(190,.22,0,.22,'sawtooth');tone(95,.32,.02,.18,'triangle');tone(1500,.10,.26,.13,'square');}
+  function stopSnd(){if(sndTimer){clearInterval(sndTimer);sndTimer=null;}sndMode='';}
+  // 只有真正的安全事故才响：急停/超程报警=连续报警音，刀具快撞工件=一次预警音；开关门、进给保持不响
+  function soundState(){return (S.emg||S.alarm)?'alarm':(S.warn?'warn':'');}
+  function setSnd(mode){
+    if(mode===sndMode)return;
+    stopSnd();
+    if(!sndOn||!mode)return;
+    sndMode=mode;
+    if(mode==='alarm'){sndAlarmBeat();sndTimer=setInterval(sndAlarmBeat,900);}
+    else if(mode==='warn'){sndWarnBeat();sndTimer=setInterval(sndWarnBeat,3000);}
+  }
+  function sndBtnPaint(){
+    var b=$('cncSndBtn');if(!b)return;
+    b.textContent=sndOn?'🔊 声音':'🔇 静音';
+    b.classList.toggle('off',!sndOn);
+  }
+  function toggleSnd(){
+    sndOn=!sndOn;
+    try{localStorage.setItem('cncSnd',sndOn?'1':'0');}catch(e){}
+    stopSnd();sndBtnPaint();
+    if(sndOn)setSnd(soundState());
+    toast2(sndOn?'报警提示音：开':'报警提示音：静音');
+  }
+
+  // ================= 刀具窗口 =================
+  function toolSvg(type){
+    var h='<svg viewBox="0 0 140 200" xmlns="http://www.w3.org/2000/svg">'+
+      '<defs><linearGradient id="tg1" x1="0" y1="0" x2="1" y2="0">'+
+      '<stop offset="0" stop-color="#fbfcfd"/><stop offset=".45" stop-color="#c9d4da"/>'+
+      '<stop offset="1" stop-color="#7f8d95"/></linearGradient></defs>'+
+      '<polygon points="42,8 98,8 90,30 50,30" fill="url(#tg1)" stroke="#6f7d85"/>'+
+      '<polygon points="50,30 90,30 80,70 60,70" fill="url(#tg1)" stroke="#6f7d85"/>'+
+      '<rect x="63" y="70" width="14" height="18" fill="#5c6a72"/>';
+    if(type==='ball')h+='<rect x="66" y="88" width="8" height="50" fill="#aebbc2"/><circle cx="70" cy="146" r="10" fill="#b8c4ca"/>';
+    else if(type==='drill')h+='<rect x="67" y="88" width="6" height="44" fill="#aebbc2"/><polygon points="62,132 78,132 70,172" fill="#b8c4ca"/>';
+    else if(type==='chamfer')h+='<rect x="66" y="88" width="8" height="42" fill="#aebbc2"/><polygon points="55,130 85,130 70,152" fill="#b8c4ca"/>';
+    else if(type==='face')h+='<rect x="40" y="88" width="60" height="22" fill="#9fadb5"/><rect x="34" y="110" width="72" height="8" fill="#7f8d95"/>';
+    else h+='<rect x="65" y="88" width="10" height="54" fill="#aebbc2"/><polygon points="60,142 80,142 73,164 67,164" fill="#b8c4ca"/>';
+    return h+'</svg>';
+  }
+  function buildToolList(){
+    var box=$('cncToolList');if(!box)return;
+    var html='<div class="th"><span>号码</span><span>名称</span><span>直径</span></div>';
+    TOOLS.forEach(function(t){
+      html+='<div class="tr'+(t.n===toolSel?' sel':'')+(t.n===S.tool?' cur':'')+'" data-t="'+t.n+'">'+
+        '<span>'+t.n+'</span><span>'+t.name+'</span><span>Φ'+t.dia+'</span></div>';
+    });
+    box.innerHTML=html;
+  }
+  function renderToolPrev(n){
+    var t=toolByNo(n||S.tool);
+    var nm=$('cncToolNm'),pic=$('cncToolPic'),kv=$('cncToolKv');
+    if(nm)nm.textContent=t.n+' '+t.name+' Φ'+t.dia;
+    if(pic)pic.innerHTML=toolSvg(t.type);
+    if(kv)kv.innerHTML='<span>主轴转速</span><b>'+t.sp+' rpm</b>'+
+      '<span>进给速度</span><b>'+t.feed+' mm/min</b>'+
+      '<span>刀补号</span><b>H'+Number(t.n.slice(1))+' / D'+Number(t.n.slice(1))+'</b>'+
+      '<span>类型</span><b>'+({flat:'平底立铣刀',ball:'球头铣刀',drill:'钻头',chamfer:'倒角刀',face:'面铣刀'}[t.type]||'立铣刀')+'</b>';
+  }
+  function openToolDlg(){
+    toolSel=S.tool;buildToolList();renderToolPrev(toolSel);
+    var d=$('cncToolDlg');if(d)d.classList.add('on');
+  }
+  function closeToolDlg(){var d=$('cncToolDlg');if(d)d.classList.remove('on');}
+  function loadTool(n){
+    var t=toolByNo(n);if(!t)return;
+    S.tool=t.n;S.toolKind=t.type;
+    if(window.toolSetToolKind)window.toolSetToolKind(t.type);
+    render();renderPane();buildToolList();renderToolPrev(t.n);
+    toast2('已装入主轴：'+t.n+' '+t.name+' Φ'+t.dia);
+  }
+
+  // ================= 点击机床操作面板后的快捷卡 =================
+  function openQuick(){var q=$('cncQuick');if(q)q.classList.add('on');}
+  function closeQuick(){var q=$('cncQuick');if(q)q.classList.remove('on');}
+
+  function initExtras(){
+    var sb=$('cncSndBtn');
+    if(sb&&!sb.getAttribute('data-bind')){
+      sb.setAttribute('data-bind','1');
+      sb.addEventListener('click',function(){toggleSnd();});
+      sndBtnPaint();
+    }
+    var lst=$('cncToolList');
+    if(lst&&!lst.getAttribute('data-bind')){
+      lst.setAttribute('data-bind','1');
+      lst.addEventListener('click',function(e){
+        var r=e.target.closest('.tr');if(!r)return;
+        toolSel=r.getAttribute('data-t');
+        buildToolList();renderToolPrev(toolSel);
+      });
+    }
+    ['cncToolDlgX','cncToolExit'].forEach(function(id){
+      var b=$(id);if(b&&!b.getAttribute('data-bind')){b.setAttribute('data-bind','1');b.addEventListener('click',closeToolDlg);}
+    });
+    var ld=$('cncToolLoad');
+    if(ld&&!ld.getAttribute('data-bind')){ld.setAttribute('data-bind','1');ld.addEventListener('click',function(){loadTool(toolSel);closeToolDlg();});}
+    var ed=$('cncToolEdit');
+    if(ed&&!ed.getAttribute('data-bind')){ed.setAttribute('data-bind','1');ed.addEventListener('click',function(){toast2('刀具参数：'+toolSel+' 按标准参数预设，可直接装入主轴');});}
+    var clr=$('cncToolClr');
+    if(clr&&!clr.getAttribute('data-bind')){clr.setAttribute('data-bind','1');clr.addEventListener('click',function(){
+      S.spindle=false;S.rpm=0;S.tool='';push();render();
+      var nm=$('cncToolNm');if(nm)nm.textContent='主轴未装刀';
+      toast2('已清除主轴刀具（主轴停止）');
+    });}
+    var qc=$('cncQuick');
+    if(qc&&!qc.getAttribute('data-bind')){
+      qc.setAttribute('data-bind','1');
+      $('cncQuickClose').addEventListener('click',closeQuick);
+      qc.addEventListener('click',function(e){
+        var b=e.target.closest('button[data-q]');if(!b)return;
+        var a=b.getAttribute('data-q');
+        if(a==='cycleStart')cycleStart();
+        else if(a==='hold')feedHold();
+        else if(a==='stop')cycleStop();
+        else if(a==='emg'){
+          S.emg=true;S.running=false;S.paused=false;motion=null;S.spindle=false;S.rpm=0;
+          push();render();renderPane();toast2('急停已按下：按「复位」解除');
+        }
+        else if(a==='door')toggleDoor();
+        else if(a==='tool')openToolDlg();
+        else if(a==='warn'){
+          S.warn='刀具快速接近工件但主轴未启动（碰撞预警）';
+          push();render();toast2('碰撞预警：请先启动主轴 M03');
+        }
+        else if(a==='alarm'){
+          alarmSet('X 轴到达软限位（-80.000 mm），轴已停止');
+          toast2('报警：按「复位」解除');
+        }
+        else if(a==='spindle'){
+          S.spindle=!S.spindle;
+          S.rpm=S.spindle?Math.round((S.rpm||3000)*S.spOvr/100):0;
+          push();render();toast2(S.spindle?'主轴正转 M03':'主轴停止 M05');
+        }
+      });
+    }
+  }
+
+  function push(){
+    if(window.updateToolSetter3D){
+      window.updateToolSetter3D(S.pos.x,S.pos.y,S.pos.z,S.spindle?'milling':'approach',S.spindle?S.rpm:0);
+    }
+  }
+
+  function render(){
+    if(!$('cncX'))return;
+    var src=S.coordMode==='cmd'?S.cmd:S.pos;
+    $('cncX').textContent=f(src.x);
+    $('cncX').className='';
+    $('cncY').textContent=f(src.y);
+    $('cncY').className='';
+    $('cncZ').textContent=f(src.z);
+    $('cncZ').className='';
+    $('cncA').textContent=(src.a||0).toFixed(3);
+    $('cncUnit').textContent=S.unit==='inch'?'inch':'mm';
+    var cmdEl=$('cncCmdCoord');if(cmdEl)cmdEl.textContent='指令 X'+f(S.cmd.x)+'  Y'+f(S.cmd.y)+'  Z'+f(S.cmd.z);
+    // 右侧小号坐标列（X/Y/Z/A 指令值）
+    ['MX','MY','MZ','MA'].forEach(function(sfx){
+      var el=$('cnc'+sfx);if(!el)return;
+      var v=sfx==='MX'?S.cmd.x:sfx==='MY'?S.cmd.y:sfx==='MZ'?S.cmd.z:(S.cmd.a||0);
+      el.textContent=f(v);
+      var row=el.parentElement;if(row)row.classList.toggle('neg',v<0);
+    });
+    var gEl=$('cncG');if(gEl)gEl.textContent=S.door?'40':'40';
+    var tEl=$('cncT');if(tEl)tEl.textContent=('000'+Number(toolNoOf(S.tool).slice(1))).slice(-3);
+    var fEl=$('cncF');if(fEl)fEl.textContent=S.running?f(300*S.feedOvr/100):'0.000';
+    var sEl=$('cncS');if(sEl)sEl.textContent=String(S.spindle?S.rpm:0);
+    var fo2=$('cncFovr2');if(fo2)fo2.textContent=S.feedOvr+'%';
+    var so2=$('cncSovr2');if(so2)so2.textContent=S.spOvr+'%';
+    var chip=$('cncModeChip');if(chip)chip.textContent=modeChip();
+    $('cncStageState').textContent='防护门：'+(S.door?'打开':'关闭')+'　主轴：'+(S.spindle?('正转 '+S.rpm+' rpm'):'停止')+'　冷却：'+(S.coolant?'开':'关')+'　刀具：'+(S.tool||'未装刀');
+    var bar=$('cncAlarmBar');
+    var bad=!!(S.emg||S.alarm);
+    bar.textContent=S.emg?'急停 EMG 已按下':(S.alarm?'报警：'+S.alarm:'状态：'+(S.running?(S.paused?'进给保持':'循环运行中'):'待机'));
+    bar.style.color=bad?'#ffffff':'#245064';
+    bar.classList.toggle('bad',bad);
+    // 报警同时显示在机床外面的横幅上（不在面板里）
+    var strip=$('cncAlarmStrip'),stripText=$('cncAlarmStripText');
+    if(strip){
+      strip.classList.toggle('on',bad||!!(S.door||S.paused));
+      strip.classList.toggle('warn',!bad&&(S.door||S.paused));
+      if(stripText){
+        stripText.textContent=S.emg?'急停已按下：所有轴停止，按“复位”解除':
+          (S.alarm?('报警：'+S.alarm):(S.door?'提示：防护门未关闭，循环启动被门锁禁止':''));
+      }
+    }
+    // 机床顶部三色报警灯
+    if(window.toolSetAlarm){
+      window.toolSetAlarm(S.emg||S.alarm?'red':((S.door||S.paused||S.warn)?'amber':'green'));
+    }
+    // 报警灯同步：只在报警时闪，预警常亮琥珀，正常熄灭；并有声音提示
+    setSnd(soundState());
+    var alarmRow=$('stAlarm');
+    if(alarmRow){var rw=alarmRow.closest?alarmRow.closest('.row'):null;if(rw)rw.classList.toggle('bad',bad);}
+    $('cncProgState').textContent=(S.emg||S.alarm?'ALM':(S.running?(S.paused?'PAUSE':'RUN'):'RDY'))+'  '+(S.line+1)+'/'+PROG.length;
+    $('cncBuf').textContent=S.buf+(S.insert?'▊':'█');
+    $('cncDoorBtn').textContent=S.door?'关防护门':'开防护门';
+    $('cncGuardBtn').textContent=S.guard?'隐藏外罩':'显示外罩';
+    $('cncFeedOvrV').textContent=S.feedOvr+'%';
+    $('cncSpOvrV').textContent=S.spOvr+'%';
+    var side={stMode:modeText().split(' ')[0],stCycle:S.running?(S.paused?'进给保持':'运行中'):'待机',
+      stLine:(PROG[S.line]||PROG[0]).n,stSp:(S.spindle?S.rpm:0)+' rpm',
+      stFeed:Math.round(300*S.feedOvr/100)+' mm/min',stTool:S.tool,
+      stDoor:S.door?'打开':'关闭',stAlarm:S.emg?'急停':(S.alarm||'无')};
+    Object.keys(side).forEach(function(id){var el=$(id);if(el)el.textContent=side[id];});
+    document.querySelectorAll('#cncModes .cnc-mode').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-mode')===S.mode);
+    });
+    document.querySelectorAll('#cncJogRow .cnc-jogbtn[data-step]').forEach(function(b){
+      b.classList.toggle('on',Number(b.getAttribute('data-step'))===S.step);
+    });
+  }
+
+  function renderProg(){
+    var box=$('cncProgLines');if(!box)return;
+    var html='';
+    for(var i=0;i<PROG.length;i++){
+      var cur=(S.running||S.paused)&&i===S.line?' cur':'';
+      html+='<div class="cnc-line'+cur+'" data-i="'+i+'"><span>'+PROG[i].n+'</span>'+PROG[i].t+'</div>';
+    }
+    box.innerHTML=html;
+    var el=box.querySelector('.cnc-line.cur');
+    if(el){box.scrollTop=Math.max(0,el.offsetTop-box.clientHeight/2);}
+  }
+
+  function paneRow(k,v){return '<div class="cnc-info-row"><span>'+k+'</span><b>'+v+'</b></div>';}
+  function renderPane(){
+    var pv=$('cncProgView'),iv=$('cncInfoView');
+    if(!pv||!iv)return;
+    pv.style.display=S.tab==='program'?'flex':'none';
+    iv.style.display=S.tab==='program'?'none':'flex';
+    if(S.tab==='program'){renderProg();return;}
+    var html='';
+    if(S.tab==='diag'){
+      html='<div class="cnc-info-title">系统诊断 / 报警</div>'+
+        paneRow('报警状态',S.emg?'急停':(S.alarm||'无报警'))+
+        paneRow('伺服 X',S.running?'负载 42%':'待机')+
+        paneRow('伺服 Y',S.running?'负载 37%':'待机')+
+        paneRow('伺服 Z',S.running?'负载 56%':'待机')+
+        paneRow('主轴',S.spindle?('运行 '+S.rpm+' rpm'):'停止')+
+        paneRow('安全门',S.door?'打开·门锁断开':'关闭·门锁正常')+
+        paneRow('冷却液',S.coolant?'开':'关')+
+        paneRow('当前刀具',S.tool)+
+        paneRow('循环方式',S.mode==='single'?'单段':'连续');
+    }else if(S.tab==='set'){
+      html='<div class="cnc-info-title">设置 / 工件坐标系</div>'+
+        paneRow('G54 X',f(0))+paneRow('G54 Y',f(0))+paneRow('G54 Z',f(0))+
+        paneRow('刀补 T01',f(0))+
+        paneRow('进给倍率',S.feedOvr+'%')+
+        paneRow('主轴倍率',S.spOvr+'%')+
+        paneRow('快速移动',S.rapid?'开':'关')+
+        paneRow('单位',S.unit==='inch'?'英寸':'毫米')+
+        paneRow('插入/改写',S.insert?'插入':'改写');
+    }else{
+      html='<div class="cnc-info-title">维护 / 状态监视</div>'+
+        paneRow('主轴累计运行','12 h 36 min')+
+        paneRow('润滑状态','正常')+
+        paneRow('导轨油压','4.2 MPa')+
+        paneRow('气源压力','0.62 MPa')+
+        paneRow('冷却液位','78%')+
+        paneRow('下次保养','剩余 48 h')+
+        paneRow('系统版本','HNC-8 SIM 3.2');
+    }
+    iv.innerHTML=html;
+  }
+
+  function setMode(m){
+    if(S.running&&m!=='auto'&&m!=='single'){
+      S.running=false;S.paused=false;motion=null;S.line=0;
+    }
+    S.mode=m;
+    if(m!=='mdi')S.buf='';
+    render();renderPane();
+  }
+
+  function alarmSet(msg){
+    S.alarm=msg;toast2(msg);render();renderPane();
+  }
+
+  function jog(axis,dir){
+    if(S.running&&!S.paused){toast2('自动运行中不可点动，请先按停止');return;}
+    var steps=[0.001,0.01,0.1];
+    var d=steps[S.step]*dir*(S.rapid?10:1);
+    var v=S.pos[axis]+d;
+    var lim=LIM[axis];
+    if(lim&&(v<lim[0]||v>lim[1])){
+      S.warn='';
+      alarmSet(axis.toUpperCase()+' 轴到达软限位 '+lim[dir>0?1:0]+' mm，继续移动被禁止');
+      return;
+    }
+    if(!lim)v=Math.max(-360,Math.min(360,v));
+    S.pos[axis]=Number(v.toFixed(3));
+    S.cmd[axis]=S.pos[axis];
+    if(S.alarm&&S.alarm.indexOf('软限位')>=0)S.alarm='';
+    S.warn='';
+    push();render();
+  }
+
+  function execBlock(text,cb){
+    cb=cb||function(){};
+    var t=String(text).replace(/\(.*?\)/g,' ').toUpperCase();
+    var words=[],re=/([A-Z])\s*(-?\d*\.?\d+)/g,m2;
+    while((m2=re.exec(t))){words.push([m2[1],parseFloat(m2[2])]);}
+    var gs=[],ms=[],tg={},F=null,Sv=null,Tn=null,Iv=null,Jv=null;
+    words.forEach(function(w){
+      var k=w[0],v=w[1];
+      if(k==='X'&&!isNaN(v))tg.x=v;
+      else if(k==='Y'&&!isNaN(v))tg.y=v;
+      else if(k==='Z'&&!isNaN(v))tg.z=v;
+      else if(k==='I'&&!isNaN(v))Iv=v;
+      else if(k==='J'&&!isNaN(v))Jv=v;
+      else if(k==='G'&&!isNaN(v))gs.push(v);
+      else if(k==='M'&&!isNaN(v))ms.push(v);
+      else if(k==='F'&&!isNaN(v))F=v;
+      else if(k==='S'&&!isNaN(v))Sv=v;
+      else if(k==='T'&&!isNaN(v))Tn=v;
+    });
+    if(Sv!==null){S.rpm=Math.round(Sv*S.spOvr/100);}
+    if(Tn!==null){S.tool=toolNoOf('T'+Tn);}
+    ms.forEach(function(m){
+      if(m===3){S.spindle=true;if(!S.rpm)S.rpm=3000;}
+      else if(m===4){S.spindle=true;if(!S.rpm)S.rpm=3000;}
+      else if(m===5){S.spindle=false;S.rpm=0;}
+      else if(m===6){var t6=toolByNo(S.tool);S.toolKind=t6.type;if(window.toolSetToolKind)window.toolSetToolKind(t6.type);window.__pkGen=(Number(window.__pkGen)||0)+1;toast2('刀库换刀完成：'+S.tool+' '+t6.name+' 已装入主轴');}
+      else if(m===8){S.coolant=true;if(window.toolSetCoolant)window.toolSetCoolant(true);}
+      else if(m===9){S.coolant=false;if(window.toolSetCoolant)window.toolSetCoolant(false);}
+    });
+    // 软限位 / 碰撞预判：真机同样会先报警再停机
+    var over=null;
+    if(tg.x!==undefined&&(tg.x<LIM.x[0]||tg.x>LIM.x[1]))over='X 轴程序超程 '+tg.x+' mm（允许 '+LIM.x[0]+'~'+LIM.x[1]+'）';
+    else if(tg.y!==undefined&&(tg.y<LIM.y[0]||tg.y>LIM.y[1]))over='Y 轴程序超程 '+tg.y+' mm（允许 '+LIM.y[0]+'~'+LIM.y[1]+'）';
+    else if(tg.z!==undefined&&(tg.z<LIM.z[0]||tg.z>LIM.z[1]))over='Z 轴程序超程 '+tg.z+' mm（允许 '+LIM.z[0]+'~'+LIM.z[1]+'）';
+    if(over){S.running=false;S.paused=false;motion=null;alarmSet(over+'，循环已停止');return;}
+    if(tg.z!==undefined&&Number(tg.z)<1.5&&!S.spindle){S.warn='刀具快速接近工件但主轴未启动（碰撞预警）';}
+    else if(S.warn&&S.warn.indexOf('碰撞预警')>=0){S.warn='';}
+    var hasMove=(tg.x!==undefined||tg.y!==undefined||tg.z!==undefined);
+    if(tg.x!==undefined)S.cmd.x=tg.x;
+    if(tg.y!==undefined)S.cmd.y=tg.y;
+    if(tg.z!==undefined)S.cmd.z=tg.z;
+    push();render();
+    if(!hasMove){setTimeout(cb,170);return;}
+    var rapid=gs.indexOf(0)>=0;
+    var speed=rapid?(70*S.feedOvr/100):Math.max(2,((F||300)/60)*(S.feedOvr/100)*2.0);
+    // G02 顺圆 / G03 逆圆：按圆心 I J 做圆弧插补
+    var isArc=(gs.indexOf(2)>=0||gs.indexOf(3)>=0);
+    if(isArc&&Iv!==null){
+      var cw=gs.indexOf(2)>=0;
+      var cx0=S.pos.x+(Iv||0),cy0=S.pos.y+(Jv||0);
+      var rr=Math.hypot(S.pos.x-cx0,S.pos.y-cy0);
+      if(rr>0.02){
+        var a0=Math.atan2(S.pos.y-cy0,S.pos.x-cx0);
+        var tx=(tg.x!==undefined?tg.x:S.pos.x),ty=(tg.y!==undefined?tg.y:S.pos.y);
+        var full=(Math.abs(tx-S.pos.x)<1e-4&&Math.abs(ty-S.pos.y)<1e-4);
+        var a1=Math.atan2(ty-cy0,tx-cx0),da;
+        if(full){da=cw?-2*Math.PI:2*Math.PI;}
+        else{da=a1-a0;if(cw){while(da>=-1e-6)da-=2*Math.PI;}else{while(da<=1e-6)da+=2*Math.PI;}}
+        var z0=S.pos.z,z1=(tg.z!==undefined?tg.z:S.pos.z);
+        var len=Math.abs(da)*rr+Math.abs(z1-z0);
+        window.__cncSpinDir=(Number(da)<0)?1:-1;
+        if(z1<-0.05&&window.toolCarve){window.toolCarve(0.004,a0,da,rr,Math.abs(z1));}
+        motion={type:'arc',cx:cx0,cy:cy0,r:rr,a0:a0,da:da,z0:z0,z1:z1,len:Math.max(.01,len),s:0,speed:speed,last:performance.now(),cb:cb};
+        return;
+      }
+    }
+    motion={to:tg,speed:speed,last:performance.now(),cb:cb};
+  }
+
+  function runStep(){
+    if(!S.running||S.paused)return;
+    if(S.line>=PROG.length){
+      S.running=false;S.paused=false;S.line=0;
+      render();renderPane();
+      toast2('程序结束 M30，已回到程序头');
+      return;
+    }
+    renderProg();render();
+    var blk=PROG[S.line];
+    execBlock(blk.t,function(){
+      if(!S.running)return;
+      S.line++;
+      if(S.mode==='single'){
+        S.paused=true;renderProg();render();
+        toast2('单段执行完成：'+blk.n+'，按循环启动继续');
+        return;
+      }
+      runStep();
+    });
+  }
+
+  function cycleStart(){
+    if(S.emg){toast2('急停未复位：请按“复位”键');return;}
+    if(S.mode==='ref'){doRef();return;}
+    if(S.mode==='mdi'){execBuf();return;}
+    if(S.mode==='jog'||S.mode==='handle'){
+      setMode('auto');toast2('已切到自动方式并启动循环');
+    }
+    if(S.door){alarmSet('安全门未关闭（门锁保护），无法启动循环');return;}
+    if(!S.running){
+      S.running=true;S.paused=false;S.alarm='';
+      if(window.toolFocusCut)window.toolFocusCut();
+      if(S.line>=PROG.length)S.line=0;
+      renderPane();runStep();
+    }else if(S.paused){
+      S.paused=false;
+      if(motion)motion.last=performance.now();
+      render();
+      toast2('继续执行');
+      if(!motion)runStep();
+    }
+  }
+
+  function feedHold(){
+    if(!S.running){toast2('循环未运行');return;}
+    S.paused=!S.paused;
+    if(!S.paused&&motion)motion.last=performance.now();
+    render();renderPane();
+    toast2(S.paused?'进给保持':'恢复进给');
+  }
+
+  function cycleStop(){
+    S.running=false;S.paused=false;motion=null;S.line=0;
+    render();renderProg();renderPane();
+    toast2('循环停止，程序已复位到 N10');
+  }
+
+  function resetAll(){
+    S.emg=false;S.alarm='';S.running=false;S.paused=false;motion=null;S.line=0;S.buf='';
+    S.spindle=false;S.rpm=0;S.coolant=false;S.tool='T01';S.warn='';
+    if(window.toolSetCoolant)window.toolSetCoolant(false);
+    if(window.toolResetCut)window.toolResetCut();
+    if(window.toolClearPocket)window.toolClearPocket();
+    render();renderProg();renderPane();
+    toast2('系统复位完成');
+  }
+
+  function doRef(){
+    if(S.running){toast2('循环运行中');return;}
+    S.alarm='';S.running=false;S.paused=false;
+    toast2('开始回参考点：Z → X → Y');
+    motion={to:{z:30},speed:150,last:performance.now(),cb:function(){
+      motion={to:{x:0},speed:150,last:performance.now(),cb:function(){
+        motion={to:{y:0},speed:150,last:performance.now(),cb:function(){
+          render();toast2('X/Y/Z 已回到参考点');
+        }};
+      }};
+    }};
+  }
+
+  function execBuf(){
+    var b=S.buf.trim();
+    if(!b){toast2('录入区为空：请用键盘输入指令，如 G01 X10 F200');return;}
+    if(S.running&&!S.paused){toast2('循环运行中，无法执行录入指令');return;}
+    var blocks=b.split(/[;\n]+/).filter(Boolean);
+    S.buf='';render();
+    var i=0;
+    (function next(){
+      if(i>=blocks.length){render();return;}
+      var blk=blocks[i++];
+      execBlock(blk,function(){setTimeout(next,50);});
+    })();
+    toast2('MDI 执行：'+b);
+  }
+
+  function toggleDoor(){
+    S.door=!S.door;
+    if(window.toolSetDoor)window.toolSetDoor(S.door);
+    if(S.door&&S.running&&!S.paused){
+      S.paused=true;
+      alarmSet('安全门打开：进给保持，关门后按循环启动继续');
+    }else if(!S.door&&S.alarm&&S.alarm.indexOf('安全门')>=0){
+      S.alarm='';
+    }
+    render();renderPane();
+    toast2(S.door?'防护门已打开（门锁断开）':'防护门已关闭（门锁闭合）');
+  }
+
+  function toggleGuard(){
+    if(typeof window.toggleToolMachineGuard==='function'){
+      window.toggleToolMachineGuard();
+      S.guard=window.toolMachineGuardVisible!==false;
+      render();
+    }
+  }
+
+  // 键盘排布照 HNC-8 真机面板
+  var PAD=[
+    ['X','Y','Z','⌫','取消','复位',''],
+    ['M','S','T','1','2','3',''],
+    ['U','J','K','W','4','5','6'],
+    ['E','G','F','P','7','8','9'],
+    ['N','%','空格','0','.','-','']
+  ];
+
+  function buildPad(){
+    var pad=$('cncPad');if(!pad||pad.getAttribute('data-built'))return;
+    PAD.forEach(function(row){
+      var r=document.createElement('div');r.className='cnc-padrow';
+      row.forEach(function(k){
+        var b=document.createElement('button');
+        if(!k){b.className='cnc-key blank';b.disabled=true;b.textContent='';r.appendChild(b);return;}
+        b.className='cnc-key'+(k==='复位'?' yel':'');
+        b.setAttribute('data-k',k);
+        b.innerHTML=(k==='⌫'?'退格':k);
+        r.appendChild(b);
+      });
+      pad.appendChild(r);
+    });
+    pad.addEventListener('click',function(e){
+      var b=e.target.closest('.cnc-key');if(!b||b.disabled)return;
+      hitKey(b.getAttribute('data-k'));
+      b.classList.add('on');setTimeout(function(){b.classList.remove('on');},120);
+    });
+    pad.setAttribute('data-built','1');
+  }
+
+  // 右侧十字键区：翻页 / 点动方向 / 步距 / 删除 / 确认
+  function buildArrowPad(){
+    var box=$('cncArrowPad');if(!box||box.getAttribute('data-built'))return;
+    var g=document.createElement('div');g.className='cnc-arrowgrid';
+    [['上页','pageUp'],['上档','shift'],['▲','jog+'],['▼','jog-'],['◀','ax-'],['▶','ax+'],
+     ['×1','st0'],['×10','st1'],['×100','st2'],['下页','pageDn'],['删除','del'],['确认','enter']].forEach(function(it){
+      var b=document.createElement('button');
+      b.className='cnc-key';b.textContent=it[0];b.setAttribute('data-na',it[1]);
+      g.appendChild(b);
+    });
+    box.appendChild(g);
+    box.addEventListener('click',function(e){
+      var b=e.target.closest('.cnc-key');if(!b)return;
+      var a=b.getAttribute('data-na');if(!a)return;
+      if(a==='pageUp'){var l=$('cncProgLines');if(l)l.scrollTop-=l.clientHeight*0.8;}
+      else if(a==='pageDn'){var l2=$('cncProgLines');if(l2)l2.scrollTop+=l2.clientHeight*0.8;}
+      else if(a==='shift'){toast2('上档键：组合输入暂未启用');}
+      else if(a==='jog+'){jog(S.axis,1);}
+      else if(a==='jog-'){jog(S.axis,-1);}
+      else if(a==='ax-'){var ks=['x','y','z','a'];S.axis=ks[(ks.indexOf(S.axis)+3)%4];render();toast2('已选择 '+S.axis.toUpperCase()+' 轴');}
+      else if(a==='ax+'){var ks2=['x','y','z','a'];S.axis=ks2[(ks2.indexOf(S.axis)+1)%4];render();toast2('已选择 '+S.axis.toUpperCase()+' 轴');}
+      else if(a==='st0'){S.step=0;render();}
+      else if(a==='st1'){S.step=1;render();}
+      else if(a==='st2'){S.step=2;render();}
+      else if(a==='del'){hitKey('取消');}
+      else if(a==='enter'){hitKey('⏎');}
+      b.classList.add('on');setTimeout(function(){b.classList.remove('on');},120);
+    });
+    box.setAttribute('data-built','1');
+  }
+
+  // 蓝色功能键（真机面板右下）：循环启动 / 程序启动 / MDI 录入 / 刀补 / 诊断 / 位置
+  function buildBlueKeys(){
+    var box=$('cncBlueKeys');if(!box||box.getAttribute('data-built'))return;
+    [['循环启动','cycleStart'],['程序启动','programStart'],['MDI 录入','mdi'],
+     ['刀补','toolComp'],['诊断','diag'],['位置','pos']].forEach(function(it){
+      var b=document.createElement('button');
+      b.className='cnc-bkey';b.textContent=it[0];b.setAttribute('data-bk',it[1]);
+      box.appendChild(b);
+    });
+    box.addEventListener('click',function(e){
+      var b=e.target.closest('.cnc-bkey');if(!b)return;
+      var a=b.getAttribute('data-bk');
+      if(a==='cycleStart'){cycleStart();}
+      else if(a==='programStart'){S.line=0;S.paused=false;setMode('auto');cycleStart();}
+      else if(a==='mdi'){setMode('mdi');}
+      else if(a==='toolComp'){toast2('刀补：当前刀具 '+S.tool+' 补偿值 H'+(S.tool==='T01'?1:2)+' D'+(S.tool==='T01'?1:2));}
+      else if(a==='diag'){S.tab='diag';document.querySelectorAll('#cncSim .cnc-tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-tab')==='diag');});renderPane();}
+      else if(a==='pos'){S.tab='program';document.querySelectorAll('#cncSim .cnc-tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-tab')==='program');});renderPane();}
+      b.classList.add('on');setTimeout(function(){b.classList.remove('on');},120);
+    });
+    box.setAttribute('data-built','1');
+  }
+
+  // 机床操作按钮条（在机床外侧，像真机面板上的实体按钮）
+  function buildFuncGrid(){
+    var g=$('cncBtnStrip');if(!g||g.getAttribute('data-built'))return;
+    var items=[
+      ['循环启动','start','cycleStart'],['进给保持','hold','feedHold'],['停止','stop','cycleStop'],
+      ['急停','emg','emg'],['主轴正转','','spindleFwd'],['主轴反转','','spindleRev'],
+      ['冷却开/关','','coolantToggle'],['刀库转位','','toolChange']
+    ];
+    items.forEach(function(it){
+      var b=document.createElement('button');
+      b.className='cnc-mbtn'+(it[1]?' '+it[1]:'');
+      b.textContent=it[0];b.setAttribute('data-act',it[2]);
+      g.appendChild(b);
+    });
+    g.addEventListener('click',function(e){
+      var b=e.target.closest('.cnc-mbtn');if(!b)return;
+      var act=b.getAttribute('data-act');
+      if(act==='cycleStart')cycleStart();
+      else if(act==='feedHold')feedHold();
+      else if(act==='cycleStop')cycleStop();
+      else if(act==='spindleFwd'){S.spindle=true;if(!S.rpm)S.rpm=Math.round(3000*S.spOvr/100);push();render();toast2('主轴正转 M03');}
+      else if(act==='spindleStop'){S.spindle=false;S.rpm=0;push();render();toast2('主轴停止 M05');}
+      else if(act==='spindleRev'){S.spindle=true;if(!S.rpm)S.rpm=Math.round(3000*S.spOvr/100);push();render();toast2('主轴反转 M04');}
+      else if(act==='coolantToggle'){
+        S.coolant=!S.coolant;
+        if(window.toolSetCoolant)window.toolSetCoolant(S.coolant);
+        render();toast2(S.coolant?'冷却液开 M08':'冷却液关 M09');
+      }
+      else if(act==='toolChange'){openToolDlg();}
+      else if(act==='emg'){
+        S.emg=true;S.running=false;S.paused=false;motion=null;
+        S.spindle=false;S.rpm=0;push();render();renderPane();
+        toast2('急停已按下：所有轴停止，需按复位解除');
+      }
+    });
+    g.setAttribute('data-built','1');
+  }
+
+  // 屏幕底部软功能键（照原图：选择程序 / 编辑程序 / 校验 …）
+  function buildHncFkeys(){
+    var g=$('cncFuncGrid');if(!g||g.getAttribute('data-built'))return;
+    var items=[
+      ['选择\n程序','selProg'],['编辑\n程序','editProg'],['校验','verify'],['任意行\n执行','runLine'],
+      ['相对\n清零','zeroRel'],['显示\n方式','coordToggle'],['轨迹\n显示','fitView'],['二维\n清','clr2D']
+    ];
+    items.forEach(function(it){
+      var b=document.createElement('button');
+      b.className='cnc-fbtn';
+      b.innerHTML=it[0].replace('\n','<br>');
+      b.setAttribute('data-fk',it[1]);
+      g.appendChild(b);
+    });
+    g.addEventListener('click',function(e){
+      var b=e.target.closest('.cnc-fbtn');if(!b)return;
+      var a=b.getAttribute('data-fk');
+      if(a==='selProg'){S.tab='program';renderPane();toast2('已选择程序 '+PROG[0].n);}
+      else if(a==='editProg'){setMode('mdi');toast2('进入 MDI 录入，可输入指令');}
+      else if(a==='verify'){S.paused=!S.paused;render();toast2(S.paused?'校验：单段暂停':'校验：连续运行');}
+      else if(a==='runLine'){execBlock(S.line);toast2('执行当前段 '+PROG[S.line].n);}
+      else if(a==='zeroRel'){S.pos.x=0;S.pos.y=0;S.pos.z=0;S.pos.a=0;push();render();toast2('相对坐标已清零');}
+      else if(a==='coordToggle'){S.coordMode=S.coordMode==='cmd'?'actual':'cmd';document.querySelectorAll('#cncSim .cnc-ctab').forEach(function(x){x.classList.toggle('active',x.getAttribute('data-coord')===S.coordMode);});render();toast2(S.coordMode==='cmd'?'显示机床指令坐标':'显示机床实际坐标');}
+      else if(a==='fitView'){if(window.toolFitView)window.toolFitView();toast2('轨迹显示：视角已复位');}
+      else if(a==='clr2D'){toast2('二维图形清除：当前无残留轨迹');}
+    });
+    g.setAttribute('data-built','1');
+  }
+
+  function buildBlankRow(){
+    var box=$('cncBlankRow');if(!box||box.getAttribute('data-built'))return;
+    for(var i=0;i<8;i++){var b=document.createElement('b');box.appendChild(b);}
+    box.setAttribute('data-built','1');
+  }
+  function hitKey(k){
+    if(!k)return;
+    if(k==='X'||k==='Y'||k==='Z'||k==='A'){
+      if(S.mode==='mdi'){appendKey(k);}
+      else{S.axis=k.toLowerCase();render();toast2('已选择 '+k+' 轴，用方向键或点动键移动');}
+      return;
+    }
+    switch(k){
+      case '◀': jog(S.axis,-1);return;
+      case '▶': jog(S.axis,1);return;
+      case '▲': jog(S.axis,1);return;
+      case '▼': jog(S.axis,-1);return;
+      case '空格': if(S.buf.length<56){if(S.mode!=='mdi')setMode('mdi');S.buf+=' ';render();}return;
+      case '⌫': S.buf=S.buf.slice(0,-1);render();return;
+      case '⏎': execBuf();return;
+      case '翻页':
+        var box=$('cncProgLines');
+        if(box)box.scrollTop=box.scrollTop+box.clientHeight*0.6;
+        return;
+      case '取消':
+        S.buf='';S.alarm='';render();renderPane();toast2('已取消输入 / 清除报警');return;
+      case '插入':
+        S.insert=!S.insert;render();toast2(S.insert?'插入方式':'改写方式');return;
+      case '单位':
+        S.unit=S.unit==='mm'?'inch':'mm';render();renderPane();toast2('显示单位：'+(S.unit==='inch'?'英寸':'毫米'));return;
+      case '快进':
+        S.rapid=!S.rapid;render();toast2(S.rapid?'快速移动 ×10':'快速移动关闭');return;
+      case '手轮': setMode('handle');toast2('手轮模式：方向键按倍率微动');return;
+      case '复位': resetAll();return;
+      default: appendKey(k);
+    }
+  }
+
+  function appendKey(k){
+
+    if(S.buf.length>56)return;
+    if(S.mode!=='mdi')setMode('mdi');
+    S.buf+=k;render();
+  }
+
+  function tick(ts){
+    rafId=requestAnimationFrame(tick);
+    if(motion&&!S.paused){
+      var dt=Math.min(0.12,(ts-(motion.last||ts))/1000);
+      motion.last=ts;
+      if(motion.type==='arc'){
+        motion.s=Math.min(motion.len,motion.s+motion.speed*dt);
+        var k=motion.s/motion.len,ang=motion.a0+motion.da*k;
+        S.pos.x=motion.cx+motion.r*Math.cos(ang);
+        S.pos.y=motion.cy+motion.r*Math.sin(ang);
+        S.pos.z=motion.z0+(motion.z1-motion.z0)*k;
+        S.cmd.x=S.pos.x;S.cmd.y=S.pos.y;S.cmd.z=S.pos.z;
+        push();
+        window.__cncSpinDir=(Number(motion.da)<0)?1:-1;
+        if(motion.z1<-0.05&&window.toolCarve){window.toolCarve(k,motion.a0,motion.da,motion.r,Math.abs(motion.z1));}
+        if(k>=1){var cba=motion.cb;motion=null;if(cba)cba();}
+      }else{
+        var done=true;
+        for(var key in motion.to){
+          var target=motion.to[key],cur=S.pos[key],d=target-cur,step=motion.speed*dt;
+          if(Math.abs(d)<=step){S.pos[key]=target;}
+          else{S.pos[key]=cur+(d>0?step:-step);done=false;}
+        }
+        push();
+        if(done){var cb=motion.cb;motion=null;if(cb)cb();}
+      }
+    }else if(motion){
+      motion.last=ts;
+    }
+    if(ts-lastRender>70){lastRender=ts;render();}
+  }
+
+  function startLoop(){ if(!loopOn){loopOn=true;rafId=requestAnimationFrame(tick);} }
+  function stopLoop(){ loopOn=false;if(rafId){cancelAnimationFrame(rafId);rafId=0;} }
+
+  function openSim(){
+    var el=$('cncSim');if(!el)return;
+    var stage=$('cncSimStage'),scene=document.getElementById('toolMachineScene');
+    if(scene&&stage&&scene.parentElement!==stage){
+      scene.setAttribute('data-home-parent',scene.parentElement?scene.parentElement.id||'tool-demo-visual':'');
+      window.__cncHomeParent=scene.parentElement;
+      stage.appendChild(scene);
+    }
+    el.classList.add('show');el.setAttribute('aria-hidden','false');
+    // 标题条（CNO / 页签 / 日期）并入数控窗口，做成照片里那种“窗口自带标题栏”的样子
+    var tb=el.querySelector('.cnc-titlebar'),cons=el.querySelector('.cnc-console');
+    if(tb&&cons&&tb.parentElement!==cons){cons.insertBefore(tb,cons.firstChild);}
+    buildPad();buildArrowPad();buildBlueKeys();buildFuncGrid();buildHncFkeys();buildBlankRow();initExtras();
+    renderProg();renderPane();render();
+    if(window.pauseTwinScene)window.pauseTwinScene();
+    setTimeout(function(){
+      if(window.initToolSetter3D)window.initToolSetter3D();
+      if(window.toolSetDoor)window.toolSetDoor(!!S.door);
+      if(window.toolFitView)window.toolFitView();
+      if(window.toolAxisLabels)window.toolAxisLabels(false);
+      render();renderPane();
+    },60);
+    // 覆盖层展开后画布尺寸才最终确定，稍后再取景两次，避免机床被裁切或过近
+    [220,600].forEach(function(ms){setTimeout(function(){
+      if(!el.classList.contains('show'))return;
+      if(window.initToolSetter3D)window.initToolSetter3D();
+      if(window.toolFitView)window.toolFitView();
+    },ms);});
+    startLoop();
+    if(!clockTimer){
+      clockTimer=setInterval(function(){
+        var d=new Date();
+        var c=$('cncClock');
+        if(c)c.textContent=(d.getMonth()+1)+'-'+d.getDate()+' '+d.toLocaleTimeString('zh-CN',{hour12:false});
+      },1000);
+    }
+  }
+
+  function closeSim(){
+    var el=$('cncSim');if(!el)return;
+    S.running=false;S.paused=false;motion=null;
+    el.classList.remove('show');el.setAttribute('aria-hidden','true');
+    var scene=document.getElementById('toolMachineScene');
+    if(scene&&window.__cncHomeParent){window.__cncHomeParent.appendChild(scene);}
+    if(window.stopToolSetter3D)window.stopToolSetter3D();
+    if(window.toolAxisLabels)window.toolAxisLabels(true);
+    if(window.resumeTwinScene)window.resumeTwinScene();
+    stopLoop();
+    stopSnd();closeQuick();closeToolDlg();
+  }
+
+  window.openCncSim=openSim;
+  window.closeCncSim=closeSim;
+  // 面板可拖动：按住标题条就能把面板挪到旁边，松手自动重新取景，不再挡住机床
+  (function initPanelDrag(){
+    var el=$('cncSim');if(!el)return;
+    var drag=null;
+    function cons(){return el.querySelector('.cnc-console');}
+    function refit(){try{if(!S.running&&!S.paused&&window.toolFitView)window.toolFitView();}catch(e){}}
+    el.addEventListener('mousedown',function(e){
+      var t=e.target;
+      var tb=t&&t.closest?t.closest('.cnc-titlebar'):null;
+      if(!tb||(t.closest&&t.closest('button')))return;
+      var c=cons();if(!c)return;
+      var r=c.getBoundingClientRect(),er=el.getBoundingClientRect();
+      drag={c:c,dx:e.clientX-r.left,dy:e.clientY-r.top,ew:er.width,eh:er.height,w:r.width,h:r.height};
+      c.style.left=(r.left-er.left)+'px';c.style.top=(r.top-er.top)+'px';c.style.right='auto';
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove',function(e){
+      if(!drag)return;
+      var l=Math.max(0,Math.min(drag.ew-drag.w-2,e.clientX-drag.dx));
+      var t=Math.max(0,Math.min(drag.eh-drag.h-2,e.clientY-drag.dy));
+      drag.c.style.left=l+'px';drag.c.style.top=t+'px';
+    });
+    window.addEventListener('mouseup',function(){
+      if(!drag)return;
+      drag=null;refit();
+    });
+    el.addEventListener('dblclick',function(e){
+      var t=e.target;if(!(t&&t.closest&&t.closest('.cnc-titlebar')))return;
+      var c=cons();if(!c)return;
+      c.style.left='auto';c.style.right='14px';c.style.top='22px';refit();
+    });
+  })();
+
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(t&&t.id==='cncCloseBtn')closeSim();
+    var ctab=t&&t.closest?t.closest('.cnc-ctab'):null;
+    if(ctab){
+      S.coordMode=ctab.getAttribute('data-coord');
+      document.querySelectorAll('#cncSim .cnc-ctab').forEach(function(b){b.classList.toggle('active',b===ctab);});
+      render();
+      return;
+    }
+    var tab=t&&t.closest?t.closest('.cnc-tab'):null;
+    if(tab){
+      S.tab=tab.getAttribute('data-tab');
+      document.querySelectorAll('#cncSim .cnc-tab').forEach(function(b){b.classList.toggle('active',b===tab);});
+      renderPane();
+      return;
+    }
+    var mode=t&&t.closest?t.closest('#cncModes .cnc-mode'):null;
+    if(mode){setMode(mode.getAttribute('data-mode'));return;}
+    var line=t&&t.closest?t.closest('.cnc-line'):null;
+    if(line){
+      S.line=Number(line.getAttribute('data-i'));
+      S.running=false;S.paused=false;motion=null;
+      renderProg();render();
+      toast2('已定位到 '+PROG[S.line].n+'（任意行）');
+      return;
+    }
+    if(t&&t.id==='cncDoorBtn'){toggleDoor();return;}
+    if(t&&t.id==='cncGuardBtn'){toggleGuard();return;}
+    if(t&&t.id==='cncPinBtn'){if(window.toolFitView)window.toolFitView();toast2('视角已复位');return;}
+  },false);
+
+  document.addEventListener('input',function(e){
+    var t=e.target;
+    if(!t)return;
+    if(t.id==='cncFeedOvr'){S.feedOvr=Number(t.value);render();}
+    else if(t.id==='cncSpOvr'){S.spOvr=Number(t.value);if(S.spindle)S.rpm=Math.round(3000*S.spOvr/100);render();}
+  },false);
+
+  // 实体键盘直接操作面板：字母 / 数字地址键、回车执行、退格删除、Esc 退出
+  function onPanelKey(e){
+    var el=$('cncSim');
+    if(!el||!el.classList.contains('show'))return false;
+    var tag=(e.target&&e.target.tagName)||'';
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return false;
+    var k=e.key;
+    if(k==='Escape'){closeSim();return true;}
+    if(e.ctrlKey||e.altKey||e.metaKey)return false;
+    if(k==='Enter'){hitKey('⏎');return true;}
+    if(k==='Backspace'){hitKey('⌫');return true;}
+    if(k==='Delete'){hitKey('取消');return true;}
+    if(k===' '){hitKey('单位');return true;}
+    if(k.length===1){
+      var u=k.toUpperCase();
+      if((u>='A'&&u<='Z')||(u>='0'&&u<='9')||u==='.'||u==='-'||u==='%'){hitKey(u);return true;}
+    }
+    return false;
+  }
+  document.addEventListener('keydown',function(e){
+    if(onPanelKey(e))e.preventDefault();
+  },false);
+  // 焦点有时落在最外层页面上（Streamlit 的 iframe 结构），补一条转发桥，保证实体键盘一定生效
+  try{
+    var pw=window.parent;
+    if(pw&&pw!==window&&pw.document&&!pw.__cncKeyBridge){
+      pw.__cncKeyBridge=true;
+      pw.addEventListener('keydown',function(ev){
+        try{
+          var c=new KeyboardEvent('keydown',{key:ev.key,code:ev.code,shiftKey:ev.shiftKey,ctrlKey:ev.ctrlKey,altKey:ev.altKey,metaKey:ev.metaKey,bubbles:true,cancelable:true});
+          document.body.dispatchEvent(c);
+          ev.preventDefault();
+        }catch(err){}
+      },true);
+    }
+  }catch(err){}
+
+  // 三维视口：点击外壳开门，悬停显示手型
+  document.addEventListener('pointerdown',function(e){
+    var cv=e.target;
+    if(!cv||cv.id!=='tool3DCanvas')return;
+    window.__cncDown={x:e.clientX,y:e.clientY,t:Date.now()};
+  },true);
+  document.addEventListener('pointerup',function(e){
+    var cv=e.target;
+    if(!cv||cv.id!=='tool3DCanvas'||!window.__cncDown)return;
+    var d=window.__cncDown;window.__cncDown=null;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;
+    if(Date.now()-d.t>700)return;
+    var r=cv.getBoundingClientRect();
+    var nx=((e.clientX-r.left)/r.width)*2-1;
+    var ny=-((e.clientY-r.top)/r.height)*2+1;
+    // 点中防护门或机床外壳任意位置都能开 / 关门（门滑开后点原来的门洞也能关上）
+    // 点中机床右侧操作面板 = 弹出交互卡；点中防护门 / 其它外壳 = 开 / 关门
+    var hitScreen=window.toolPickScreen?window.toolPickScreen(nx,ny):false;
+    if(hitScreen){openQuick();return;}
+    var hitDoor=window.toolPickDoor?window.toolPickDoor(nx,ny):false;
+    var hitShell=window.toolPickShell?window.toolPickShell(nx,ny):false;
+    if(hitDoor||hitShell){toggleDoor();}
+  },true);
+  document.addEventListener('pointermove',function(e){
+    var cv=e.target;
+    if(!cv||cv.id!=='tool3DCanvas')return;
+    if(cv.getAttribute('data-hover-ts')&&Date.now()-Number(cv.getAttribute('data-hover-ts'))<90)return;
+    cv.setAttribute('data-hover-ts',String(Date.now()));
+    var r=cv.getBoundingClientRect();
+    var nx=((e.clientX-r.left)/r.width)*2-1;
+    var ny=-((e.clientY-r.top)/r.height)*2+1;
+    var over=(window.toolPickDoor&&window.toolPickDoor(nx,ny))||(window.toolPickShell&&window.toolPickShell(nx,ny))||(window.toolPickScreen&&window.toolPickScreen(nx,ny));
+    cv.style.cursor=over?'pointer':'grab';
+  },true);
+})();
 </script>
 </body>
 </html>
