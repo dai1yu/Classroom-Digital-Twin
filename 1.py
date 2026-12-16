@@ -4397,7 +4397,6 @@ window.submitResourceUpdate=function(){
 };
 })();
 </script>
-</script>
 </body>
 </html>
 """
