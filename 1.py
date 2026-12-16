@@ -8,6 +8,13 @@
 import streamlit as st
 import streamlit.components.v1 as components
 import json
+import re
+import time
+import uuid
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
 
 st.set_page_config(
     page_title="课堂教学数字孪生平台",
@@ -4372,7 +4379,7 @@ window.applyDigitalTwinRole=function(role){
 };
 window.openResourceUpdate=function(){
  if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
- document.getElementById('resourceUpdateMask').classList.add('show');
+ toast('请在平台页面下方“教学资源云端资源库”中完成真实上传，并再次验证教师身份。');
 };
 window.closeResourceUpdate=function(event){
  if(event&&event.target.id!=='resourceUpdateMask')return;
@@ -4380,20 +4387,7 @@ window.closeResourceUpdate=function(event){
 };
 window.submitResourceUpdate=function(){
  if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
- var fileInput=document.getElementById('resourceDemoFile');
- var nameInput=document.getElementById('resourceDisplayName');
- var file=fileInput&&fileInput.files?fileInput.files[0]:null;
- if(!file){toast('请先选择一个教学资源文件');return;}
- var name=(nameInput&&nameInput.value.trim())||file.name;
- var list=document.getElementById('teacherResourceList');
- if(list){
-  var row=document.createElement('div');row.className='teacher-resource-item';
-  var info=document.createElement('span');info.textContent=name;
-  var meta=document.createElement('small');meta.textContent='演示资源 · '+file.name;
-  row.appendChild(info);row.appendChild(meta);list.appendChild(row);
- }
- fileInput.value='';if(nameInput)nameInput.value='';
- window.closeResourceUpdate();toast('教学资源演示发布成功：'+name+'（未实际上传文件）');
+ toast('请使用页面下方的云端资源库完成真实上传。');
 };
 })();
 </script>
@@ -4411,3 +4405,185 @@ html = html.replace("__VIDEO_DATA_URL__", _VIDEO_URL)
 html = html.replace("__DT_LOGIN_ACCOUNTS__", json.dumps(LOGIN_ACCOUNTS, ensure_ascii=False))
 
 components.html(html, height=960, scrolling=False)
+
+
+# ==================== 云端教学资源（Supabase Storage） ====================
+# 所有 Storage 密钥仅由 Python 服务端读取，不注入 iframe / 浏览器。
+def _resource_storage_config():
+    try:
+        cfg = st.secrets["supabase"]
+        project_url = str(cfg["url"]).strip().rstrip("/")
+        service_key = str(cfg["service_role_key"]).strip()
+        bucket = str(cfg.get("bucket", "teaching-resources")).strip()
+        if not project_url.startswith("https://") or not service_key or not bucket:
+            raise ValueError("Supabase 配置不完整。")
+        return project_url, service_key, bucket
+    except Exception:
+        return None
+
+
+def _resource_storage_request(method, endpoint, body=None, content_type="application/json"):
+    config = _resource_storage_config()
+    if not config:
+        raise RuntimeError("尚未配置 Supabase。请在 Streamlit Secrets 中添加 [supabase] 配置。")
+    project_url, service_key, _bucket = config
+    raw = body
+    if isinstance(body, (dict, list)):
+        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    headers = {
+        "apikey": service_key,
+        "Authorization": "Bearer " + service_key,
+        "Content-Type": content_type,
+    }
+    req = Request(project_url + "/storage/v1" + endpoint, data=raw, headers=headers, method=method)
+    try:
+        with urlopen(req, timeout=90) as response:
+            payload = response.read()
+            if not payload:
+                return {}
+            try:
+                return json.loads(payload.decode("utf-8"))
+            except Exception:
+                return payload
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:600]
+        raise RuntimeError("Supabase 返回 HTTP %s：%s" % (exc.code, detail)) from exc
+    except URLError as exc:
+        raise RuntimeError("无法连接 Supabase：%s" % exc) from exc
+
+
+def _resource_list():
+    config = _resource_storage_config()
+    if not config:
+        return []
+    _project_url, _service_key, bucket = config
+    result = _resource_storage_request(
+        "POST",
+        "/object/list/" + quote(bucket, safe=""),
+        {"prefix": "resource_", "limit": 1000, "offset": 0,
+         "sortBy": {"column": "created_at", "order": "desc"}},
+    )
+    return result if isinstance(result, list) else []
+
+
+def _resource_public_url(object_name):
+    project_url, _service_key, bucket = _resource_storage_config()
+    return project_url + "/storage/v1/object/public/" + quote(bucket, safe="") + "/" + quote(object_name, safe="/")
+
+
+def _resource_teacher_verified(username, password):
+    account = LOGIN_ACCOUNTS.get(str(username).strip())
+    return bool(account and account.get("role") == "教师" and account.get("password") == password)
+
+
+def _render_cloud_teaching_resources():
+    st.markdown("---")
+    st.subheader("📚 教学资源云端资源库")
+    st.caption("教师上传的文件保存在 Supabase 云端；所有学生均可查看和下载。教师上传、删除操作由服务端再次校验教师账号。")
+
+    config = _resource_storage_config()
+    if not config:
+        st.warning("云端资源库尚未连接。请先按下方说明配置 Supabase Secrets。")
+    else:
+        # 教师身份在 Python 服务端验证，不信任 iframe 中的前端角色标记。
+        with st.expander("教师资源管理（上传 / 删除）", expanded=False):
+            if not st.session_state.get("resource_teacher_authenticated", False):
+                with st.form("resource_teacher_auth_form"):
+                    st.write("请使用已配置的教师账号验证身份：")
+                    teacher_user = st.text_input("教师账号", key="resource_teacher_user")
+                    teacher_pass = st.text_input("教师密码", type="password", key="resource_teacher_pass")
+                    auth_submit = st.form_submit_button("验证教师身份")
+                if auth_submit:
+                    if _resource_teacher_verified(teacher_user, teacher_pass):
+                        st.session_state["resource_teacher_authenticated"] = True
+                        st.success("教师身份验证成功。")
+                        st.rerun()
+                    else:
+                        st.error("教师账号或密码不正确。")
+            else:
+                col_auth, col_logout = st.columns([4, 1])
+                with col_auth:
+                    st.success("已通过服务端教师身份验证。")
+                with col_logout:
+                    if st.button("退出管理", key="resource_teacher_logout"):
+                        st.session_state["resource_teacher_authenticated"] = False
+                        st.rerun()
+
+                with st.form("cloud_resource_upload_form", clear_on_submit=True):
+                    resource_title = st.text_input("资源名称（可选）", placeholder="例如：数控加工实训指导书")
+                    uploaded_resource = st.file_uploader(
+                        "选择要上传的教学资源",
+                        type=["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx",
+                              "png", "jpg", "jpeg", "gif", "mp4", "mov", "zip", "txt"],
+                        help="支持 PDF、Word、PPT、Excel、图片、视频和 ZIP。建议单个文件不超过 100 MB。",
+                    )
+                    upload_submit = st.form_submit_button("上传到云端资源库")
+                if upload_submit:
+                    # 每次提交都重新核对服务端会话和账号密码，不使用浏览器角色作为授权依据。
+                    auth_user = st.session_state.get("resource_teacher_user", "")
+                    auth_pass = st.session_state.get("resource_teacher_pass", "")
+                    if not _resource_teacher_verified(auth_user, auth_pass):
+                        st.session_state["resource_teacher_authenticated"] = False
+                        st.error("教师身份验证已失效，请重新验证。")
+                    elif uploaded_resource is None:
+                        st.error("请先选择一个文件。")
+                    else:
+                        try:
+                            original_name = uploaded_resource.name
+                            safe_file = re.sub(r"[^0-9A-Za-z._-]+", "_", original_name).strip("._") or "resource_file"
+                            safe_title = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff._-]+", "_",
+                                                (resource_title or original_name).strip()).strip("._") or "教学资源"
+                            object_name = "resource_%s__%s__%s" % (
+                                int(time.time()), uuid.uuid4().hex[:10], safe_title + "__" + safe_file
+                            )
+                            _resource_storage_request(
+                                "POST",
+                                "/object/" + quote(config[2], safe="") + "/" + quote(object_name, safe="/"),
+                                uploaded_resource.getvalue(),
+                                uploaded_resource.type or "application/octet-stream",
+                            )
+                            st.success("上传成功：%s" % (resource_title.strip() or original_name))
+                            st.rerun()
+                        except Exception as exc:
+                            st.error("上传失败：%s" % exc)
+
+    st.markdown("#### 已发布资源")
+    if not config:
+        st.info("配置云端存储后，这里会自动显示教师上传的资源。")
+        return
+    try:
+        resources = _resource_list()
+        if not resources:
+            st.info("目前还没有已发布的教学资源。")
+        else:
+            for item in resources:
+                object_name = item.get("name", "")
+                if not object_name or not object_name.startswith("resource_"):
+                    continue
+                parts = object_name.split("__", 2)
+                display_name = parts[1] if len(parts) >= 3 else object_name
+                created_at = item.get("created_at") or item.get("updated_at") or ""
+                left, right = st.columns([5, 1])
+                with left:
+                    st.markdown("**%s**" % display_name.replace("_", " "))
+                    st.caption("%s · %s" % (object_name.rsplit("__", 1)[-1], created_at or "云端资源"))
+                with right:
+                    st.link_button("下载", _resource_public_url(object_name), use_container_width=True)
+                if st.session_state.get("resource_teacher_authenticated", False):
+                    if st.button("删除此资源", key="delete_resource_" + object_name):
+                        try:
+                            _resource_storage_request(
+                                "DELETE",
+                                "/object/" + quote(config[2], safe=""),
+                                {"prefixes": [object_name]},
+                            )
+                            st.success("资源已从云端删除。")
+                            st.rerun()
+                        except Exception as exc:
+                            st.error("删除失败：%s" % exc)
+                st.divider()
+    except Exception as exc:
+        st.error("读取云端资源列表失败：%s" % exc)
+
+
+_render_cloud_teaching_resources()
