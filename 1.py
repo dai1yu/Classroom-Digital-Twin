@@ -4353,6 +4353,8 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     }
   });
 })();
+</script>
+
 <script>
 (function(){
 window.applyDigitalTwinRole=function(role){
