@@ -789,6 +789,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 #resourceUpdateWindow .resource-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
 #resourceUpdateWindow button{padding:9px 15px;border:1px solid rgba(57,196,209,.45);border-radius:6px;background:rgba(15,103,122,.35);color:#dffaff;cursor:pointer}
 #resourceUpdateWindow button.primary{background:linear-gradient(90deg,#087eaa,#10aeb8);border:0}
+#resourcePreviewMask{display:none;position:fixed;z-index:100001;inset:0;align-items:center;justify-content:center;padding:18px;background:rgba(0,8,18,.86);backdrop-filter:blur(9px)}
+#resourcePreviewMask.show{display:flex}
+#resourcePreviewWindow{width:min(760px,94vw);max-height:90vh;overflow:auto;padding:20px;border:1px solid rgba(39,213,226,.5);border-radius:14px;background:linear-gradient(145deg,#0b293b,#061724);color:#d9faff}
+#resourcePreviewWindow header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+#resourcePreviewWindow header h3{margin:0;font-size:17px}
+#resourcePreviewWindow header button{border:1px solid #287d8b;background:#0b3445;color:#dffaff;border-radius:6px;padding:7px 11px;cursor:pointer}
+.resource-preview-sheet{min-height:340px;padding:28px;background:linear-gradient(180deg,#f7fbfc,#e8f1f4);color:#18323d;border-radius:8px;box-shadow:inset 0 0 0 1px #c7dce2}
+.resource-preview-tag{font-size:10px;letter-spacing:1px;color:#16889a;font-weight:800}
+.resource-preview-sheet h2{margin:24px 0 12px;color:#163d4a;font-size:24px}
+.resource-preview-sheet p{font-size:13px;line-height:1.8;color:#55717b}
+.resource-preview-line{height:2px;margin:22px 0;background:linear-gradient(90deg,#159eae,transparent)}
+.resource-preview-info{white-space:pre-line;padding:14px;background:#fff;border:1px solid #d5e4e8;border-radius:6px;font-size:12px;line-height:2;color:#36515c}
+.resource-preview-note{margin-top:18px;padding:16px;border:1px dashed #8bb9c3;border-radius:6px;text-align:center;color:#4d7a85;font-size:12px}
 #teacherResourceList{margin-top:8px}
 .teacher-resource-item{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding:8px 9px;border:1px solid rgba(40,190,205,.25);background:rgba(3,35,48,.5);color:#bdebf0;font-size:10px}
 .teacher-resource-item small{color:#6eb6c2;font-size:8px}
@@ -1090,15 +1103,20 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 <div id="resourceUpdateMask" onclick="closeResourceUpdate(event)">
 <section id="resourceUpdateWindow" onclick="event.stopPropagation()">
 <h3>更新教学资源</h3>
-<p class="resource-hint">演示模式：选择本地文件并模拟发布到教学资源列表。文件不会真正上传到云端，刷新页面后新增记录会清空。</p>
+<p class="resource-hint">模拟模式：从电脑选择文件后，平台只保存资源名称和文件信息，生成模拟预览；不会上传或保存文件正文。</p>
 <label for="resourceDisplayName">资源名称</label>
 <input id="resourceDisplayName" type="text" placeholder="例如：数控加工操作指导书">
 <label for="resourceDemoFile">选择文件（PDF、Word、PPT、图片、视频等）</label>
 <input id="resourceDemoFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.mp4,.mov,.avi">
 <div class="resource-actions">
 <button type="button" onclick="closeResourceUpdate()">取消</button>
-<button class="primary" type="button" onclick="submitResourceUpdate()">模拟发布</button>
+<button class="primary" type="button" onclick="submitResourceUpdate()">发布资源</button>
 </div></section></div>
+<div id="resourcePreviewMask" onclick="closeResourcePreview(event)">
+<section id="resourcePreviewWindow" onclick="event.stopPropagation()">
+<header><h3 id="resourcePreviewTitle">教学资源预览</h3><button type="button" onclick="closeResourcePreview()">关闭预览</button></header>
+<div id="resourcePreviewBody"></div>
+</section></div>
 <div class="modal-mask" id="modalMask" onclick="closePanel(event)"><div class="modal" onclick="event.stopPropagation()"><div class="modal-head"><b id="modalTitle">模块详情</b><button class="close-btn" onclick="closePanel()">✕</button></div><div id="modalBody" class="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 </div>
@@ -4379,16 +4397,90 @@ window.applyDigitalTwinRole=function(role){
 };
 window.openResourceUpdate=function(){
  if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
- toast('请在平台页面下方“教学资源云端资源库”中完成真实上传，并再次验证教师身份。');
+ var mask=document.getElementById('resourceUpdateMask');
+ if(mask)mask.classList.add('show');
 };
 window.closeResourceUpdate=function(event){
- if(event&&event.target.id!=='resourceUpdateMask')return;
- document.getElementById('resourceUpdateMask').classList.remove('show');
+ if(event&&event.target&&event.target.id!=='resourceUpdateMask')return;
+ var mask=document.getElementById('resourceUpdateMask');
+ if(mask)mask.classList.remove('show');
+};
+window.closeResourcePreview=function(event){
+ if(event&&event.target&&event.target.id!=='resourcePreviewMask')return;
+ var mask=document.getElementById('resourcePreviewMask');
+ if(mask)mask.classList.remove('show');
+};
+window.renderTeacherResources=function(){
+ var list=document.getElementById('teacherResourceList');
+ if(!list)return;
+ var items=[];
+ try{items=JSON.parse(localStorage.getItem('dt_demo_teaching_resources')||'[]');}catch(e){items=[];}
+ list.innerHTML='';
+ if(!items.length){
+  var empty=document.createElement('div');empty.className='teacher-resource-item';
+  empty.textContent='暂无教师发布的教学资源';list.appendChild(empty);return;
+ }
+ items.slice().reverse().forEach(function(item){
+  var card=document.createElement('div');card.className='teacher-resource-item';
+  var info=document.createElement('div');info.style.minWidth='0';
+  var name=document.createElement('b');name.textContent=item.title||item.name||'未命名资源';
+  var meta=document.createElement('small');meta.textContent=' · '+(item.ext||'文件')+' · 模拟资源';
+  info.appendChild(name);info.appendChild(meta);
+  var actions=document.createElement('div');actions.style.display='flex';actions.style.gap='5px';
+  var view=document.createElement('button');view.type='button';view.textContent='查看';
+  view.style.cssText='padding:5px 8px;border:1px solid #20b8c7;background:#0b5264;color:#dffaff;border-radius:4px;cursor:pointer;font-size:9px';
+  view.addEventListener('click',function(){window.openResourcePreview(item.id);});
+  actions.appendChild(view);
+  if(window.digitalTwinUser&&window.digitalTwinUser.role==='教师'){
+   var del=document.createElement('button');del.type='button';del.textContent='删除';
+   del.style.cssText='padding:5px 8px;border:1px solid #a65b65;background:#512b37;color:#ffe5e8;border-radius:4px;cursor:pointer;font-size:9px';
+   del.addEventListener('click',function(){
+    var now=[];try{now=JSON.parse(localStorage.getItem('dt_demo_teaching_resources')||'[]');}catch(e){}
+    now=now.filter(function(x){return x.id!==item.id;});
+    localStorage.setItem('dt_demo_teaching_resources',JSON.stringify(now));
+    window.renderTeacherResources();toast('已从模拟资源列表移除');
+   });actions.appendChild(del);
+  }
+  card.appendChild(info);card.appendChild(actions);list.appendChild(card);
+ });
+};
+window.openResourcePreview=function(id){
+ var items=[];try{items=JSON.parse(localStorage.getItem('dt_demo_teaching_resources')||'[]');}catch(e){}
+ var item=items.find(function(x){return x.id===id;});if(!item)return;
+ var body=document.getElementById('resourcePreviewBody');
+ var title=document.getElementById('resourcePreviewTitle');
+ if(title)title.textContent=item.title||item.name||'教学资源预览';
+ if(body){
+  body.innerHTML='';
+  var panel=document.createElement('div');panel.className='resource-preview-sheet';
+  var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent=(item.ext||'文件').toUpperCase()+' · 模拟预览';
+  var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学资源';
+  var desc=document.createElement('p');desc.textContent='这是平台内的教学资源模拟展示页面。教师已发布资源条目，当前展示文件信息与示意内容，不读取或传输本地文件正文。';
+  var line=document.createElement('div');line.className='resource-preview-line';
+  var info=document.createElement('div');info.className='resource-preview-info';
+  info.textContent='文件名称：'+(item.name||'未命名文件')+'\n文件类型：'+(item.ext||'未知')+'\n文件大小：'+(item.size||'未知')+'\n发布时间：'+(item.date||'刚刚');
+  var note=document.createElement('div');note.className='resource-preview-note';note.textContent='教学内容示意区｜可用于课堂演示、资源目录展示和平台交互效果。';
+  panel.appendChild(tag);panel.appendChild(heading);panel.appendChild(desc);panel.appendChild(line);panel.appendChild(info);panel.appendChild(note);body.appendChild(panel);
+ }
+ var mask=document.getElementById('resourcePreviewMask');if(mask)mask.classList.add('show');
 };
 window.submitResourceUpdate=function(){
  if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
- toast('请使用页面下方的云端资源库完成真实上传。');
+ var input=document.getElementById('resourceDemoFile');
+ var titleInput=document.getElementById('resourceDisplayName');
+ var file=input&&input.files&&input.files[0];
+ if(!file){toast('请先选择电脑中的文件');return;}
+ var ext=(file.name.split('.').pop()||'文件').toLowerCase();
+ var item={id:'res_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),title:(titleInput.value||'').trim()||file.name,name:file.name,ext:ext,size:file.size>=1048576?(file.size/1048576).toFixed(2)+' MB':Math.max(1,Math.round(file.size/1024))+' KB',date:new Date().toLocaleString()};
+ var items=[];try{items=JSON.parse(localStorage.getItem('dt_demo_teaching_resources')||'[]');}catch(e){}
+ items.push(item);
+ try{localStorage.setItem('dt_demo_teaching_resources',JSON.stringify(items));}
+ catch(e){toast('浏览器本地模拟记录保存失败');return;}
+ if(input)input.value='';if(titleInput)titleInput.value='';
+ window.closeResourceUpdate();window.renderTeacherResources();toast('教学资源模拟发布成功，学生端可在列表中查看');
 };
+window.addEventListener('storage',function(e){if(e.key==='dt_demo_teaching_resources')window.renderTeacherResources();});
+window.renderTeacherResources();
 })();
 </script>
 </body>
@@ -4405,185 +4497,3 @@ html = html.replace("__VIDEO_DATA_URL__", _VIDEO_URL)
 html = html.replace("__DT_LOGIN_ACCOUNTS__", json.dumps(LOGIN_ACCOUNTS, ensure_ascii=False))
 
 components.html(html, height=960, scrolling=False)
-
-
-# ==================== 云端教学资源（Supabase Storage） ====================
-# 所有 Storage 密钥仅由 Python 服务端读取，不注入 iframe / 浏览器。
-def _resource_storage_config():
-    try:
-        cfg = st.secrets["supabase"]
-        project_url = str(cfg["url"]).strip().rstrip("/")
-        service_key = str(cfg["service_role_key"]).strip()
-        bucket = str(cfg.get("bucket", "teaching-resources")).strip()
-        if not project_url.startswith("https://") or not service_key or not bucket:
-            raise ValueError("Supabase 配置不完整。")
-        return project_url, service_key, bucket
-    except Exception:
-        return None
-
-
-def _resource_storage_request(method, endpoint, body=None, content_type="application/json"):
-    config = _resource_storage_config()
-    if not config:
-        raise RuntimeError("尚未配置 Supabase。请在 Streamlit Secrets 中添加 [supabase] 配置。")
-    project_url, service_key, _bucket = config
-    raw = body
-    if isinstance(body, (dict, list)):
-        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    headers = {
-        "apikey": service_key,
-        "Authorization": "Bearer " + service_key,
-        "Content-Type": content_type,
-    }
-    req = Request(project_url + "/storage/v1" + endpoint, data=raw, headers=headers, method=method)
-    try:
-        with urlopen(req, timeout=90) as response:
-            payload = response.read()
-            if not payload:
-                return {}
-            try:
-                return json.loads(payload.decode("utf-8"))
-            except Exception:
-                return payload
-    except HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:600]
-        raise RuntimeError("Supabase 返回 HTTP %s：%s" % (exc.code, detail)) from exc
-    except URLError as exc:
-        raise RuntimeError("无法连接 Supabase：%s" % exc) from exc
-
-
-def _resource_list():
-    config = _resource_storage_config()
-    if not config:
-        return []
-    _project_url, _service_key, bucket = config
-    result = _resource_storage_request(
-        "POST",
-        "/object/list/" + quote(bucket, safe=""),
-        {"prefix": "resource_", "limit": 1000, "offset": 0,
-         "sortBy": {"column": "created_at", "order": "desc"}},
-    )
-    return result if isinstance(result, list) else []
-
-
-def _resource_public_url(object_name):
-    project_url, _service_key, bucket = _resource_storage_config()
-    return project_url + "/storage/v1/object/public/" + quote(bucket, safe="") + "/" + quote(object_name, safe="/")
-
-
-def _resource_teacher_verified(username, password):
-    account = LOGIN_ACCOUNTS.get(str(username).strip())
-    return bool(account and account.get("role") == "教师" and account.get("password") == password)
-
-
-def _render_cloud_teaching_resources():
-    st.markdown("---")
-    st.subheader("📚 教学资源云端资源库")
-    st.caption("教师上传的文件保存在 Supabase 云端；所有学生均可查看和下载。教师上传、删除操作由服务端再次校验教师账号。")
-
-    config = _resource_storage_config()
-    if not config:
-        st.warning("云端资源库尚未连接。请先按下方说明配置 Supabase Secrets。")
-    else:
-        # 教师身份在 Python 服务端验证，不信任 iframe 中的前端角色标记。
-        with st.expander("教师资源管理（上传 / 删除）", expanded=False):
-            if not st.session_state.get("resource_teacher_authenticated", False):
-                with st.form("resource_teacher_auth_form"):
-                    st.write("请使用已配置的教师账号验证身份：")
-                    teacher_user = st.text_input("教师账号", key="resource_teacher_user")
-                    teacher_pass = st.text_input("教师密码", type="password", key="resource_teacher_pass")
-                    auth_submit = st.form_submit_button("验证教师身份")
-                if auth_submit:
-                    if _resource_teacher_verified(teacher_user, teacher_pass):
-                        st.session_state["resource_teacher_authenticated"] = True
-                        st.success("教师身份验证成功。")
-                        st.rerun()
-                    else:
-                        st.error("教师账号或密码不正确。")
-            else:
-                col_auth, col_logout = st.columns([4, 1])
-                with col_auth:
-                    st.success("已通过服务端教师身份验证。")
-                with col_logout:
-                    if st.button("退出管理", key="resource_teacher_logout"):
-                        st.session_state["resource_teacher_authenticated"] = False
-                        st.rerun()
-
-                with st.form("cloud_resource_upload_form", clear_on_submit=True):
-                    resource_title = st.text_input("资源名称（可选）", placeholder="例如：数控加工实训指导书")
-                    uploaded_resource = st.file_uploader(
-                        "选择要上传的教学资源",
-                        type=["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx",
-                              "png", "jpg", "jpeg", "gif", "mp4", "mov", "zip", "txt"],
-                        help="支持 PDF、Word、PPT、Excel、图片、视频和 ZIP。建议单个文件不超过 100 MB。",
-                    )
-                    upload_submit = st.form_submit_button("上传到云端资源库")
-                if upload_submit:
-                    # 每次提交都重新核对服务端会话和账号密码，不使用浏览器角色作为授权依据。
-                    auth_user = st.session_state.get("resource_teacher_user", "")
-                    auth_pass = st.session_state.get("resource_teacher_pass", "")
-                    if not _resource_teacher_verified(auth_user, auth_pass):
-                        st.session_state["resource_teacher_authenticated"] = False
-                        st.error("教师身份验证已失效，请重新验证。")
-                    elif uploaded_resource is None:
-                        st.error("请先选择一个文件。")
-                    else:
-                        try:
-                            original_name = uploaded_resource.name
-                            safe_file = re.sub(r"[^0-9A-Za-z._-]+", "_", original_name).strip("._") or "resource_file"
-                            safe_title = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff._-]+", "_",
-                                                (resource_title or original_name).strip()).strip("._") or "教学资源"
-                            object_name = "resource_%s_%s__%s__%s" % (
-                                int(time.time()), uuid.uuid4().hex[:10], safe_title, safe_file
-                            )
-                            _resource_storage_request(
-                                "POST",
-                                "/object/" + quote(config[2], safe="") + "/" + quote(object_name, safe="/"),
-                                uploaded_resource.getvalue(),
-                                uploaded_resource.type or "application/octet-stream",
-                            )
-                            st.success("上传成功：%s" % (resource_title.strip() or original_name))
-                            st.rerun()
-                        except Exception as exc:
-                            st.error("上传失败：%s" % exc)
-
-    st.markdown("#### 已发布资源")
-    if not config:
-        st.info("配置云端存储后，这里会自动显示教师上传的资源。")
-        return
-    try:
-        resources = _resource_list()
-        if not resources:
-            st.info("目前还没有已发布的教学资源。")
-        else:
-            for item in resources:
-                object_name = item.get("name", "")
-                if not object_name or not object_name.startswith("resource_"):
-                    continue
-                parts = object_name.split("__", 2)
-                display_name = parts[1] if len(parts) >= 3 else object_name
-                created_at = item.get("created_at") or item.get("updated_at") or ""
-                left, right = st.columns([5, 1])
-                with left:
-                    st.markdown("**%s**" % display_name.replace("_", " "))
-                    st.caption("%s · %s" % (object_name.rsplit("__", 1)[-1], created_at or "云端资源"))
-                with right:
-                    st.link_button("下载", _resource_public_url(object_name), use_container_width=True)
-                if st.session_state.get("resource_teacher_authenticated", False):
-                    if st.button("删除此资源", key="delete_resource_" + object_name):
-                        try:
-                            _resource_storage_request(
-                                "DELETE",
-                                "/object/" + quote(config[2], safe=""),
-                                {"prefixes": [object_name]},
-                            )
-                            st.success("资源已从云端删除。")
-                            st.rerun()
-                        except Exception as exc:
-                            st.error("删除失败：%s" % exc)
-                st.divider()
-    except Exception as exc:
-        st.error("读取云端资源列表失败：%s" % exc)
-
-
-_render_cloud_teaching_resources()
