@@ -16,12 +16,25 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# 登录账号配置：后续可直接修改账号和密码。
-# 注意：此文件位于公开 GitHub 仓库时，这些初始凭据也会公开。
-LOGIN_ACCOUNTS = {
-    "teacher": {"password": "teacher123", "role": "教师"},
-    "student": {"password": "student123", "role": "学生"},
-}
+# 登录账号密码从 Streamlit Cloud -> 应用设置 -> 秘密 读取。
+# 请在 Secrets 中配置 [login] 下的教师、学生账号和密码，切勿将真实密码提交到 GitHub。
+try:
+    _login_secrets = st.secrets["login"]
+    _teacher_username = str(_login_secrets["teacher_username"]).strip()
+    _teacher_password = str(_login_secrets["teacher_password"])
+    _student_username = str(_login_secrets["student_username"]).strip()
+    _student_password = str(_login_secrets["student_password"])
+    if not all((_teacher_username, _teacher_password, _student_username, _student_password)):
+        raise ValueError("教师和学生的账号、密码均不能为空。")
+    if _teacher_username == _student_username:
+        raise ValueError("教师账号和学生账号不能相同。")
+    LOGIN_ACCOUNTS = {
+        _teacher_username: {"password": _teacher_password, "role": "教师"},
+        _student_username: {"password": _student_password, "role": "学生"},
+    }
+except Exception as _login_config_error:
+    st.error("尚未正确配置登录账号。请进入 Streamlit Cloud 的应用设置 → 秘密，按页面提示填写 [login] 配置后重新运行。")
+    st.stop()
 
 st.markdown("""
 <style>
