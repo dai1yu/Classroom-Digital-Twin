@@ -4394,6 +4394,7 @@ window.applyDigitalTwinRole=function(role){
  }
  if(update)update.style.display=teacher?'inline-block':'none';
  document.body.setAttribute('data-login-role',teacher?'teacher':'student');
+ if(window.renderTeacherResources)window.renderTeacherResources();
 };
 window.openResourceUpdate=function(){
  if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
