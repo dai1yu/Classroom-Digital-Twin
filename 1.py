@@ -4461,6 +4461,7 @@ window.renderTeacherResources=function(){
    del.style.cssText='padding:5px 8px;border:1px solid #a65b65;background:#512b37;color:#ffe5e8;border-radius:4px;cursor:pointer;font-size:9px';
    del.addEventListener('click',function(){
     var now=window.readDemoResourceItems().filter(function(x){return x.id!==item.id;});
+    if(window.demoResourceObjectUrls[item.id]){URL.revokeObjectURL(window.demoResourceObjectUrls[item.id]);delete window.demoResourceObjectUrls[item.id];}
     window.writeDemoResourceItems(now);
     window.renderTeacherResources();toast('已从模拟资源列表移除');
    });actions.appendChild(del);
@@ -4468,6 +4469,7 @@ window.renderTeacherResources=function(){
   card.appendChild(info);card.appendChild(actions);list.appendChild(card);
  });
 };
+window.demoResourceObjectUrls=window.demoResourceObjectUrls||{};
 window.openResourcePreview=function(id){
  var items=window.readDemoResourceItems();
  var item=items.find(function(x){return x.id===id;});if(!item)return;
@@ -4476,15 +4478,26 @@ window.openResourcePreview=function(id){
  if(title)title.textContent=item.title||item.name||'教学资源预览';
  if(body){
   body.innerHTML='';
-  var panel=document.createElement('div');panel.className='resource-preview-sheet';
-  var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent=(item.ext||'文件').toUpperCase()+' · 模拟预览';
-  var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学资源';
-  var desc=document.createElement('p');desc.textContent='这是平台内的教学资源模拟展示页面。教师已发布资源条目，当前展示文件信息与示意内容，不读取或传输本地文件正文。';
-  var line=document.createElement('div');line.className='resource-preview-line';
-  var info=document.createElement('div');info.className='resource-preview-info';
-  info.textContent='文件名称：'+(item.name||'未命名文件')+'\n文件类型：'+(item.ext||'未知')+'\n文件大小：'+(item.size||'未知')+'\n发布时间：'+(item.date||'刚刚');
-  var note=document.createElement('div');note.className='resource-preview-note';note.textContent='教学内容示意区｜可用于课堂演示、资源目录展示和平台交互效果。';
-  panel.appendChild(tag);panel.appendChild(heading);panel.appendChild(desc);panel.appendChild(line);panel.appendChild(info);panel.appendChild(note);body.appendChild(panel);
+  var ext=(item.ext||'').toLowerCase(),mediaUrl=window.demoResourceObjectUrls[item.id];
+  if(ext==='mp4'&&mediaUrl){
+   var wrap=document.createElement('div');wrap.className='resource-preview-sheet';
+   var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent='MP4 · 本地视频预览';
+   var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学视频';
+   var video=document.createElement('video');video.controls=true;video.preload='metadata';video.src=mediaUrl;
+   video.style.cssText='display:block;width:100%;max-height:62vh;margin:18px auto;background:#000;border-radius:8px';
+   var info=document.createElement('p');info.textContent='文件：'+(item.name||'')+'　大小：'+(item.size||'');
+   wrap.appendChild(tag);wrap.appendChild(heading);wrap.appendChild(video);wrap.appendChild(info);body.appendChild(wrap);
+  }else{
+   var panel=document.createElement('div');panel.className='resource-preview-sheet';
+   var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent=(item.ext||'文件').toUpperCase()+' · 模拟预览';
+   var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学资源';
+   var desc=document.createElement('p');desc.textContent=ext==='mp4'?'视频本地预览地址已失效，请教师重新选择并发布该 MP4 文件。':'这是平台内的教学资源模拟展示页面，当前显示文件信息与示意内容。';
+   var line=document.createElement('div');line.className='resource-preview-line';
+   var info=document.createElement('div');info.className='resource-preview-info';
+   info.textContent='文件名称：'+(item.name||'未命名文件')+'\\n文件类型：'+(item.ext||'未知')+'\\n文件大小：'+(item.size||'未知')+'\\n发布时间：'+(item.date||'刚刚');
+   var note=document.createElement('div');note.className='resource-preview-note';note.textContent='教学内容示意区｜用于课堂演示和资源目录展示。';
+   panel.appendChild(tag);panel.appendChild(heading);panel.appendChild(desc);panel.appendChild(line);panel.appendChild(info);panel.appendChild(note);body.appendChild(panel);
+  }
  }
  var mask=document.getElementById('resourcePreviewMask');if(mask)mask.classList.add('show');
 };
@@ -4496,6 +4509,7 @@ window.submitResourceUpdate=function(){
  if(!file){toast('请先选择电脑中的文件');return;}
  var ext=(file.name.split('.').pop()||'文件').toLowerCase();
  var item={id:'res_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),title:(titleInput.value||'').trim()||file.name,name:file.name,ext:ext,size:file.size>=1048576?(file.size/1048576).toFixed(2)+' MB':Math.max(1,Math.round(file.size/1024))+' KB',date:new Date().toLocaleString()};
+ if(ext==='mp4'){try{window.demoResourceObjectUrls[item.id]=URL.createObjectURL(file);}catch(e){toast('无法创建本地视频预览');return;}}
  var items=window.readDemoResourceItems();
  items.push(item);
  if(!window.writeDemoResourceItems(items)){toast('本地模拟记录保存失败，请检查浏览器设置');return;}
