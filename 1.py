@@ -4411,11 +4411,35 @@ window.closeResourcePreview=function(event){
  var mask=document.getElementById('resourcePreviewMask');
  if(mask)mask.classList.remove('show');
 };
+window.readDemoResourceItems=function(){
+ var key='dt_demo_teaching_resources',items=[];
+ try{items=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){items=[];}
+ if(!Array.isArray(items))items=[];
+ // iframe 被重新创建或浏览器限制本地存储时，尝试从当前标签页的 window.name 恢复。
+ if(!items.length){
+  try{
+   var raw=window.name||'';
+   var prefix='DT_DEMO_RESOURCES:';
+   if(raw.indexOf(prefix)===0){
+    var saved=JSON.parse(raw.slice(prefix.length));
+    if(Array.isArray(saved))items=saved;
+   }
+  }catch(e){}
+ }
+ return items;
+};
+window.writeDemoResourceItems=function(items){
+ var key='dt_demo_teaching_resources',saved=JSON.stringify(Array.isArray(items)?items:[]);
+ var localSaved=false;
+ try{localStorage.setItem(key,saved);localSaved=true;}catch(e){}
+ // window.name 随当前浏览器标签页保留，作为单人演示的本地备用存储。
+ try{window.name='DT_DEMO_RESOURCES:'+saved;}catch(e){}
+ return localSaved||!!window.name;
+};
 window.renderTeacherResources=function(){
  var list=document.getElementById('teacherResourceList');
  if(!list)return;
- var items=[];
- try{items=JSON.parse(localStorage.getItem('dt_demo_teaching_resources')||'[]');}catch(e){items=[];}
+ var items=window.readDemoResourceItems();
  list.innerHTML='';
  if(!items.length){
   var empty=document.createElement('div');empty.className='teacher-resource-item';
@@ -4436,9 +4460,8 @@ window.renderTeacherResources=function(){
    var del=document.createElement('button');del.type='button';del.textContent='删除';
    del.style.cssText='padding:5px 8px;border:1px solid #a65b65;background:#512b37;color:#ffe5e8;border-radius:4px;cursor:pointer;font-size:9px';
    del.addEventListener('click',function(){
-    var now=[];try{now=JSON.parse(localStorage.getItem('dt_demo_teaching_resources')||'[]');}catch(e){}
-    now=now.filter(function(x){return x.id!==item.id;});
-    localStorage.setItem('dt_demo_teaching_resources',JSON.stringify(now));
+    var now=window.readDemoResourceItems().filter(function(x){return x.id!==item.id;});
+    window.writeDemoResourceItems(now);
     window.renderTeacherResources();toast('已从模拟资源列表移除');
    });actions.appendChild(del);
   }
@@ -4446,7 +4469,7 @@ window.renderTeacherResources=function(){
  });
 };
 window.openResourcePreview=function(id){
- var items=[];try{items=JSON.parse(localStorage.getItem('dt_demo_teaching_resources')||'[]');}catch(e){}
+ var items=window.readDemoResourceItems();
  var item=items.find(function(x){return x.id===id;});if(!item)return;
  var body=document.getElementById('resourcePreviewBody');
  var title=document.getElementById('resourcePreviewTitle');
@@ -4473,14 +4496,14 @@ window.submitResourceUpdate=function(){
  if(!file){toast('请先选择电脑中的文件');return;}
  var ext=(file.name.split('.').pop()||'文件').toLowerCase();
  var item={id:'res_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),title:(titleInput.value||'').trim()||file.name,name:file.name,ext:ext,size:file.size>=1048576?(file.size/1048576).toFixed(2)+' MB':Math.max(1,Math.round(file.size/1024))+' KB',date:new Date().toLocaleString()};
- var items=[];try{items=JSON.parse(localStorage.getItem('dt_demo_teaching_resources')||'[]');}catch(e){}
+ var items=window.readDemoResourceItems();
  items.push(item);
- try{localStorage.setItem('dt_demo_teaching_resources',JSON.stringify(items));}
- catch(e){toast('浏览器本地模拟记录保存失败');return;}
+ if(!window.writeDemoResourceItems(items)){toast('本地模拟记录保存失败，请检查浏览器设置');return;}
  if(input)input.value='';if(titleInput)titleInput.value='';
  window.closeResourceUpdate();window.renderTeacherResources();toast('教学资源模拟发布成功，学生端可在列表中查看');
 };
 window.addEventListener('storage',function(e){if(e.key==='dt_demo_teaching_resources')window.renderTeacherResources();});
+window.addEventListener('pageshow',function(){window.renderTeacherResources();});
 window.renderTeacherResources();
 })();
 </script>
