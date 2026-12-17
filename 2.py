@@ -7,6 +7,14 @@
 """
 import streamlit as st
 import streamlit.components.v1 as components
+import json
+import re
+import time
+import uuid
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
 
 st.set_page_config(
     page_title="课堂教学数字孪生平台",
@@ -15,206 +23,25 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-
-# ===== 本地跳转桥：在孪生大屏里点机床 → 拉起 HuiMaiTech 数控仿真软件 =====
-# 比赛电脑上软件固定装在 D:\Program Files\HuiMaiTechSim\HuiMaiTech\
-# 平台根目录放一个“打开机床仿真.exe”，它自己按盘符 / 注册表去找 HNC818M，
-# 找不到会弹窗让人手选一次并记住。这里只负责把那个 exe 拉起来。
-import os as _os, sys as _sys, threading as _thr, subprocess as _sp
-import http.server as _hs, socketserver as _ss
-
-_BRIDGE_PORT = 8766
-_LAUNCHER_NAME = "打开机床仿真.exe"
-
-
-def _launcher_candidates():
-    bases = []
-    if getattr(_sys, "frozen", False):
-        bases.append(_os.path.dirname(_os.path.abspath(_sys.executable)))
-    try:
-        here = _os.path.dirname(_os.path.abspath(__file__))
-        bases.append(here)
-        bases.append(_os.path.dirname(here))
-    except Exception:
-        pass
-    out = []
-    for b in bases:
-        if not b:
-            continue
-        p = _os.path.join(b, _LAUNCHER_NAME)
-        if _os.path.isfile(p) and p not in out:
-            out.append(p)
-    return out
-
-
-def _web_root():
-    """返回平台自带的 web 静态目录（three.js 等），找不到返回 None。"""
-    bases = []
-    try:
-        if getattr(_sys, "frozen", False):
-            bases.append(_os.path.dirname(_os.path.abspath(_sys.executable)))
-    except Exception:
-        pass
-    try:
-        bases.append(_os.path.dirname(_os.path.abspath(__file__)))
-    except Exception:
-        pass
-    try:
-        bases.append(_os.getcwd())
-    except Exception:
-        pass
-    for b in bases:
-        if not b:
-            continue
-        for sub in (("web",), ("_internal", "web")):
-            w = _os.path.join(b, *sub)
-            try:
-                if _os.path.isdir(w) and _os.path.isfile(_os.path.join(w, "build", "three.module.js")):
-                    return _os.path.normpath(w)
-            except Exception:
-                pass
-    return None
-
-
-class _LaunchBridge(_hs.BaseHTTPRequestHandler):
-    def _out(self, code, text):
-        body = text.encode("utf-8")
-        self.send_response(code)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_OPTIONS(self):
-        self._out(204, "")
-
-    def _static(self, rel):
-        rel = (rel or "").split("?")[0]
-        rel = rel.replace("\\", "/").lstrip("/")
-        if "%" in rel:
-            buf = []
-            i = 0
-            while i < len(rel):
-                ch = rel[i]
-                if ch == "%" and i + 2 < len(rel):
-                    try:
-                        buf.append(chr(int(rel[i + 1:i + 3], 16)))
-                        i += 3
-                        continue
-                    except Exception:
-                        pass
-                buf.append(ch)
-                i += 1
-            rel = "".join(buf)
-        base_n = _web_root()
-        if not base_n:
-            self._out(404, "no web root")
-            return
-        p = _os.path.normpath(_os.path.join(base_n, rel))
-        if not p.startswith(base_n) or not _os.path.isfile(p):
-            self._out(404, "not found | root=" + base_n + " | want=" + p)
-            return
-        low = p.lower()
-        if low.endswith(".js") or low.endswith(".mjs"):
-            ct = "text/javascript; charset=utf-8"
-        elif low.endswith(".css"):
-            ct = "text/css; charset=utf-8"
-        elif low.endswith(".html"):
-            ct = "text/html; charset=utf-8"
-        elif low.endswith(".json"):
-            ct = "application/json; charset=utf-8"
-        elif low.endswith(".png"):
-            ct = "image/png"
-        elif low.endswith(".jpg") or low.endswith(".jpeg"):
-            ct = "image/jpeg"
-        elif low.endswith(".svg"):
-            ct = "image/svg+xml"
-        else:
-            ct = "application/octet-stream"
-        try:
-            fh = open(p, "rb")
-            data = fh.read()
-            fh.close()
-        except Exception as ex:
-            self._out(500, "e_" + str(ex))
-            return
-        self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Cache-Control", "max-age=86400")
-        self.send_header("Content-Type", ct)
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def do_GET(self):
-        path = self.path or "/"
-        if path.startswith("/web/"):
-            self._static(path[5:])
-            return
-        if "/launch" in path:
-            cand = _launcher_candidates()
-            if not cand:
-                self._out(200, "e_noexe")
-                return
-            try:
-                _sp.Popen([cand[0]], cwd=_os.path.dirname(cand[0]), close_fds=True)
-                self._out(200, "started")
-            except Exception as ex:
-                self._out(200, "e_" + str(ex))
-            return
-        self._out(200, "cnc-bridge")
-
-    def do_POST(self):
-        self.do_GET()
-
-    def log_message(self, *args):
-        return
-
-
-def _bridge_start():
-    try:
-        _ss.TCPServer.allow_reuse_address = True
-        srv = _ss.TCPServer(("127.0.0.1", _BRIDGE_PORT), _LaunchBridge)
-        _thr.Thread(target=srv.serve_forever, daemon=True).start()
-        return True
-    except Exception:
-        return False
-
-
-_bridge_start()
-
-
-def _three_base():
-    """优先用平台自带的 three.js（离线也能跑），本地服务探测不通才回退 CDN。"""
-    cached = _os.environ.get("CNC_THREE_BASE")
-    if cached:
-        return cached
-    cdn = "https://cdn.jsdelivr.net/npm/three@0.160.0"
-    try:
-        web = _web_root()
-        if web:
-            import socket as _sk
-            import time as _tm
-            local = "http://127.0.0.1:%d/web" % _BRIDGE_PORT
-            for _try in range(4):
-                try:
-                    _s = _sk.create_connection(("127.0.0.1", _BRIDGE_PORT), timeout=2)
-                    _s.sendall(b"GET /web/build/three.module.js HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
-                    _head = _s.recv(64)
-                    _s.close()
-                    if b"200" in _head:
-                        _os.environ["CNC_THREE_BASE"] = local
-                        return local
-                except Exception:
-                    pass
-                _tm.sleep(0.3)
-    except Exception:
-        pass
-    _os.environ["CNC_THREE_BASE"] = cdn
-    return cdn
+# 登录账号密码从 Streamlit Cloud -> 应用设置 -> 秘密 读取。
+# 请在 Secrets 中配置 [login] 下的教师、学生账号和密码，切勿将真实密码提交到 GitHub。
+try:
+    _login_secrets = st.secrets["login"]
+    _teacher_username = str(_login_secrets["teacher_username"]).strip()
+    _teacher_password = str(_login_secrets["teacher_password"])
+    _student_username = str(_login_secrets["student_username"]).strip()
+    _student_password = str(_login_secrets["student_password"])
+    if not all((_teacher_username, _teacher_password, _student_username, _student_password)):
+        raise ValueError("教师和学生的账号、密码均不能为空。")
+    if _teacher_username == _student_username:
+        raise ValueError("教师账号和学生账号不能相同。")
+    LOGIN_ACCOUNTS = {
+        _teacher_username: {"password": _teacher_password, "role": "教师"},
+        _student_username: {"password": _student_password, "role": "学生"},
+    }
+except Exception as _login_config_error:
+    st.error("尚未正确配置登录账号。请进入 Streamlit Cloud 的应用设置 → 秘密，按页面提示填写 [login] 配置后重新运行。")
+    st.stop()
 
 st.markdown("""
 <style>
@@ -224,7 +51,7 @@ st.markdown("""
 iframe{border:0!important}
 
 /* 自动对刀演示弹窗 */
-.tool-demo-mask{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(1,9,18,.82);/* 背景模糊已在下方统一去除 */}
+.tool-demo-mask{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(1,9,18,.82);backdrop-filter:blur(12px)}
 .tool-demo-mask.show{display:flex}
 .tool-demo-window{width:min(980px,96vw);max-height:92vh;overflow:auto;border:1px solid rgba(52,205,222,.34);border-radius:18px;background:linear-gradient(145deg,#0b2030 0%,#071521 70%,#0a1b29 100%);box-shadow:0 28px 100px rgba(0,0,0,.62),0 0 42px rgba(21,190,211,.12);color:#e8f8fb}
 .tool-demo-header{display:flex;justify-content:space-between;align-items:flex-start;padding:23px 26px 17px;border-bottom:1px solid rgba(115,195,210,.14)}
@@ -322,7 +149,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .top-btn.active,.top-btn:hover{background:rgba(0,205,210,.35);box-shadow:0 0 14px rgba(0,224,230,.28)}
 .clock{font-size:11px;color:#83cbd2;margin-left:10px;min-width:135px;text-align:right}
 .corner{position:absolute;z-index:2;top:78px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:2px;color:#3295a7;text-shadow:0 0 8px #087b8e;white-space:nowrap}
-.panel{position:absolute;z-index:3;width:248px;background:linear-gradient(135deg,rgba(3,26,37,.93),rgba(3,18,29,.82));border:1px solid var(--line);box-shadow:0 0 20px rgba(0,207,222,.10),inset 0 0 22px rgba(0,150,170,.08);padding:12px 13px 11px;backdrop-filter:none}
+.panel{position:absolute;z-index:3;width:248px;background:linear-gradient(135deg,rgba(3,26,37,.93),rgba(3,18,29,.82));border:1px solid var(--line);box-shadow:0 0 20px rgba(0,207,222,.10),inset 0 0 22px rgba(0,150,170,.08);padding:12px 13px 11px;backdrop-filter:blur(8px)}
 .panel:before,.panel:after{content:"";position:absolute;width:34px;height:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
 .panel:before{left:-1px;top:-1px}.panel:after{right:-1px;bottom:-1px}
 .left{left:15px;top:88px;bottom:108px;overflow:auto;scrollbar-width:thin;scrollbar-color:#176477 transparent}
@@ -372,6 +199,37 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .video-demo-entry .demo-left{display:flex;align-items:center;gap:8px}
 .video-demo-entry .demo-play{width:27px;height:27px;border:1px solid rgba(36,224,232,.65);border-radius:50%;display:grid;place-items:center;color:#27e5e8;font-size:12px}
 .video-demo-entry small{display:block;color:#69b9c4;font-size:8px;margin-top:3px}
+
+.theory-entry{margin-top:8px;border-color:rgba(86,180,255,.42);background:linear-gradient(100deg,rgba(30,105,160,.22),rgba(5,38,52,.65))}
+.theory-entry:hover{border-color:#69bfff;background:rgba(30,120,180,.28);box-shadow:0 0 13px rgba(70,170,255,.16)}
+.theory-play{border-color:rgba(100,185,255,.7)!important;color:#7fc8ff!important}
+.theory-modal-mask{display:none;position:absolute;z-index:42;inset:0;background:rgba(0,7,13,.88);align-items:center;justify-content:center;padding:20px}
+.theory-modal-mask.show{display:flex}
+.theory-modal{width:min(940px,96vw);max-height:92vh;overflow:auto;background:linear-gradient(145deg,#092b3b,#061925);border:1px solid rgba(75,184,235,.62);box-shadow:0 0 36px rgba(30,145,210,.2);padding:18px}
+.theory-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(75,184,235,.25)}
+.theory-title{font-size:16px;color:#d9f5ff;letter-spacing:1px}.theory-sub{font-size:10px;color:#75adbf;margin-top:5px}
+.theory-close{width:32px;height:32px;border:1px solid rgba(75,184,235,.4);background:rgba(0,90,130,.2);color:#c7efff;font-size:18px;cursor:pointer}
+.theory-meta{display:flex;flex-wrap:wrap;gap:9px;margin:13px 0;color:#83b8c8;font-size:10px}
+.theory-meta span{padding:6px 9px;border:1px solid rgba(75,184,235,.2);background:rgba(5,39,57,.65);border-radius:4px}
+.theory-progress{height:5px;background:rgba(90,150,170,.16);margin:10px 0 16px;border-radius:5px;overflow:hidden}
+.theory-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#28b8d6,#79d5ff);transition:width .2s}
+.theory-question{padding:14px;margin:0 0 11px;border:1px solid rgba(75,184,235,.2);background:rgba(5,35,52,.62);border-radius:5px}
+.theory-question h3{font-size:12px;color:#d4f1f8;line-height:1.8;margin:0 0 10px}
+.theory-qno{color:#62c8ec;margin-right:7px}
+.theory-option{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;margin-top:6px;border:1px solid rgba(90,160,180,.15);background:rgba(4,24,37,.45);color:#a9d3df;font-size:11px;cursor:pointer;border-radius:4px}
+.theory-option:hover{border-color:rgba(70,190,230,.5);background:rgba(20,95,125,.2)}
+.theory-option input{accent-color:#31c6e2;margin-top:2px}
+.theory-option.correct{border-color:rgba(55,220,160,.55);color:#78edc4;background:rgba(20,130,90,.12)}
+.theory-option.wrong{border-color:rgba(255,105,120,.55);color:#ff9ba6;background:rgba(150,40,55,.12)}
+.theory-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.theory-actions button{padding:9px 16px;border:1px solid rgba(75,184,235,.45);background:rgba(0,100,145,.24);color:#c8f1ff;cursor:pointer;border-radius:4px;font-size:11px}
+.theory-actions button.primary{background:linear-gradient(120deg,#117e9a,#0c526f);border-color:#3bc7e7}
+.theory-actions button:disabled{opacity:.4;cursor:not-allowed}
+.theory-result{display:none;margin-top:15px;padding:17px;border:1px solid rgba(70,200,180,.35);background:rgba(6,54,61,.45);color:#bdebf0;line-height:1.9}
+.theory-result.show{display:block}.theory-result strong{font-size:25px;color:#73e8cb}
+.theory-explain{font-size:10px;color:#8ebbc7;margin-top:5px}
+@media(max-width:760px){.theory-modal-mask{padding:7px}.theory-modal{padding:11px}.theory-actions{flex-wrap:wrap}}
+
 .video-modal-mask{display:none;position:absolute;z-index:30;inset:0;background:rgba(0,7,13,.84);align-items:center;justify-content:center;padding:24px}
 .video-modal-mask.show{display:flex}
 .video-modal{width:min(900px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#092b3b,#061925);border:1px solid rgba(31,219,226,.72);box-shadow:0 0 34px rgba(0,190,210,.24);padding:16px}
@@ -402,7 +260,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   border:1px solid rgba(49,210,221,.38);
   border-radius:3px;
   box-shadow:0 14px 38px rgba(0,0,0,.34),0 0 24px rgba(0,198,214,.09),inset 0 1px 0 rgba(180,250,255,.06);
-  /* 背景模糊已在下方统一去除 */;
+  backdrop-filter:blur(14px);
 }
 .panel:before,.panel:after{width:48px;height:2px;background:linear-gradient(90deg,#1ce4e7,#1686a4);box-shadow:0 0 12px rgba(22,217,223,.7)}
 .left,.right{top:86px;bottom:108px;scrollbar-width:thin;scrollbar-color:rgba(29,176,192,.55) transparent}
@@ -596,7 +454,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   border:1px solid rgba(49,210,221,.38);
   border-radius:3px;
   box-shadow:0 14px 38px rgba(0,0,0,.34),0 0 24px rgba(0,198,214,.09),inset 0 1px 0 rgba(180,250,255,.06);
-  /* 背景模糊已在下方统一去除 */;
+  backdrop-filter:blur(14px);
 }
 .panel:before,.panel:after{width:48px;height:2px;background:linear-gradient(90deg,#1ce4e7,#1686a4);box-shadow:0 0 12px rgba(22,217,223,.7)}
 .left,.right{top:86px;bottom:108px;scrollbar-width:thin;scrollbar-color:rgba(29,176,192,.55) transparent}
@@ -693,7 +551,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 
 
 /* ===== 自动对刀仿真工作站：独立窗口与机床细节 ===== */
-.tool-demo-mask{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,7,13,.90);backdrop-filter:none}
+.tool-demo-mask{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,7,13,.90);backdrop-filter:blur(10px)}
 .tool-demo-mask.show{display:flex}
 .tool-demo-window{width:min(1280px,98vw);max-height:96vh;overflow:auto;border:1px solid rgba(53,214,229,.58);border-radius:13px;background:linear-gradient(145deg,#0a2332,#06131e 68%,#0a1c29);box-shadow:0 25px 90px #000b,0 0 38px #05aabd26;color:#e7fbff}
 .tool-demo-header{padding:16px 20px 12px;border-bottom:1px solid #1d5362;display:flex;justify-content:space-between;align-items:center}
@@ -786,8 +644,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 @media(max-width:760px){.tool-demo-mask{padding:5px}.tool-demo-window{max-height:99vh}.tool-demo-main{grid-template-columns:1fr;padding:8px}.tool-demo-header{padding:11px}.tool-demo-header h2{font-size:16px}.tool-demo-statusbar{margin:8px 9px 0}.tool-demo-timeline{padding:0 9px 9px}.tool-demo-footer{padding:9px}.demo-manual{padding:0 9px 9px}.tool-machine-scene{height:250px}.machine-readout{font-size:8px;min-width:100px}}
 
 /* 高保真对刀仿真窗口 */
-.tool-demo-mask{padding:2vh 2vw!important;background:rgba(2,10,16,.96)!important}
-.tool-demo-window{width:min(1500px,97vw)!important;height:96vh!important;max-height:96vh!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-gutter:stable!important;border-radius:12px!important;background:linear-gradient(145deg,#091a27,#06121d 65%,#0a1c29)!important}
+.tool-demo-mask{padding:2vh 2vw!important;background:rgba(0,5,10,.92)!important;backdrop-filter:blur(15px)}
+.tool-demo-window{width:min(1500px,97vw)!important;height:96vh!important;max-height:96vh!important;overflow:auto!important;border-radius:12px!important;background:linear-gradient(145deg,#091a27,#06121d 65%,#0a1c29)!important}
 .tool-demo-header{padding:15px 22px 12px!important}
 .tool-demo-header h2{font-size:20px!important}
 .tool-demo-statusbar{margin:10px 22px 0!important}
@@ -853,9 +711,118 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 }
 
 @media(max-width:1100px){.tool-demo-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}}\n@media(max-width:900px){.tool-demo-mask{padding:4px!important}.tool-demo-window{width:99vw!important;height:98vh!important;max-height:98vh!important}.tool-demo-main{grid-template-columns:1fr!important;padding:8px 12px!important}.tool-machine-scene.tool3d-scene{height:48vh!important;min-height:320px!important}.tool-demo-controls{grid-template-columns:1fr!important;padding:9px 12px!important}.tool-demo-timeline{padding:0 12px 10px!important}.tool-demo-footer{padding:9px 12px!important}}
+
+/* ===== 学生真实操作检测：主屏成绩总览与独立报告 ===== */
+.student-top-btn{border-color:rgba(67,225,184,.62)!important;color:#9fffe0!important;background:rgba(17,120,94,.18)!important}
+.student-top-btn:hover{background:rgba(17,150,112,.32)!important}
+.bottom{grid-template-columns:1.15fr .85fr .8fr .8fr .8fr .8fr 1.05fr!important}
+.student-bottom-card strong{color:#6cebd0!important}
+.student-bottom-card small{display:inline-block}
+.student-report-mask,.student-connect-mask{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(1,8,16,.86);backdrop-filter:blur(12px)}
+.student-report-mask.show,.student-connect-mask.show{display:flex}
+.student-report-window,.student-connect-window{width:min(1120px,96vw);max-height:92vh;overflow:auto;border:1px solid rgba(54,218,222,.42);border-radius:12px;background:linear-gradient(145deg,#0b2231,#061521 72%,#0a1d2b);box-shadow:0 28px 100px rgba(0,0,0,.7),0 0 38px rgba(24,200,215,.12);color:#e8fbff}
+.student-report-head,.student-connect-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:19px 22px;border-bottom:1px solid rgba(94,188,201,.18)}
+.student-report-head h2,.student-connect-head h2{margin:0;color:#eaffff;font-size:19px;letter-spacing:1px}
+.student-report-head p,.student-connect-head p{margin:5px 0 0;color:#7faeb9;font-size:10px}
+.student-report-close{width:34px;height:34px;border:1px solid rgba(150,207,218,.22);border-radius:7px;background:#102d3d;color:#bceaf0;cursor:pointer}
+.student-report-content{padding:18px 22px 22px}
+.student-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
+.student-kpi{padding:12px;border:1px solid rgba(64,177,190,.2);border-radius:7px;background:rgba(7,40,54,.65)}
+.student-kpi small{display:block;color:#7daeb8;font-size:10px}
+.student-kpi strong{display:block;margin-top:6px;color:#75f0d0;font-size:23px;font-variant-numeric:tabular-nums}
+.student-feed-status{display:flex;align-items:center;gap:8px;margin:0 0 13px;padding:10px 12px;border:1px solid rgba(64,177,190,.22);border-radius:7px;background:rgba(5,34,47,.62);color:#91c4ce;font-size:11px}
+.student-feed-status i{width:8px;height:8px;flex:none;border-radius:50%;background:#899da4}
+.student-feed-status.connected i{background:#45e0b1;box-shadow:0 0 10px #45e0b1}
+.student-feed-status.error i{background:#ff6575;box-shadow:0 0 10px #ff6575}
+.student-report-table-wrap{overflow:auto;border:1px solid rgba(64,177,190,.2);border-radius:7px}
+.student-report-table{width:100%;border-collapse:collapse;min-width:760px;font-size:11px}
+.student-report-table th{padding:11px 10px;text-align:left;color:#83cbd3;background:rgba(13,59,73,.62);font-weight:700}
+.student-report-table td{padding:10px;border-top:1px solid rgba(84,153,166,.13);color:#c2e4e9}
+.student-report-table tbody tr{cursor:pointer}
+.student-report-table tbody tr:hover{background:rgba(17,113,126,.18)}
+.student-score{color:#69edc5!important;font-weight:800;font-variant-numeric:tabular-nums}
+.student-pass{color:#59e3b7!important}.student-fail{color:#ff8994!important}.student-pending{color:#f4c36e!important}
+.student-empty{padding:28px 14px;text-align:center;color:#759eaa;font-size:12px;line-height:1.9}
+.student-detail{margin-top:14px;padding:14px;border:1px solid rgba(60,185,195,.2);border-radius:7px;background:rgba(5,31,44,.72)}
+.student-detail h3{margin:0 0 10px;color:#d9fbff;font-size:13px}
+.student-detail-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.student-step-card{padding:10px 8px;border:1px solid rgba(76,160,174,.17);border-radius:6px;background:rgba(10,46,59,.58)}
+.student-step-card b{display:block;font-size:10px;color:#b9e5e9}
+.student-step-card span{display:block;margin-top:7px;font-size:10px}
+.student-connect-body{padding:20px 22px 22px}
+.student-connect-body label{display:block;margin:0 0 7px;color:#9ccbd2;font-size:11px}
+.student-connect-body input{width:100%;padding:12px;border:1px solid rgba(64,185,199,.35);border-radius:6px;outline:none;background:#061b29;color:#eaffff;font-size:12px}
+.student-connect-help{margin:13px 0;padding:12px;border:1px solid rgba(65,172,184,.18);border-radius:6px;background:rgba(6,36,49,.62);color:#86aeb8;font-size:10px;line-height:1.8}
+.student-connect-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.student-connect-actions button{padding:9px 15px;border:1px solid rgba(62,205,207,.4);border-radius:5px;background:rgba(8,105,119,.3);color:#cfffff;cursor:pointer}
+.student-connect-actions button.primary{background:linear-gradient(120deg,#117e88,#0c5367);border-color:#24cbd1}
+.student-report-open{border:1px solid rgba(65,224,181,.5)!important;background:rgba(18,112,89,.25)!important;color:#b8ffe8!important}
+@media(max-width:900px){.student-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.student-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{grid-template-columns:repeat(4,minmax(0,1fr))!important;height:auto!important}.student-report-mask,.student-connect-mask{padding:7px}.student-report-window,.student-connect-window{max-height:98vh}}
+
+
+/* 登录层：保留原数字孪生场景在底层显示，并通过毛玻璃遮罩模糊背景 */
+#dt-login-mask{position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(1,12,24,.48);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#dt-login-card{width:min(430px,94vw);padding:34px 32px 28px;border:1px solid rgba(48,224,239,.38);border-radius:18px;background:linear-gradient(145deg,rgba(5,29,48,.96),rgba(3,17,32,.94));box-shadow:0 0 48px rgba(0,214,235,.16),0 24px 80px rgba(0,0,0,.48);color:#e8fbff}
+#dt-login-card .dt-login-kicker{margin:0 0 9px;color:#38dce8;font-size:11px;letter-spacing:3px;text-align:center}
+#dt-login-card h1{margin:0 0 8px;text-align:center;font-size:25px;font-weight:700;letter-spacing:2px;color:#f0fdff}
+#dt-login-card .dt-login-sub{margin:0 0 27px;text-align:center;color:#8dbbc8;font-size:12px;letter-spacing:1px}
+#dt-login-card label{display:block;margin:15px 0 7px;color:#b9dce5;font-size:13px}
+#dt-login-card input{display:block;width:100%;height:44px;padding:0 13px;border:1px solid rgba(83,174,194,.38);border-radius:8px;outline:none;background:rgba(1,13,25,.82);color:#effcff;font-size:14px}
+#dt-login-card input:focus{border-color:#27dbe7;box-shadow:0 0 0 3px rgba(39,219,231,.12)}
+#dt-login-submit{width:100%;height:45px;margin-top:23px;border:0;border-radius:8px;background:linear-gradient(90deg,#087eaa,#10bfc9);color:white;font-size:15px;font-weight:700;letter-spacing:3px;cursor:pointer}
+#dt-login-submit:hover{filter:brightness(1.12)}
+#dt-login-error{min-height:19px;margin:11px 0 0;text-align:center;color:#ff8e8e;font-size:12px}
+#dt-login-foot{margin:16px 0 0;text-align:center;color:#668b99;font-size:11px}
+#dt-current-role{display:inline-block;margin-left:12px;padding:3px 9px;border:1px solid rgba(39,219,231,.45);border-radius:12px;color:#7cebf0;font-size:11px;vertical-align:middle}
+@media(max-width:520px){#dt-login-card{padding:27px 22px}}
+
+#teacherResourceUpdateBtn{float:right;margin-top:-5px;padding:5px 9px;border:1px solid rgba(35,218,226,.55);border-radius:5px;background:rgba(0,135,150,.22);color:#8ffaff;font-size:9px;cursor:pointer}
+#teacherResourceUpdateBtn:hover{background:rgba(0,175,190,.34);box-shadow:0 0 10px rgba(25,220,230,.2)}
+#dispatchTaskBtn.role-disabled{opacity:.38!important;filter:grayscale(.7);cursor:not-allowed!important;pointer-events:none!important}
+#resourceUpdateMask{display:none;position:fixed;z-index:100000;inset:0;align-items:center;justify-content:center;padding:18px;background:rgba(0,8,18,.82);backdrop-filter:blur(9px)}
+#resourceUpdateMask.show{display:flex}
+#resourceUpdateWindow{width:min(560px,94vw);max-height:90vh;overflow:auto;padding:22px;border:1px solid rgba(39,213,226,.5);border-radius:14px;background:linear-gradient(145deg,#0b293b,#061724);box-shadow:0 0 34px rgba(0,190,210,.18);color:#d9faff}
+#resourceUpdateWindow h3{margin:0;color:#e4fcff;font-size:18px}
+#resourceUpdateWindow .resource-hint{margin:8px 0 18px;color:#85b8c4;font-size:11px;line-height:1.7}
+#resourceUpdateWindow label{display:block;margin:12px 0 6px;color:#bde5eb;font-size:12px}
+#resourceUpdateWindow input[type=text],#resourceUpdateWindow input[type=file]{width:100%;padding:10px;border:1px solid rgba(76,171,190,.4);border-radius:6px;background:#061522;color:#dffaff;font-size:12px}
+#resourceUpdateWindow .resource-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+#resourceUpdateWindow button{padding:9px 15px;border:1px solid rgba(57,196,209,.45);border-radius:6px;background:rgba(15,103,122,.35);color:#dffaff;cursor:pointer}
+#resourceUpdateWindow button.primary{background:linear-gradient(90deg,#087eaa,#10aeb8);border:0}
+#resourcePreviewMask{display:none;position:fixed;z-index:100001;inset:0;align-items:center;justify-content:center;padding:18px;background:rgba(0,8,18,.86);backdrop-filter:blur(9px)}
+#resourcePreviewMask.show{display:flex}
+#resourcePreviewWindow{width:min(760px,94vw);max-height:90vh;overflow:auto;padding:20px;border:1px solid rgba(39,213,226,.5);border-radius:14px;background:linear-gradient(145deg,#0b293b,#061724);color:#d9faff}
+#resourcePreviewWindow header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+#resourcePreviewWindow header h3{margin:0;font-size:17px}
+#resourcePreviewWindow header button{border:1px solid #287d8b;background:#0b3445;color:#dffaff;border-radius:6px;padding:7px 11px;cursor:pointer}
+.resource-preview-sheet{min-height:340px;padding:28px;background:linear-gradient(180deg,#f7fbfc,#e8f1f4);color:#18323d;border-radius:8px;box-shadow:inset 0 0 0 1px #c7dce2}
+.resource-preview-tag{font-size:10px;letter-spacing:1px;color:#16889a;font-weight:800}
+.resource-preview-sheet h2{margin:24px 0 12px;color:#163d4a;font-size:24px}
+.resource-preview-sheet p{font-size:13px;line-height:1.8;color:#55717b}
+.resource-preview-line{height:2px;margin:22px 0;background:linear-gradient(90deg,#159eae,transparent)}
+.resource-preview-info{white-space:pre-line;padding:14px;background:#fff;border:1px solid #d5e4e8;border-radius:6px;font-size:12px;line-height:2;color:#36515c}
+.resource-preview-note{margin-top:18px;padding:16px;border:1px dashed #8bb9c3;border-radius:6px;text-align:center;color:#4d7a85;font-size:12px}
+#teacherResourceList{margin-top:8px}
+.teacher-resource-item{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding:8px 9px;border:1px solid rgba(40,190,205,.25);background:rgba(3,35,48,.5);color:#bdebf0;font-size:10px}
+.teacher-resource-item small{color:#6eb6c2;font-size:8px}
 </style>
 </head>
 <body>
+<div id="dt-login-mask">
+  <form id="dt-login-card" autocomplete="off">
+    <p class="dt-login-kicker">CLASSROOM DIGITAL TWIN</p>
+    <h1>课堂教学数字孪生平台</h1>
+    <p class="dt-login-sub">智能制造实训教学管理系统</p>
+    <label for="dt-login-user">登录账号</label>
+    <input id="dt-login-user" name="username" type="text" placeholder="请输入教师或学生账号" autocomplete="username" required>
+    <label for="dt-login-password">登录密码</label>
+    <input id="dt-login-password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+    <button id="dt-login-submit" type="submit">登 录 平 台</button>
+    <p id="dt-login-error" role="alert"></p>
+    <p id="dt-login-foot">教师与学生使用各自的账号登录</p>
+  </form>
+</div>
+
 <div id="app">
 <canvas id="scene"></canvas>
 <div class="topbar">
@@ -865,6 +832,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <button class="top-btn" onclick="showPanel('devices')">设备管理</button>
     <button class="top-btn" onclick="showPanel('data')">数据分析</button>
     <button class="top-btn" onclick="showPanel('camera')">视频监控</button>
+    <button class="top-btn student-top-btn" onclick="openStudentReport()">真实操作成绩总览</button>
     <button class="top-btn" onclick="resetCameraView()">视角复位</button>
     <div class="clock" id="clock"></div>
   </div>
@@ -908,9 +876,13 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <div class="section-label">实训负荷趋势</div>
   <canvas id="loadChart" class="chart" width="420" height="150"></canvas>
   <div class="chart-labels"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span></div>
-  <div class="section-label">教学资源</div>
+  <div class="section-label">教学资源 <button id="teacherResourceUpdateBtn" type="button" onclick="openResourceUpdate()" style="display:none">＋ 更新教学资源</button></div><div id="teacherResourceList"></div>
   <div class="video-demo-entry" onclick="openVideoDemo()">
     <div class="demo-left"><div class="demo-play">▶</div><div><b>视频操作演示</b><small>HPY-RS03 实训操作教学</small></div></div>
+    <span style="color:#55dce2;font-size:17px">›</span>
+  </div>
+  <div class="video-demo-entry theory-entry" onclick="openTheoryExam()">
+    <div class="demo-left"><div class="demo-play theory-play">✎</div><div><b>理论考试 · 真题练习</b><small>数控加工理论知识 · 五套独立试卷</small></div></div>
     <span style="color:#55dce2;font-size:17px">›</span>
   </div>
 </div>
@@ -972,13 +944,17 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <button class="action" id="alarmBtn" onclick="toggleAlarm()">⚠ 设备告警</button>
   <button class="action" id="patrolBtn" onclick="runPatrol()">✓ 一键巡检</button>
   <button class="action" onclick="resetCameraView()">◎ 视角复位</button>
-  <button class="action" onclick="dispatchTask()">⇧ 实训任务下发</button>
+  <button class="action student-report-open" onclick="openStudentReport()">▤ 成绩总览 / 详细报告</button>
+  <button class="action teacher-only-action" id="studentConnectBtn" onclick="openStudentConnect()">⌁ 检测数据接入（教师）</button>
+  <button class="action role-disabled" id="dispatchTaskBtn" aria-disabled="true" title="请教师登录后下发任务" onclick="dispatchTask()">⇧ 实训任务下发（教师）</button>
 </div>
 <div class="bottom">
- <div class="bottom-card"><label>当前实训任务</label><strong id="task">实训任务 #0826</strong><span class="spark">▰</span></div>
+ <div class="bottom-card"><label>当前实训任务</label><strong id="task">等待下发</strong><span class="spark">▰</span></div>
  <div class="bottom-card"><label>设备总数 / 在线设备</label><strong><span id="bottomDeviceTotal">07</span> / <span id="bottomOnlineCount">02</span></strong><small>台</small></div>
- <div class="bottom-card"><label>今日实训人数</label><strong id="bottomOutput">56</strong><small>人</small></div>
- <div class="bottom-card"><label>平均实训效率</label><strong>96.8</strong><small>%</small></div>
+ <div class="bottom-card student-bottom-card"><label>真实检测学生</label><strong id="studentTotal">--</strong><small>人</small></div>
+ <div class="bottom-card student-bottom-card"><label>已完成测试</label><strong id="studentCompleted">--</strong><small>人</small></div>
+ <div class="bottom-card student-bottom-card"><label>平均成绩</label><strong id="studentAverage">--</strong><small>分</small></div>
+ <div class="bottom-card student-bottom-card"><label>合格率</label><strong id="studentPassRate">--</strong><small>%</small></div>
  <div class="bottom-card"><label>系统运行状态</label><strong id="systemState">待启动</strong><small id="systemStateHint">等待实训任务下发</small></div>
 </div>
 
@@ -1072,26 +1048,92 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   </div>
 </div>
 
+
+<div class="theory-modal-mask" id="theoryExamMask" onclick="closeTheoryExam(event)">
+  <section class="theory-modal" onclick="event.stopPropagation()">
+    <header class="theory-head">
+      <div><div class="theory-title">理论考试 · 多套试卷练习</div><div class="theory-sub">5 套不同试卷可选 · 单项选择题 · 自动判分与逐题解析</div></div>
+      <button class="theory-close" onclick="closeTheoryExam()">✕</button>
+    </header>
+    <div class="theory-meta"><span>考试模式：分套练习</span><span>题目数量：10 题</span><span>每题 10 分</span><span>满分：100 分</span></div>
+    <div class="theory-progress"><i id="theoryProgressBar"></i></div>
+    <div id="theoryQuestionList"></div>
+    <div class="theory-actions">
+      <span id="theoryAnsweredCount" style="font-size:10px;color:#81b8c8">已答 0 / 10 题</span>
+      <div style="display:flex;gap:8px"><button onclick="renderTheorySelection()">返回选卷</button><button onclick="resetTheoryExam()">重新作答</button><button class="primary" id="theorySubmitBtn" onclick="submitTheoryExam()">提交试卷</button></div>
+    </div>
+    <div class="theory-result" id="theoryExamResult"></div>
+  </section>
+</div>
+
+
+<div class="student-report-mask" id="studentReportMask" onclick="closeStudentReport(event)">
+  <section class="student-report-window" onclick="event.stopPropagation()">
+    <header class="student-report-head">
+      <div><h2>学生真实操作检测报告</h2><p id="studentReportSubtitle">等待教师下发实训任务 · 仅展示接入的真实设备操作记录</p></div>
+      <button class="student-report-close" onclick="closeStudentReport()">✕</button>
+    </header>
+    <div class="student-report-content" id="studentReportContent"></div>
+  </section>
+</div>
+<div class="student-connect-mask" id="studentConnectMask" onclick="closeStudentConnect(event)">
+  <section class="student-connect-window" onclick="event.stopPropagation()">
+    <header class="student-connect-head">
+      <div><h2>真实操作数据接入</h2><p>连接实训设备网关 / 教学平台 WebSocket 数据流</p></div>
+      <button class="student-report-close" onclick="closeStudentConnect()">✕</button>
+    </header>
+    <div class="student-connect-body">
+      <label for="studentWsUrl">设备数据网关 WebSocket 地址</label>
+      <input id="studentWsUrl" type="url" placeholder="例如：wss://你的设备网关/ws/student-operations" autocomplete="off">
+      <div class="student-connect-help">
+        <b>真实操作数据格式（每完成一个实训环节，由真实设备网关推送一条 JSON）：</b><br>
+        {"student_id":"2026001","student_name":"张三","device_id":"01","operation":"safety_check","status":"pass","detail":"急停与安全互锁检查通过","timestamp":"2026-12-14T10:30:00+08:00","task_id":"0827"}<br>
+        <b>operation 可用值：</b> safety_check（安全检查）、clamping（工件装夹）、tool_setting（对刀操作）、program_setup（程序设置）、machining_check（加工检查）。<br>
+        <b>评分规则：</b>安全检查、工件装夹、对刀操作、程序设置、加工检查共 5 个环节，每项 20 分，按设备上报的通过/未通过结果计分。必须连接真实设备控制器、PLC/边缘网关或教学平台；未收到真实操作记录时不生成成绩，不使用模拟数据。建议使用 HTTPS 页面对应的 wss:// 地址。
+      </div>
+      <div class="student-feed-status" id="studentFeedStatus"><i></i><span>尚未连接真实操作数据源</span></div>
+      <div class="student-connect-actions">
+        <button onclick="disconnectStudentFeed()">断开连接</button>
+        <button class="primary" onclick="connectStudentFeed()">连接数据源</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="resourceUpdateMask" onclick="closeResourceUpdate(event)">
+<section id="resourceUpdateWindow" onclick="event.stopPropagation()">
+<h3>更新教学资源</h3>
+<p class="resource-hint">模拟模式：从电脑选择文件后，平台只保存资源名称和文件信息，生成模拟预览；不会上传或保存文件正文。</p>
+<label for="resourceDisplayName">资源名称</label>
+<input id="resourceDisplayName" type="text" placeholder="例如：数控加工操作指导书">
+<label for="resourceDemoFile">选择文件（PDF、Word、PPT、图片、视频等）</label>
+<input id="resourceDemoFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.mp4,.mov,.avi">
+<div class="resource-actions">
+<button type="button" onclick="closeResourceUpdate()">取消</button>
+<button class="primary" type="button" onclick="submitResourceUpdate()">发布资源</button>
+</div></section></div>
+<div id="resourcePreviewMask" onclick="closeResourcePreview(event)">
+<section id="resourcePreviewWindow" onclick="event.stopPropagation()">
+<header><h3 id="resourcePreviewTitle">教学资源预览</h3><button type="button" onclick="closeResourcePreview()">关闭预览</button></header>
+<div id="resourcePreviewBody"></div>
+</section></div>
 <div class="modal-mask" id="modalMask" onclick="closePanel(event)"><div class="modal" onclick="event.stopPropagation()"><div class="modal-head"><b id="modalTitle">模块详情</b><button class="close-btn" onclick="closePanel()">✕</button></div><div id="modalBody" class="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 </div>
 
 <script type="importmap">
-{"imports":{"three":"__THREE_BASE__/build/three.module.js"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {OrbitControls} from '__THREE_BASE__/examples/jsm/controls/OrbitControls.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 
 const canvas=document.getElementById('scene');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
-const baseDPR=Math.min(devicePixelRatio||1,1.75);
-renderer.setPixelRatio(baseDPR);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFShadowMap;
-renderer.shadowMap.autoUpdate=false;
-renderer.shadowMap.needsUpdate=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.32;
@@ -1161,10 +1203,10 @@ for(const x of [-16,-11,-6,-1,4,9,14])box(scene,x,6.42,0,.16,.16,21,trim,false);
 // ventilation ducts
 box(scene,-12,5.95,-1,1.0,.62,18,mat(0x526f79,.65,.5));
 for(const z of [-7,-2,3,8]){box(scene,-12,5.55,z,.52,.62,.52,trim);}
-// LED fixtures（灯带只保留自发光材质，不再逐个挂点光源，避免每帧光照计算爆炸）
-const ledMat=new THREE.MeshStandardMaterial({color:0xd7f6fa,metalness:.18,roughness:.22,emissive:0x2c7788,emissiveIntensity:1.7});
+// LED fixtures
 for(const x of [-10,-3,4,11])for(const z of [-6,2,8]){
- box(scene,x,6.13,z,3.2,.13,.48,ledMat,false);
+ box(scene,x,6.13,z,3.2,.13,.48,mat(0xd7f6fa,.18,.22,0x2c7788),false);
+ const lamp=new THREE.PointLight(0xb8f5ff,7.5,10);lamp.position.set(x,5.85,z);scene.add(lamp);
 }
 // Yellow walkway and station outlines
 for(const x of [-14,14])box(scene,x,.015,0,.10,.025,19,safety,false);
@@ -1277,29 +1319,6 @@ function makeConsole(x,z,index){
 const pos=[[-9,-4.8],[-3,-4.8],[3,-4.8],[9,-4.8],[-6,3.0],[0,3.0],[6,3.0]];
 pos.forEach((p,i)=>makeConsole(p[0],p[1],i+1));
 
-// ==== 点击场景里的实训台 → 直接拉起 HuiMaiTech 数控仿真软件 ====
-(function bindStationClick(){
-  const rc=new THREE.Raycaster();
-  const el=renderer.domElement;
-  let sx=0,sy=0;
-  el.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;});
-  el.addEventListener('pointerup',e=>{
-    if(Math.abs(e.clientX-sx)>6||Math.abs(e.clientY-sy)>6)return;
-    const r=el.getBoundingClientRect();
-    if(!r.width||!r.height)return;
-    const nx=((e.clientX-r.left)/r.width)*2-1;
-    const ny=-(((e.clientY-r.top)/r.height)*2-1);
-    rc.setFromCamera({x:nx,y:ny},camera);
-    const hit=rc.intersectObjects(stations,true);
-    if(!hit.length)return;
-    let o=hit[0].object;
-    while(o && stations.indexOf(o)<0)o=o.parent;
-    const idx=stations.indexOf(o);
-    if(idx<0)return;
-    if(window.launchHuiMai)window.launchHuiMai(idx+1);
-  });
-})();
-
 // Student work tables, chairs and instructor desk
 function makeDesk(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -1321,6 +1340,7 @@ for(const [x,z] of [[-12,1],[12,1],[-12,-4],[12,-4]]){
  box(scene,x,1.12,z+.23,.72,.045,.28,mat(0x172d38,.45,.35),false);
  for(let k=0;k<5;k++)box(scene,x-.27+k*.135,1.15,z+.23,.09,.018,.13,mat(0x6d8990,.35,.4),false);
  cylinder(scene,x+.72,1.28,z-.25,.055,.055,.34,trim,12);
+ const glow=new THREE.PointLight(0x39cfe0,1.2,2);glow.position.set(x+.72,1.55,z-.25);scene.add(glow);
 }
 // teacher podium
 box(scene,-13,.72,7,2.6,1.4,1.5,mat(0x3d6675));box(scene,-13,1.65,6.6,1.0,.65,.12,black);box(scene,-13,1.65,6.53,.88,.52,.025,screenMat,false);
@@ -1390,52 +1410,21 @@ for(const [x,z] of [[-15,-9],[15,-9]]){const geo=new THREE.BufferGeometry().setF
 let patrol=false, alarm=false, taskNo=826;
 window.addEventListener('reset-twin-camera',()=>{camera.position.copy(defaultPos);controls.target.copy(defaultTarget);controls.update();});
 window.addEventListener('twin-patrol',e=>{patrol=!!e.detail;});
-let last=0,frameAcc=0,frameCnt=0,dprNow=baseDPR,twinRAF=0,twinPaused=false;
+let last=0;
 function animate(t){
- twinRAF=requestAnimationFrame(animate);
- if(document.hidden){last=0;return;}
- const dt=t-(last||t);last=t;
- // 自适应渲染分辨率：持续掉帧时自动降低分辨率，优先保证画面流畅
- frameAcc+=dt;frameCnt++;
- if(frameCnt>=40){
-   const avg=frameAcc/frameCnt;frameAcc=0;frameCnt=0;
-   let next=dprNow;
-   if(avg>38)next=Math.max(.9,+(dprNow-0.15).toFixed(2));
-   else if(avg<17.2&&dprNow<baseDPR)next=Math.min(baseDPR,+(dprNow+0.05).toFixed(2));
-   if(next!==dprNow){
-     dprNow=next;
-     renderer.setPixelRatio(dprNow);renderer.setSize(innerWidth,innerHeight);
-     renderer.shadowMap.needsUpdate=true;
-   }
- }
+ requestAnimationFrame(animate);
  const sec=t*.001;
  stations.forEach((lamp,i)=>{if(lamp.material && lamp.material.emissive) lamp.material.emissiveIntensity=.55+.25*Math.sin(sec*2+i*.4);});
  if(patrol){people[0].position.x=-10+Math.sin(sec*.55)*2.3;people[0].position.z=-1.2+Math.cos(sec*.55)*1.0;}
  controls.update();renderer.render(scene,camera);
 }
-window.pauseTwinScene=()=>{twinPaused=true;if(twinRAF){cancelAnimationFrame(twinRAF);twinRAF=0;}};
-window.resumeTwinScene=()=>{if(!twinPaused)return;twinPaused=false;last=0;if(!twinRAF)twinRAF=requestAnimationFrame(animate);};
-twinRAF=requestAnimationFrame(animate);
-// 数控/对刀弹窗打开时暂停主场景渲染，避免两个 WebGL 场景同时出帧造成闪烁与掉帧
-(()=>{const m=document.getElementById('toolDemoModal');if(!m||!window.MutationObserver)return;
-  new MutationObserver(()=>{
-    const on=m.classList.contains('show');
-    if(on)window.pauseTwinScene();else window.resumeTwinScene();
-  }).observe(m,{attributes:true,attributeFilter:['class']});
-})();
-let viewW=innerWidth,viewH=innerHeight;
-addEventListener('resize',()=>{
-  if(Math.abs(innerWidth-viewW)<1&&Math.abs(innerHeight-viewH)<1)return;
-  viewW=innerWidth;viewH=innerHeight;
-  camera.aspect=viewW/viewH;camera.updateProjectionMatrix();
-  renderer.setSize(viewW,viewH);
-  renderer.shadowMap.needsUpdate=true;
-});
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
 
 <script type="module">
-import * as T from '__THREE_BASE__/build/three.module.js';
-import {OrbitControls} from '__THREE_BASE__/examples/jsm/controls/OrbitControls.js';
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 let tool3d=null,tool3dResizeObserver=null;
 function initToolSetter3D(){
  const canvas=document.getElementById('tool3DCanvas'); if(!canvas)return;if(tool3d){tool3d.resize();tool3d.startAnimation();return;}
@@ -2549,23 +2538,6 @@ function resetCncMachining(){
 }
 
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),1900);}
-
-let _huiBusy=false;
-async function launchHuiMai(n){
-  if(_huiBusy)return;
-  _huiBusy=true;
-  try{
-    const r=await fetch('http://127.0.0.1:8766/launch',{cache:'no-store'});
-    const t=(await r.text()).trim();
-    if(t==='started')toast(n?('正在打开 '+n+' 号实训台的 HuiMaiTech 仿真软件'):'正在打开 HuiMaiTech 机床仿真软件');
-    else if(t==='e_noexe')toast('平台目录里没有“打开机床仿真.exe”，请把它放进平台根目录');
-    else toast('启动失败：'+t);
-  }catch(err){
-    toast('本地跳转服务未启动：'+err.message);
-  }
-  setTimeout(function(){_huiBusy=false;},1600);
-}
-window.launchHuiMai=launchHuiMai;
 let device04Ready=false,device04Checking=false,device04Timer=null;
 function toggleEquipmentList(){
   const list=document.getElementById('equipmentList');
@@ -2594,6 +2566,45 @@ function updateEquipmentCounters(){
   set('deviceTotal',total);set('onlineCount',online);set('readyCount',ready);set('inspectCount',inspecting);
   set('bottomDeviceTotal',total);set('bottomOnlineCount',online);
 }
+let applyingSharedDeviceState=false;
+const classroomSyncKey='dt_classroom_shared_state_v1';
+let classroomChannel=null;
+try{if('BroadcastChannel' in window)classroomChannel=new BroadcastChannel('dt-classroom-sync-v1');}catch(e){}
+function publishSharedDeviceStates(){
+ if(applyingSharedDeviceState)return;
+ const states=[...document.querySelectorAll('#equipmentList .device')].map(el=>({id:el.dataset.device,state:el.classList.contains('running')?'running':el.classList.contains('inspect')?'inspect':'ready'}));
+ try{localStorage.setItem(classroomSyncKey,JSON.stringify({type:'devices',states:states,at:Date.now()}));}catch(e){}
+ if(classroomChannel)try{classroomChannel.postMessage({type:'devices',states:states,at:Date.now()});}catch(e){}
+}
+function applySharedDeviceStates(states){
+ if(!Array.isArray(states))return;
+ applyingSharedDeviceState=true;
+ states.forEach(item=>{
+  const el=document.querySelector('#equipmentList .device[data-device="'+String(item.id).replace(/[^0-9]/g,'')+'"]');
+  if(!el)return;
+  const state=['running','ready','inspect'].includes(item.state)?item.state:'ready';
+  setDeviceState(el,state,state==='running'?'运行中':state==='inspect'?'待检查':'正常·待运行');
+ });
+ applyingSharedDeviceState=false;
+}
+function resetDevicesToOriginalState(){
+ const original=[
+  {id:'1',state:'running',label:'运行中'},
+  {id:'2',state:'running',label:'运行中'},
+  {id:'3',state:'ready',label:'正常·待运行'},
+  {id:'4',state:'inspect',label:'待检查'},
+  {id:'5',state:'ready',label:'正常·待运行'},
+  {id:'6',state:'ready',label:'正常·待运行'},
+  {id:'7',state:'ready',label:'正常·待运行'}
+ ];
+ applyingSharedDeviceState=true;
+ original.forEach(item=>{
+  const el=document.querySelector('#equipmentList .device[data-device="'+item.id+'"]');
+  if(el)setDeviceState(el,item.state,item.label);
+ });
+ applyingSharedDeviceState=false;
+ publishSharedDeviceStates();
+}
 function setDeviceState(device,state,label){
   if(!device)return;
   device.classList.remove('running','ready','inspect','starting');
@@ -2606,6 +2617,7 @@ function setDeviceState(device,state,label){
     badge.textContent=label;
   }
   updateEquipmentCounters();
+  if(!applyingSharedDeviceState)publishSharedDeviceStates();
 setToolSetterState('green','绿灯：刀尖靠近但未触碰对刀面，处于安全接近区间。');
 }
 function updateDevice04Ready(){
@@ -2677,10 +2689,158 @@ function selectDevice(el,n){
     '<p>设备状态：'+currentState+'</p>'+
     '<p>控制组件：数控显示屏、实体按键、急停按钮、手轮、三色信号灯</p>'+
     '<p>当前主轴转速：'+(currentState==='运行中'?'3200':'0')+' rpm　设备温度：36.5 ℃</p>'+
-    '<p style="margin:16px 0 2px"><button onclick="launchHuiMai('+n+')" style="padding:10px 20px;border-radius:10px;border:1px solid rgba(52,205,222,.55);background:linear-gradient(135deg,#0d3f52,#0a2b3c);color:#8ff3ff;font-size:15px;letter-spacing:.5px;cursor:pointer">\u25b6 打开 HuiMaiTech 机床仿真</button></p>'+
     '<p>说明：当前数据为数字孪生演示状态，可接入真实设备数据。</p>');
 }
 function showPanel(type){const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');const data={overview:['实训总览','<p>实训室设备共 7 台，在线 6 台，设备综合运行率 93.8%。</p><p>当前课堂实训任务：智能制造基础操作与数控编程。</p>'],devices:['设备管理','<p>HPY-RS03 立式一体化实训控制台共 7 台。</p><p>设备包含操作面板、急停按钮、手轮、三色信号灯与显示终端。</p>'],data:['实训数据分析','<p>今日实训 56 人，已到课 52 人，已请假 4 人；已完成任务 86 项，待完成任务 12 项。</p><p>平均实训效率 96.8%，设备健康指数 96%。</p>'],camera:['视频监控','<p>CAM-01 实训室全景监控模拟窗口在线。</p><p>当前页面展示的是监控界面示意，并非真实摄像头视频流。</p>']}[type];title.textContent=data[0];body.innerHTML=data[1];document.getElementById('modalMask').classList.add('show');}
+
+
+/* ===== 理论考试：五套独立试卷与逐题判分 ===== */
+
+const theoryPapers=[
+ {id:'A',title:'第一套：数控基础与编程',tag:'基础入门',level:'基础',questions:[
+  ['数控机床开机后，通常应首先执行哪项操作？',['直接启动自动加工程序','检查机床状态并按要求回参考点','立即提高主轴转速','关闭安全防护装置'],1,'开机后先确认急停、润滑、气压等状态，并按机床要求回参考点。'],
+  ['G00 指令通常表示什么？',['直线插补切削','顺时针圆弧插补','快速定位','程序暂停'],2,'G00 为快速定位指令，不作为常规切削进给指令。'],
+  ['数控程序中的 F 字通常指定什么？',['主轴转速','进给速度','刀具编号','坐标系编号'],1,'F 用于指定进给速度，单位取决于编程方式。'],
+  ['G01 指令通常表示什么？',['直线插补','快速定位','主轴停止','程序结束'],0,'G01 为直线插补，刀具按设定进给速度沿直线运动。'],
+  ['数控程序中的 S 字通常表示什么？',['刀具长度','主轴转速','进给倍率','工件编号'],1,'S 通常用于指定主轴转速。'],
+  ['M03 指令通常用于控制什么？',['主轴正转','主轴反转','冷却液关闭','程序结束'],0,'常见数控系统中 M03 表示主轴正转。'],
+  ['程序中的绝对坐标编程常用哪一个指令？',['G91','G90','G04','M05'],1,'G90 通常表示绝对值编程，G91 通常表示增量值编程。'],
+  ['加工程序中，M30 通常表示什么？',['主轴启动','程序结束并复位','刀具补偿取消','冷却液开启'],1,'M30 常用于程序结束并返回程序起始状态。'],
+  ['数控机床坐标轴方向与位置基准通常由什么建立？',['回参考点操作','更换刀具','清理切屑','关闭显示屏'],0,'回参考点可建立机床坐标系的位置基准。'],
+  ['程序运行前进行图形仿真的主要作用是什么？',['替代工件测量','检查刀具轨迹及潜在干涉','改变材料硬度','自动修复机械故障'],1,'仿真可提前检查轨迹、坐标设置及可能的碰撞干涉。']
+ ]},
+ {id:'B',title:'第二套：安全操作与设备维护',tag:'安全规范',level:'基础',questions:[
+  ['机床加工时，防护门应处于什么状态？',['保持打开便于观察','按设备要求关闭并确认互锁有效','用工具顶住门开关','加工中随时伸手调整'],1,'加工时应按安全规程关闭防护门，确保安全互锁有效。'],
+  ['发现急停按钮或安全互锁失效，应如何处理？',['继续低速加工','安排同学看护后加工','停止使用并报告检修','屏蔽安全互锁'],2,'安全装置失效时不得继续作业，应停机并报告处理。'],
+  ['清理机床切屑时，正确做法是什么？',['用手直接抓取','使用合适的专用工具并遵守停机要求','机床高速运行时清理','用压缩空气对人吹扫'],1,'清理切屑应使用专用工具，遵守停机和防护要求。'],
+  ['加工中听到异常撞击声，首先应怎样做？',['加快进给尽快完成','按规程安全暂停或停机检查','用手扶住工件','忽略声音继续运行'],1,'异常声响可能意味着碰撞或故障，应安全停机检查原因。'],
+  ['操作旋转设备时，衣着应注意什么？',['佩戴松散围巾','袖口宽松','避免宽松衣物并按要求束好长发','佩戴悬挂饰物'],2,'应避免衣物、头发或饰物卷入旋转部件。'],
+  ['机床维护保养前，应重点确认什么？',['设备已按规程停机并隔离能源','主轴保持高速','防护门打开即可','程序仍在自动运行'],0,'维护前应停机并按规定执行能源隔离，防止意外启动。'],
+  ['冷却液飞溅或泄漏时，合理处理方式是什么？',['不作处理','按规定清理并检查泄漏原因','用手擦拭旋转部位','继续加工直到结束'],1,'应按现场规程处理泄漏，并检查冷却系统及防滑风险。'],
+  ['使用量具测量工件前，通常应注意什么？',['工件必须处于旋转状态','按要求停止运动并清洁测量面','用量具敲击工件','忽略量具量程'],1,'测量前应确保工件安全静止，测量面清洁且量具适用。'],
+  ['设备出现报警时，正确做法是什么？',['直接屏蔽报警','记录报警信息并按手册排查','反复强制启动','拔掉传感器'],1,'应记录报警内容，按设备说明和安全流程处理。'],
+  ['发生人员受伤或险情时，首先应做什么？',['继续完成当前程序','优先确保人员安全并启动现场应急流程','自行拆卸设备','隐瞒事故'],1,'应立即确保人员安全，按现场应急预案报告和处置。']
+ ]},
+ {id:'C',title:'第三套：工件装夹与刀具对刀',tag:'工艺准备',level:'进阶',questions:[
+  ['工件装夹的首要要求是什么？',['夹紧力越大越好','定位准确、夹紧可靠且避免变形','只考虑装夹速度','遮挡机床急停按钮'],1,'装夹应定位准确、夹紧可靠，并避免夹紧力导致工件变形。'],
+  ['对刀操作的主要目的是什么？',['改变材料硬度','建立刀具与工件坐标系的位置关系','清除程序注释','改变主轴方向'],1,'对刀用于确定刀具相对工件坐标系的位置关系。'],
+  ['工件基准面有毛刺时，可能造成什么问题？',['坐标自动修正','定位不可靠和测量误差','主轴自动停止','刀具寿命必然增加'],1,'毛刺会影响定位贴合，导致装夹和测量误差。'],
+  ['刀具长度补偿主要用于补偿什么？',['刀具长度差异','工件颜色差异','冷却液温度','主轴噪声'],0,'刀具长度补偿用于修正不同刀具长度带来的 Z 向位置差异。'],
+  ['装夹薄壁工件时，应特别注意什么？',['使用过大夹紧力','合理支撑并控制夹紧力，防止变形','只夹持一个角','取消定位基准'],1,'薄壁件刚性较弱，应合理支撑并控制夹紧力。'],
+  ['更换刀具后，通常需要重新确认什么？',['刀具补偿和相关参数','显示器亮度','机床颜色','操作员工号格式'],0,'更换刀具后应核对刀具号、长度/半径补偿等参数。'],
+  ['对刀过程中发现刀具与工件位置异常，应如何处理？',['强行执行加工','停止操作并重新核对对刀步骤','提高主轴转速','忽略偏差'],1,'位置异常应停止后核查对刀基准、偏置和操作步骤。'],
+  ['工件定位时使用基准面，主要为了什么？',['让工件外观更亮','建立稳定、可重复的位置参考','增加切削热量','减少程序行数'],1,'基准面为工件定位提供统一参考，保证加工位置一致。'],
+  ['刀具伸出长度过长，可能带来什么影响？',['刚性下降、振动风险增加','自动提高精度','切削力消失','工件无需夹紧'],0,'刀具悬伸过长会降低系统刚性，增加振动和变形风险。'],
+  ['装夹完成后，正式加工前应检查什么？',['夹紧状态、干涉空间及坐标设置','只检查工件颜色','只检查照明','无需检查即可运行'],0,'应确认夹紧可靠、刀具路径无干涉且坐标与程序设置正确。']
+ ]},
+ {id:'D',title:'第四套：切削参数与加工工艺',tag:'加工工艺',level:'进阶',questions:[
+  ['切削速度主要与哪些因素有关？',['工件材料、刀具材料及加工条件','屏幕分辨率','操作台颜色','程序文件名'],0,'切削速度需结合工件材料、刀具材料和加工条件选择。'],
+  ['进给量设置过大，可能导致什么？',['切削负荷增大、表面质量下降','刀具永不磨损','机床功率需求为零','加工时间必然变长'],0,'进给量过大可能增加切削力、振动和表面粗糙度。'],
+  ['粗加工通常优先考虑什么？',['高效率去除余量并保证合理工艺安全','只追求镜面表面','完全不留余量','取消工件装夹'],0,'粗加工主要高效去除大部分余量，同时保证工艺安全和稳定。'],
+  ['精加工通常更关注什么？',['尺寸精度和表面质量','尽可能大的切深','忽略刀具磨损','不检查尺寸'],0,'精加工通常关注尺寸精度、形位精度和表面质量。'],
+  ['切削液的常见作用不包括哪一项？',['冷却','润滑','排屑辅助','替代工件夹紧'],3,'切削液可冷却、润滑和辅助排屑，不能替代夹紧装置。'],
+  ['刀具磨损严重时，可能出现什么现象？',['尺寸偏差和表面质量变差','加工精度自动提高','切削力必然为零','工件自动定位'],0,'刀具磨损会影响切削状态、尺寸精度和表面质量。'],
+  ['加工中出现积屑瘤，可能影响什么？',['切削刃状态和工件表面质量','机床网络名称','工件标签字体','急停按钮颜色'],0,'积屑瘤会改变实际切削刃形态，影响表面质量和尺寸。'],
+  ['选择切削参数时，正确做法是什么？',['不考虑刀具厂商建议','结合材料、刀具、机床能力和工艺要求','所有材料使用同一参数','参数越高越好'],1,'参数应综合材料、刀具、机床刚性及加工要求合理选择。'],
+  ['加工中工件表面出现明显振纹，应重点检查什么？',['装夹刚性、刀具状态和切削参数','键盘布局','屏幕壁纸','操作员头像'],0,'振纹可能与系统刚性、刀具磨损或切削参数不合理有关。'],
+  ['加工余量的设置应考虑什么？',['前后工序能力和最终精度要求','随机设定','仅看工件颜色','与工艺无关'],0,'加工余量应结合毛坯、工序安排、变形及最终精度要求确定。']
+ ]},
+ {id:'E',title:'第五套：质量检测与综合应用',tag:'质量检验',level:'综合',questions:[
+  ['测量外径尺寸常用哪种量具？',['外径千分尺或游标卡尺','角尺以外的任何工具','油枪','扳手'],0,'外径尺寸可按精度要求选用外径千分尺或游标卡尺。'],
+  ['测量结果超出图纸公差范围，正确做法是什么？',['直接交付','记录结果并按质量流程隔离、复核和处理','修改量具读数','隐瞒偏差'],1,'超差件应记录并按质量流程复核、标识和处置。'],
+  ['加工首件检验的主要目的是什么？',['确认工艺和程序能否稳定满足要求','替代所有后续检验','减少图纸内容','提高主轴转速'],0,'首件检验用于验证工艺、程序和装夹等是否满足质量要求。'],
+  ['游标卡尺读数前，应注意什么？',['检查零位并确认测量面清洁','随意倾斜测量','用力夹到工件变形','忽略量程'],0,'测量前检查零位、量程和测量面状态，可减少测量误差。'],
+  ['同一尺寸多次测量结果差异较大，可能说明什么？',['测量方法、定位或工件状态不稳定','工件自动合格','量具无需校验','尺寸公差自动扩大'],0,'重复性差可能来自测量方法、定位、温度或量具状态等因素。'],
+  ['加工完成后，工件去毛刺应注意什么？',['保护基准面和已加工表面','随意磨掉尺寸边缘','不做任何防护','在机床运行时徒手处理'],0,'去毛刺应避免损伤基准面、精加工表面和锐边尺寸。'],
+  ['形位公差主要用于控制什么？',['形状和位置误差','材料颜色','工件重量标签','机床电压显示格式'],0,'形位公差用于限制实际要素的形状、方向、位置和跳动等误差。'],
+  ['质量记录中最重要的是保证什么？',['数据真实、可追溯','只记录合格件','允许事后随意修改','不写检验依据'],0,'质量记录应真实、完整并可追溯，便于分析和质量管理。'],
+  ['发现加工尺寸呈持续偏移趋势，应如何处理？',['分析刀具磨损、热变形及坐标偏置等原因','继续不检查','直接删除检测记录','放宽图纸要求'],0,'持续偏移可能与刀具磨损、热变形或坐标偏置变化有关，应查明原因。'],
+  ['最终检验时，检验依据通常是什么？',['产品图样、技术要求和检验规范','个人感觉','工件颜色','设备开机时间'],0,'最终检验应依据图样、技术要求和适用检验规范进行。']
+ ]}
+];
+let theoryQuestions=theoryPapers[0].questions.map(q=>({q:q[0],o:q[1],a:q[2],e:q[3]}));
+let activeTheoryPaper=theoryPapers[0];
+let theoryAnswers={};
+let theorySubmitted=false;
+function openTheoryExam(){
+ theoryAnswers={};theorySubmitted=false;activeTheoryPaper=null;
+ document.getElementById('theoryExamMask').classList.add('show');
+ renderTheorySelection();
+}
+function renderTheorySelection(){
+ const list=document.getElementById('theoryQuestionList');
+ document.querySelector('.theory-meta').innerHTML='<span>可选试卷：5 套</span><span>每套 10 题</span><span>每题 10 分</span><span>满分 100 分</span>';
+ document.querySelector('.theory-progress').style.display='none';
+ document.querySelector('.theory-actions').style.display='none';
+ document.getElementById('theoryExamResult').classList.remove('show');
+ list.innerHTML='<div style="margin:8px 0 14px;color:#8fc6d5;font-size:11px">请选择一套试卷开始答题。每套题目独立，提交后显示本套答案与解析。</div>'+
+ theoryPapers.map(p=>'<button type="button" onclick="selectTheoryPaper(\''+p.id+'\')" style="display:block;width:100%;text-align:left;margin:9px 0;padding:15px;border:1px solid rgba(75,184,235,.3);border-radius:6px;background:linear-gradient(100deg,rgba(14,75,100,.5),rgba(5,30,44,.75));color:#d9f5ff;cursor:pointer"><b style="font-size:13px">'+p.title+'</b><div style="display:flex;gap:8px;margin-top:7px;color:#83b8c8;font-size:10px"><span>'+p.tag+'</span><span>难度：'+p.level+'</span><span>10 道单选题</span><span>100 分</span></div></button>').join('')+
+ '<div style="margin-top:12px;color:#729eaa;font-size:10px;line-height:1.8"></div>';
+ document.getElementById('theoryAnsweredCount').textContent='请选择试卷';
+ document.getElementById('theorySubmitBtn').disabled=true;
+}
+function selectTheoryPaper(paperId){
+ activeTheoryPaper=theoryPapers.find(p=>p.id===paperId);
+ if(!activeTheoryPaper)return;
+ theoryQuestions=activeTheoryPaper.questions.map(q=>({q:q[0],o:q[1],a:q[2],e:q[3]}));
+ theoryAnswers={};theorySubmitted=false;
+ document.querySelector('.theory-meta').innerHTML='<span>'+activeTheoryPaper.title+'</span><span>10 道单选题</span><span>每题 10 分</span><span>满分 100 分</span>';
+ document.querySelector('.theory-progress').style.display='block';
+ document.querySelector('.theory-actions').style.display='flex';
+ document.getElementById('theorySubmitBtn').disabled=false;
+ document.getElementById('theorySubmitBtn').textContent='提交试卷';
+ renderTheoryExam();
+}
+function closeTheoryExam(event){
+ if(!event||event.target.id==='theoryExamMask')document.getElementById('theoryExamMask').classList.remove('show');
+}
+function renderTheoryExam(){
+ if(!activeTheoryPaper){renderTheorySelection();return;}
+ document.querySelector('.theory-progress').style.display='block';
+ document.querySelector('.theory-actions').style.display='flex';
+ document.getElementById('theorySubmitBtn').disabled=theorySubmitted;
+
+ const list=document.getElementById('theoryQuestionList');
+ list.innerHTML=theoryQuestions.map((item,index)=>{
+  const selected=theoryAnswers[index];
+  return '<article class="theory-question"><h3><span class="theory-qno">第 '+(index+1)+' 题</span>'+item.q+'</h3>'+
+   item.o.map((option,oi)=>{
+    let cls='theory-option';
+    if(theorySubmitted&&oi===item.a)cls+=' correct';
+    else if(theorySubmitted&&selected===oi&&oi!==item.a)cls+=' wrong';
+    return '<label class="'+cls+'"><input type="radio" name="theoryQ'+index+'" value="'+oi+'" '+(selected===oi?'checked':'')+' '+(theorySubmitted?'disabled':'')+' onchange="selectTheoryAnswer('+index+','+oi+')"><span>'+String.fromCharCode(65+oi)+'. '+option+'</span></label>';
+   }).join('')+
+   (theorySubmitted?'<div class="theory-explain">正确答案：'+String.fromCharCode(65+item.a)+'。'+item.e+'</div>':'')+
+   '</article>';
+ }).join('');
+ const count=Object.keys(theoryAnswers).length;
+ document.getElementById('theoryAnsweredCount').textContent='已答 '+count+' / '+theoryQuestions.length+' 题';
+ document.getElementById('theoryProgressBar').style.width=(count/theoryQuestions.length*100)+'%';
+ document.getElementById('theorySubmitBtn').disabled=theorySubmitted;
+ const result=document.getElementById('theoryExamResult');
+ if(!theorySubmitted){result.classList.remove('show');result.innerHTML='';}
+}
+function selectTheoryAnswer(questionIndex,optionIndex){
+ if(theorySubmitted)return;
+ theoryAnswers[questionIndex]=optionIndex;
+ renderTheoryExam();
+}
+function submitTheoryExam(){
+ if(theorySubmitted)return;
+ const unanswered=theoryQuestions.length-Object.keys(theoryAnswers).length;
+ if(unanswered>0&&!confirm('还有 '+unanswered+' 道题未作答，确定提交吗？'))return;
+ let correct=0;
+ theoryQuestions.forEach((q,i)=>{if(theoryAnswers[i]===q.a)correct++;});
+ const score=correct*10;
+ theorySubmitted=true;renderTheoryExam();
+ const result=document.getElementById('theoryExamResult');
+ result.innerHTML='<div>本套试卷成绩</div><strong>'+score+' 分</strong><div>答对 '+correct+' 题，答错 '+(theoryQuestions.length-correct)+' 题。'+(score>=60?'达到 60 分及格线。':'未达到 60 分及格线，建议复习错题。')+'</div><div class="theory-explain">可返回试卷列表，选择其他套题继续作答。</div>';
+ result.classList.add('show');
+ document.getElementById('theorySubmitBtn').textContent='已提交';
+}
+function resetTheoryExam(){
+ theoryAnswers={};theorySubmitted=false;renderTheoryExam();
+}
 
 function openVideoDemo(){
   const mask=document.getElementById('videoModal');
@@ -2711,6 +2871,7 @@ function toggleAlarm(){alarmOn=!alarmOn;document.getElementById('alarmBtn').clas
 function runPatrol(){patrolOn=!patrolOn;document.getElementById('patrolBtn').classList.toggle('active',patrolOn);window.dispatchEvent(new CustomEvent('twin-patrol',{detail:patrolOn}));toast(patrolOn?'一键巡检已启动，巡检人员开始移动':'巡检结束，人员返回待命位置');}
 let dispatchInProgress=false;
 function dispatchTask(){
+  if(!window.digitalTwinUser || window.digitalTwinUser.role!=='教师'){toast('仅教师账号可以下发实训任务');return;}
   if(dispatchInProgress){toast('实训任务正在下发，请稍候');return;}
   const available=[...document.querySelectorAll('#equipmentList .device.ready')];
   if(!available.length){
@@ -2724,6 +2885,7 @@ function dispatchTask(){
   }
   dispatchInProgress=true;
   taskNo++;
+  startStudentAssessmentTask();
   document.getElementById('task').textContent='实训任务 #'+String(taskNo).padStart(4,'0');
   const button=document.querySelector('.actionbar button[onclick="dispatchTask()"]');
   if(button){button.disabled=true;button.textContent='⏳ 任务下发中';}
@@ -2769,44 +2931,211 @@ function dispatchTask(){
   };
   startNext();
 }
+
+/* ===== 学生真实操作检测逻辑：只接收真实网关推送，不生成演示成绩 ===== */
+let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='';
+const studentStepDefs=[
+  {key:'safety_check',label:'安全检查',aliases:['安全检查','安全确认','safety','safety_check'],score:20},
+  {key:'clamping',label:'工件装夹',aliases:['工件装夹','装夹','clamping','workpiece_clamping'],score:20},
+  {key:'tool_setting',label:'对刀操作',aliases:['对刀操作','对刀','tool_setting','toolsetting'],score:20},
+  {key:'program_setup',label:'程序设置',aliases:['程序设置','程序录入','program_setup','program'],score:20},
+  {key:'machining_check',label:'加工检查',aliases:['加工检查','加工确认','machining_check','inspection'],score:20}
+];
+function publishSharedStudentState(){
+ const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,records:Array.from(studentRecords.values()),at:Date.now()};
+ try{localStorage.setItem(classroomSyncKey,JSON.stringify(payload));}catch(e){}
+ if(classroomChannel)try{classroomChannel.postMessage(payload);}catch(e){}
+}
+function applySharedStudentState(payload){
+ if(!payload||payload.type!=='student-data')return;
+ studentTaskActive=!!payload.active;studentTaskId=String(payload.taskId||'');
+ if(Array.isArray(payload.records)){
+  studentRecords=new Map(payload.records.filter(r=>r&&r.studentId).map(r=>[String(r.studentId),r]));
+ }
+ const taskLabel=document.getElementById('task');
+ if(taskLabel&&studentTaskActive)taskLabel.textContent='实训任务 #'+studentTaskId;
+ renderStudentOverview();
+ const subtitle=document.getElementById('studentReportSubtitle');
+ if(subtitle)subtitle.textContent=studentTaskActive?'当前任务 #'+studentTaskId+' · 教师已开启检测数据接入':'等待教师下发实训任务';
+ if(document.getElementById('studentReportMask')&&document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+}
+function handleClassroomSyncMessage(payload){
+ if(!payload)return;
+ if(payload.type==='devices')applySharedDeviceStates(payload.states);
+ if(payload.type==='student-data')applySharedStudentState(payload);
+}
+window.addEventListener('storage',function(event){
+ if(event.key!==classroomSyncKey||!event.newValue)return;
+ try{handleClassroomSyncMessage(JSON.parse(event.newValue));}catch(e){}
+});
+if(classroomChannel)classroomChannel.onmessage=function(event){handleClassroomSyncMessage(event.data);};
+function escapeStudentHtml(value){
+ return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});
+}
+function setStudentFeedStatus(message,state){
+ const el=document.getElementById('studentFeedStatus');if(!el)return;
+ el.className='student-feed-status'+(state?' '+state:'');
+ const span=el.querySelector('span');if(span)span.textContent=message;
+}
+function startStudentAssessmentTask(){
+ studentTaskActive=true;studentTaskId=String(taskNo).padStart(4,'0');studentRecords=new Map();
+ publishSharedStudentState();
+ renderStudentOverview();
+ const subtitle=document.getElementById('studentReportSubtitle');
+ if(subtitle)subtitle.textContent='当前任务 #'+studentTaskId+' · 正在接收真实设备操作记录';
+ toast('真实操作检测已开启，等待真实设备数据上报');
+}
+function normalizeStudentStep(value){
+ const v=String(value||'').trim().toLowerCase();
+ for(const step of studentStepDefs){if(step.aliases.some(a=>String(a).toLowerCase()===v))return step.key;}
+ return '';
+}
+function isStudentOperationPassed(value){
+ if(value===true||value===1)return true;
+ const v=String(value==null?'':value).trim().toLowerCase();
+ return ['pass','passed','success','ok','正常','合格','完成','通过','true','1'].includes(v);
+}
+function renderStudentOverview(){
+ const rows=Array.from(studentRecords.values());
+ const completed=rows.filter(r=>studentStepDefs.every(st=>!!r.steps[st.key]));
+ const passed=completed.filter(r=>studentScore(r)>=60);
+ const avg=completed.length?Math.round(completed.reduce((sum,r)=>sum+studentScore(r),0)/completed.length):null;
+ const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+ set('studentTotal',rows.length?String(rows.length):'--');
+ set('studentCompleted',rows.length?String(completed.length):'--');
+ set('studentAverage',avg===null?'--':String(avg));
+ set('studentPassRate',completed.length?String(Math.round(passed.length/completed.length*100)):'--');
+}
+function studentScore(record){
+ return studentStepDefs.reduce((sum,st)=>sum+(record.steps[st.key]&&record.steps[st.key].passed?st.score:0),0);
+}
+function receiveStudentOperation(payload){
+ if(!studentTaskActive)return;
+ if(!payload||typeof payload!=='object')return;
+ const incomingTask=payload.task_id||payload.taskId||payload.task_no||payload.taskNo;
+ if(incomingTask!=null){
+   const normalized=String(incomingTask).replace(/[^0-9]/g,'');
+   if(normalized&&normalized!==studentTaskId)return;
+ }
+ const studentId=String(payload.student_id||payload.studentId||payload.student_no||'').trim();
+ const studentName=String(payload.student_name||payload.studentName||payload.name||'').trim();
+ const deviceId=String(payload.device_id||payload.deviceId||payload.device||'').trim();
+ const stepKey=normalizeStudentStep(payload.operation||payload.operation_type||payload.action||payload.step);
+ if(!studentId||!stepKey)return;
+ const passed=isStudentOperationPassed(payload.status===undefined?payload.result:payload.status);
+ const now=payload.timestamp||new Date().toISOString();
+ let record=studentRecords.get(studentId);
+ if(!record){
+   record={studentId:studentId,name:studentName||('学生'+studentId),device:deviceId||'--',steps:{},firstAt:now,lastAt:now};
+   studentRecords.set(studentId,record);
+ }
+ if(studentName)record.name=studentName;
+ if(deviceId)record.device=deviceId;
+ record.steps[stepKey]={passed:passed,detail:String(payload.detail||payload.message||(passed?'设备检测通过':'设备检测未通过')),timestamp:now};
+ record.lastAt=now;
+ if(studentStepDefs.every(st=>!!record.steps[st.key])&&!record.completedAt)record.completedAt=now;
+ renderStudentOverview();
+ publishSharedStudentState();
+ if(document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+}
+function handleStudentSocketMessage(raw){
+ let data;
+ try{data=JSON.parse(raw);}catch(e){return;}
+ const events=Array.isArray(data)?data:(Array.isArray(data.events)?data.events:[data]);
+ events.forEach(receiveStudentOperation);
+}
+function connectStudentFeed(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('检测数据接入仅教师账号可以操作');return;}
+ const input=document.getElementById('studentWsUrl');
+ const url=(input&&input.value||'').trim();
+ if(!/^wss?:\/\//i.test(url)){setStudentFeedStatus('地址格式不正确，请填写 ws:// 或 wss:// WebSocket 地址','error');return;}
+ if(studentSocket){try{studentSocket.close();}catch(e){}studentSocket=null;}
+ studentSocketUrl=url;
+ setStudentFeedStatus('正在连接真实设备数据网关…','');
+ try{
+   studentSocket=new WebSocket(url);
+   studentSocket.onopen=function(){setStudentFeedStatus('真实数据源已连接 · '+url,'connected');toast('学生操作数据源连接成功');};
+   studentSocket.onmessage=function(event){handleStudentSocketMessage(event.data);};
+   studentSocket.onerror=function(){setStudentFeedStatus('连接发生错误，请检查网关地址、网络及跨域 / TLS 配置','error');};
+   studentSocket.onclose=function(){setStudentFeedStatus('数据源连接已关闭','');};
+ }catch(err){setStudentFeedStatus('连接失败：'+String(err.message||err),'error');}
+}
+function disconnectStudentFeed(){
+ if(studentSocket){try{studentSocket.close();}catch(e){}studentSocket=null;}
+ setStudentFeedStatus('已主动断开真实操作数据源','');
+}
+function openStudentConnect(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('检测数据接入仅教师账号可以操作');return;}
+ const mask=document.getElementById('studentConnectMask');mask.classList.add('show');
+ const input=document.getElementById('studentWsUrl');if(input&&studentSocketUrl)input.value=studentSocketUrl;
+}
+function closeStudentConnect(event){
+ if(!event||event.target.id==='studentConnectMask')document.getElementById('studentConnectMask').classList.remove('show');
+}
+function openStudentReport(){
+ if(!studentTaskActive){
+  if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生'){
+   toast('等待老师下发实训任务');
+  }else{
+   toast('请先点击“实训任务下发”，再查看本次学生检测结果');
+  }
+  return;
+ }
+ renderStudentReport();
+ document.getElementById('studentReportMask').classList.add('show');
+}
+function closeStudentReport(event){
+ if(!event||event.target.id==='studentReportMask')document.getElementById('studentReportMask').classList.remove('show');
+}
+function renderStudentReport(){
+ const body=document.getElementById('studentReportContent');if(!body)return;
+ const rows=Array.from(studentRecords.values()).sort((a,b)=>studentScore(b)-studentScore(a));
+ const completed=rows.filter(r=>studentStepDefs.every(st=>!!r.steps[st.key]));
+ const passed=completed.filter(r=>studentScore(r)>=60);
+ const avg=completed.length?Math.round(completed.reduce((sum,r)=>sum+studentScore(r),0)/completed.length):'--';
+ const connected=studentSocket&&studentSocket.readyState===WebSocket.OPEN;
+ let html='<div class="student-kpis">'+
+ '<div class="student-kpi"><small>本次检测学生</small><strong>'+rows.length+'</strong></div>'+
+ '<div class="student-kpi"><small>已完成测试</small><strong>'+completed.length+'</strong></div>'+
+ '<div class="student-kpi"><small>已完成学生平均分</small><strong>'+avg+'</strong></div>'+
+ '<div class="student-kpi"><small>合格率（≥60分）</small><strong>'+(completed.length?Math.round(passed.length/completed.length*100)+'%':'--')+'</strong></div></div>'+
+ '<div class="student-feed-status '+(connected?'connected':'')+'"><i></i><span>'+(connected?'真实设备数据流已连接':'真实设备数据流未连接')+' · '+(studentTaskActive?'当前任务 #'+studentTaskId:'尚未下发任务')+'</span></div>';
+ if(!rows.length){
+   html+='<div class="student-empty">当前任务尚未收到学生真实操作记录。<br>请先连接设备数据网关，并让学生在实训设备上完成操作。</div>';
+ }else{
+   html+='<div class="student-report-table-wrap"><table class="student-report-table"><thead><tr><th>学生姓名</th><th>学号</th><th>实训设备</th><th>完成环节</th><th>测试成绩</th><th>测试状态</th><th>最近上报</th></tr></thead><tbody>';
+   rows.forEach(record=>{
+     const count=studentStepDefs.filter(st=>!!record.steps[st.key]).length;
+     const done=count===studentStepDefs.length;
+     const score=studentScore(record);
+     const status=done?(score>=60?'合格':'未合格'):'进行中';
+     const cls=done?(score>=60?'student-pass':'student-fail'):'student-pending';
+     html+='<tr data-student-key="'+escapeStudentHtml(record.studentId)+'"><td>'+escapeStudentHtml(record.name)+'</td><td>'+escapeStudentHtml(record.studentId)+'</td><td>'+escapeStudentHtml(record.device)+'</td><td>'+count+'/5</td><td class="student-score">'+(done?score:'--')+'</td><td class="'+cls+'">'+status+'</td><td>'+escapeStudentHtml(record.lastAt)+'</td></tr>';
+   });
+   html+='</tbody></table></div><div class="student-detail" id="studentDetailPanel"><div class="student-empty">点击上方学生记录，查看五个实训环节的逐项检测结果。</div></div>';
+ }
+ body.innerHTML=html;
+ body.querySelectorAll('tr[data-student-key]').forEach(row=>row.addEventListener('click',function(){openStudentDetail(this.getAttribute('data-student-key'));}));
+}
+function openStudentDetail(studentId){
+ const record=studentRecords.get(studentId),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
+ const score=studentScore(record),done=studentStepDefs.every(st=>!!record.steps[st.key]);
+ let html='<h3>'+escapeStudentHtml(record.name)+' · 学号 '+escapeStudentHtml(record.studentId)+' · '+(done?'总分 '+score+' 分':'测试进行中')+'</h3><div class="student-detail-grid">';
+ studentStepDefs.forEach(st=>{
+   const result=record.steps[st.key];
+   html+='<div class="student-step-card"><b>'+st.label+'（20分）</b><span class="'+(result?(result.passed?'student-pass':'student-fail'):'student-pending')+'">'+(result?(result.passed?'通过':'未通过'):'待检测')+'</span><small>'+escapeStudentHtml(result?result.detail:'等待设备上报')+'</small></div>';
+ });
+ html+='</div><div style="margin-top:10px;color:#729eaa;font-size:10px">设备：'+escapeStudentHtml(record.device)+'　首次记录：'+escapeStudentHtml(record.firstAt)+'　最近记录：'+escapeStudentHtml(record.lastAt)+'</div>';
+ panel.innerHTML=html;
+}
+renderStudentOverview();
+
 function drawLineChart(id,values,color){const c=document.getElementById(id),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(60,135,151,.25)';ctx.lineWidth=1;for(let y=20;y<h;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}const max=Math.max(...values)+10,min=Math.min(...values)-10;ctx.beginPath();values.forEach((v,i)=>{const x=15+i*(w-30)/(values.length-1),y=h-18-(v-min)/(max-min)*(h-38);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.strokeStyle=color;ctx.lineWidth=3;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;values.forEach((v,i)=>{const x=15+i*(w-30)/(values.length-1),y=h-18-(v-min)/(max-min)*(h-38);ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fillStyle='#b9ffff';ctx.fill();});}
 function drawBars(id,values){const c=document.getElementById(id),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.font='10px Arial';values.forEach((v,i)=>{const bw=31,gap=23,x=12+i*(bw+gap),bh=v/100*(h-35),y=h-22-bh;ctx.fillStyle='#12bfd2';ctx.shadowColor='#10cddd';ctx.shadowBlur=7;ctx.fillRect(x,y,bw,bh);ctx.shadowBlur=0;ctx.fillStyle='#9edee5';ctx.fillText(v+'%',x,y-5);});}
 drawLineChart('loadChart',[38,45,57,53,69,74,66,82,88,73,79],'#22dce8');
 drawBars('effChart',[82,91,76,64,88,95,79]);
 updateEquipmentCounters();
 setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.floor(Math.random()*6),temp=(36.3+Math.random()*.6).toFixed(1);document.getElementById('rpm').textContent=rpm;document.getElementById('load').textContent=load;document.getElementById('temp').textContent=temp;},1800);
-</script>
-<style>
-/* 矮屏压缩：窗口可视高度不足 905px 时收紧图表区，保证左右面板内容完整、不出现内部滚动 */
-@media (max-height:905px){
-  .chart{height:92px !important}
-  .camera{height:136px}
-  .section-label{margin:7px 0 4px}
-  .left,.right{overflow-x:hidden}
-  .tool-demo-window{height:98vh!important;max-height:98vh!important}
-  .tool-machine-scene.tool3d-scene{height:clamp(300px,44vh,520px)!important;min-height:300px!important}
-  .tool-demo-main{padding:10px 20px!important}
-  .tool-demo-header{padding:12px 20px 10px!important}
-}
-</style>
-<script>
-/* 本机适配：让内嵌大屏高度始终等于程序窗口可视高度，底部信息条不再被裁切、不出现滚动条 */
-(function(){
-  try{
-    var p=window.parent; if(!p||p===window) return;
-    function fit(){
-      var el=window.frameElement; if(!el) return;
-      var h=p.innerHeight||document.documentElement.clientHeight;
-      if(Math.abs(el.getBoundingClientRect().height-h)>1){
-        el.style.height=h+'px'; el.style.minHeight=h+'px';
-      }
-      var app=document.getElementById('app');
-      if(app&&Math.abs(app.getBoundingClientRect().height-h)>1) app.style.height=h+'px';
-    }
-    fit(); [60,250,700,1500].forEach(function(t){setTimeout(fit,t);});
-    window.addEventListener('resize',function(){setTimeout(fit,60);});
-  }catch(e){}
-})();
 </script>
 <style>
 /* ============ 数控仿真操作台 v3：照华中 HNC-8 真机面板 1:1 复刻 ============ */
@@ -3105,6 +3434,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     </div>
   </div>
 </div>
+
 <script>
 (function(){
   'use strict';
@@ -4097,6 +4427,230 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
   },true);
 })();
 </script>
+
+<script>
+(function(){
+  const LOGIN_ACCOUNTS = __DT_LOGIN_ACCOUNTS__;
+  const mask = document.getElementById('dt-login-mask');
+  const form = document.getElementById('dt-login-card');
+  const error = document.getElementById('dt-login-error');
+  if(!mask || !form) return;
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+    const username = document.getElementById('dt-login-user').value.trim();
+    const password = document.getElementById('dt-login-password').value;
+    const account = LOGIN_ACCOUNTS[username];
+    if(!account || account.password !== password){
+      error.textContent = '账号或密码错误，请重新输入。';
+      document.getElementById('dt-login-password').value = '';
+      return;
+    }
+    window.digitalTwinUser = {username:username, role:account.role};
+    applyDigitalTwinRole(account.role);
+    mask.style.display = 'none';
+    const brand = document.querySelector('.brand');
+    if(brand && !document.getElementById('dt-current-role')){
+      const role = document.createElement('span');
+      role.id = 'dt-current-role';
+      role.textContent = account.role + '已登录';
+      brand.appendChild(role);
+    }
+  });
+})();
+</script>
+
+<script>
+(function(){
+window.applyDigitalTwinRole=function(role){
+ var teacher=role==='教师';
+ var dispatch=document.getElementById('dispatchTaskBtn');
+ var update=document.getElementById('teacherResourceUpdateBtn');
+ if(dispatch){
+  dispatch.classList.toggle('role-disabled',!teacher);
+  dispatch.setAttribute('aria-disabled',teacher?'false':'true');
+  dispatch.title=teacher?'教师可下发实训任务':'学生账号无权下发实训任务';
+  dispatch.textContent=teacher?'⇧ 实训任务下发':'⇧ 实训任务下发（仅教师）';
+ }
+ if(update)update.style.display=teacher?'inline-block':'none';
+ var connectBtn=document.getElementById('studentConnectBtn');
+ if(connectBtn)connectBtn.style.display=teacher?'inline-flex':'none';
+ document.body.setAttribute('data-login-role',teacher?'teacher':'student');
+ if(teacher){
+  // 教师每次登录都将设备面板恢复到页面原始演示状态，并同步给学生端。
+  resetDevicesToOriginalState();
+ }else{
+  try{var saved=localStorage.getItem(classroomSyncKey);if(saved)handleClassroomSyncMessage(JSON.parse(saved));}catch(e){}
+ }
+ if(window.renderTeacherResources)window.renderTeacherResources();
+};
+window.openResourceUpdate=function(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
+ var mask=document.getElementById('resourceUpdateMask');
+ if(mask)mask.classList.add('show');
+};
+window.closeResourceUpdate=function(event){
+ if(event&&event.target&&event.target.id!=='resourceUpdateMask')return;
+ var mask=document.getElementById('resourceUpdateMask');
+ if(mask)mask.classList.remove('show');
+};
+window.closeResourcePreview=function(event){
+ if(event&&event.target&&event.target.id!=='resourcePreviewMask')return;
+ var mask=document.getElementById('resourcePreviewMask');
+ if(mask)mask.classList.remove('show');
+};
+window.readDemoResourceItems=function(){
+ var key='dt_demo_teaching_resources',items=[];
+ try{items=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){items=[];}
+ if(!Array.isArray(items))items=[];
+ // iframe 被重新创建或浏览器限制本地存储时，尝试从当前标签页的 window.name 恢复。
+ if(!items.length){
+  try{
+   var raw=window.name||'';
+   var prefix='DT_DEMO_RESOURCES:';
+   if(raw.indexOf(prefix)===0){
+    var saved=JSON.parse(raw.slice(prefix.length));
+    if(Array.isArray(saved))items=saved;
+   }
+  }catch(e){}
+ }
+ return items;
+};
+window.writeDemoResourceItems=function(items){
+ var key='dt_demo_teaching_resources',saved=JSON.stringify(Array.isArray(items)?items:[]);
+ var localSaved=false;
+ try{localStorage.setItem(key,saved);localSaved=true;}catch(e){}
+ // window.name 随当前浏览器标签页保留，作为单人演示的本地备用存储。
+ try{window.name='DT_DEMO_RESOURCES:'+saved;}catch(e){}
+ return localSaved||!!window.name;
+};
+window.renderTeacherResources=function(){
+ var list=document.getElementById('teacherResourceList');
+ if(!list)return;
+ var items=window.readDemoResourceItems();
+ list.innerHTML='';
+ if(!items.length){
+  var empty=document.createElement('div');empty.className='teacher-resource-item';
+  empty.textContent='暂无教师发布的教学资源';list.appendChild(empty);return;
+ }
+ items.slice().reverse().forEach(function(item){
+  var card=document.createElement('div');card.className='teacher-resource-item';
+  var info=document.createElement('div');info.style.minWidth='0';
+  var name=document.createElement('b');name.textContent=item.title||item.name||'未命名资源';
+  var meta=document.createElement('small');meta.textContent=' · '+(item.ext||'文件')+' · 模拟资源';
+  info.appendChild(name);info.appendChild(meta);
+  var actions=document.createElement('div');actions.style.display='flex';actions.style.gap='5px';
+  var view=document.createElement('button');view.type='button';view.textContent='查看';
+  view.style.cssText='padding:5px 8px;border:1px solid #20b8c7;background:#0b5264;color:#dffaff;border-radius:4px;cursor:pointer;font-size:9px';
+  view.addEventListener('click',function(){window.openResourcePreview(item.id);});
+  actions.appendChild(view);
+  if(window.digitalTwinUser&&window.digitalTwinUser.role==='教师'){
+   var del=document.createElement('button');del.type='button';del.textContent='删除';
+   del.style.cssText='padding:5px 8px;border:1px solid #a65b65;background:#512b37;color:#ffe5e8;border-radius:4px;cursor:pointer;font-size:9px';
+   del.addEventListener('click',function(){
+    var now=window.readDemoResourceItems().filter(function(x){return x.id!==item.id;});
+    if((item.ext||'').toLowerCase()==='mp4')window.deleteDemoResourceVideo(item.id).catch(function(){});
+    window.writeDemoResourceItems(now);
+    window.renderTeacherResources();toast('已从模拟资源列表移除');
+   });actions.appendChild(del);
+  }
+  card.appendChild(info);card.appendChild(actions);list.appendChild(card);
+ });
+};
+window.openDemoResourceDB=function(){
+ return new Promise(function(resolve,reject){
+  if(!window.indexedDB){reject(new Error('浏览器不支持本地视频存储'));return;}
+  var req=indexedDB.open('DT_DemoTeachingResources',1);
+  req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains('videos'))db.createObjectStore('videos',{keyPath:'id'});};
+  req.onsuccess=function(){resolve(req.result);};
+  req.onerror=function(){reject(req.error||new Error('打开本地视频库失败'));};
+ });
+};
+window.saveDemoResourceVideo=function(id,file){
+ return window.openDemoResourceDB().then(function(db){
+  return new Promise(function(resolve,reject){
+   var tx=db.transaction('videos','readwrite');
+   tx.objectStore('videos').put({id:id,blob:file,name:file.name,type:file.type||'video/mp4'});
+   tx.oncomplete=function(){db.close();resolve(true);};
+   tx.onerror=function(){db.close();reject(tx.error||new Error('保存视频失败'));};
+   tx.onabort=function(){db.close();reject(tx.error||new Error('保存视频失败'));};
+  });
+ });
+};
+window.getDemoResourceVideo=function(id){
+ return window.openDemoResourceDB().then(function(db){
+  return new Promise(function(resolve,reject){
+   var req=db.transaction('videos','readonly').objectStore('videos').get(id);
+   req.onsuccess=function(){var record=req.result;db.close();resolve(record||null);};
+   req.onerror=function(){db.close();reject(req.error||new Error('读取视频失败'));};
+  });
+ });
+};
+window.deleteDemoResourceVideo=function(id){
+ return window.openDemoResourceDB().then(function(db){
+  return new Promise(function(resolve,reject){
+   var tx=db.transaction('videos','readwrite');tx.objectStore('videos').delete(id);
+   tx.oncomplete=function(){db.close();resolve(true);};
+   tx.onerror=function(){db.close();reject(tx.error||new Error('删除视频失败'));};
+  });
+ });
+};
+window.openResourcePreview=function(id){
+ var items=window.readDemoResourceItems(),item=items.find(function(x){return x.id===id;});
+ if(!item)return;
+ var body=document.getElementById('resourcePreviewBody'),title=document.getElementById('resourcePreviewTitle');
+ if(title)title.textContent=item.title||item.name||'教学资源预览';
+ if(body){
+  body.innerHTML='';
+  var ext=(item.ext||'').toLowerCase();
+  if(ext==='mp4'){
+   var loading=document.createElement('div');loading.className='resource-preview-sheet';loading.textContent='正在读取本地视频，请稍候……';body.appendChild(loading);
+   window.getDemoResourceVideo(item.id).then(function(record){
+    if(!record||!record.blob){loading.textContent='未找到该视频的本地文件内容。请教师重新选择并发布此 MP4 文件，然后再切换学生账号查看。';return;}
+    var url=URL.createObjectURL(record.blob);
+    var wrap=document.createElement('div');wrap.className='resource-preview-sheet';
+    var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent='MP4 · 本地视频预览';
+    var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学视频';
+    var video=document.createElement('video');video.controls=true;video.preload='metadata';video.src=url;
+    video.style.cssText='display:block;width:100%;max-height:62vh;margin:18px auto;background:#000;border-radius:8px';
+    video.onerror=function(){loading.textContent='浏览器无法解码该 MP4。请确认视频采用浏览器支持的 H.264/AAC 编码。';};
+    var info=document.createElement('p');info.textContent='文件：'+(item.name||'')+'　大小：'+(item.size||'');
+    wrap.appendChild(tag);wrap.appendChild(heading);wrap.appendChild(video);wrap.appendChild(info);
+    if(body.contains(loading))body.replaceChild(wrap,loading);
+    video.load();
+   }).catch(function(err){loading.textContent='读取本地视频失败：'+(err&&err.message?err.message:'未知错误');});
+  }else{
+   var panel=document.createElement('div');panel.className='resource-preview-sheet';
+   var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent=(item.ext||'文件').toUpperCase()+' · 模拟预览';
+   var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学资源';
+   var desc=document.createElement('p');desc.textContent='这是平台内的教学资源模拟展示页面，当前显示文件信息与示意内容。';
+   var line=document.createElement('div');line.className='resource-preview-line';
+   var info=document.createElement('div');info.className='resource-preview-info';
+   info.textContent='文件名称：'+(item.name||'未命名文件')+'\\n文件类型：'+(item.ext||'未知')+'\\n文件大小：'+(item.size||'未知')+'\\n发布时间：'+(item.date||'刚刚');
+   var note=document.createElement('div');note.className='resource-preview-note';note.textContent='教学内容示意区｜用于课堂演示和资源目录展示。';
+   panel.appendChild(tag);panel.appendChild(heading);panel.appendChild(desc);panel.appendChild(line);panel.appendChild(info);panel.appendChild(note);body.appendChild(panel);
+  }
+ }
+ var mask=document.getElementById('resourcePreviewMask');if(mask)mask.classList.add('show');
+};
+window.submitResourceUpdate=function(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以更新教学资源');return;}
+ var input=document.getElementById('resourceDemoFile'),titleInput=document.getElementById('resourceDisplayName');
+ var file=input&&input.files&&input.files[0];if(!file){toast('请先选择电脑中的文件');return;}
+ var ext=(file.name.split('.').pop()||'文件').toLowerCase();
+ var item={id:'res_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),title:(titleInput.value||'').trim()||file.name,name:file.name,ext:ext,size:file.size>=1048576?(file.size/1048576).toFixed(2)+' MB':Math.max(1,Math.round(file.size/1024))+' KB',date:new Date().toLocaleString()};
+ var save=ext==='mp4'?window.saveDemoResourceVideo(item.id,file):Promise.resolve(true);
+ save.then(function(){
+  var items=window.readDemoResourceItems();items.push(item);
+  if(!window.writeDemoResourceItems(items)){toast('本地模拟记录保存失败，请检查浏览器设置');return;}
+  if(input)input.value='';if(titleInput)titleInput.value='';
+  window.closeResourceUpdate();window.renderTeacherResources();toast('教学资源模拟发布成功，学生端可在本机读取并播放');
+ }).catch(function(err){toast('视频保存失败：'+(err&&err.message?err.message:'请检查浏览器存储空间'));});
+};
+window.addEventListener('storage',function(e){if(e.key==='dt_demo_teaching_resources')window.renderTeacherResources();});
+window.addEventListener('pageshow',function(){window.renderTeacherResources();});
+window.renderTeacherResources();
+})();
+</script>
 </body>
 </html>
 """
@@ -4108,6 +4662,6 @@ _VIDEO_URL = (
     "main/%E6%93%8D%E4%BD%9C%E6%BC%94%E7%A4%BA.mp4"
 )
 html = html.replace("__VIDEO_DATA_URL__", _VIDEO_URL)
-html = html.replace("__THREE_BASE__", _three_base())
+html = html.replace("__DT_LOGIN_ACCOUNTS__", json.dumps(LOGIN_ACCOUNTS, ensure_ascii=False))
 
-components.html(html, height=924, scrolling=False)
+components.html(html, height=960, scrolling=False)
