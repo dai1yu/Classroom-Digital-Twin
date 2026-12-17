@@ -302,11 +302,11 @@ def main():
             open_windows.append(self)
             self.setWindowTitle(WINDOW_TITLE)
             self.resize(1500, 940)
-            window_menu = self.menuBar().addMenu("窗口")
-            new_window_action = QAction("新建窗口（Ctrl+N）", self)
+            # 保留 Ctrl+N 新建窗口快捷键，但不显示顶部“窗口”菜单文字
+            new_window_action = QAction("新建窗口", self)
             new_window_action.setShortcut(QKeySequence("Ctrl+N"))
             new_window_action.triggered.connect(self.open_new_window)
-            window_menu.addAction(new_window_action)
+            self.addAction(new_window_action)
             # 窗口与页面都用深色底，避免 WebEngine 首帧刷白造成的闪屏
             self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             self.setStyleSheet("QMainWindow{background:%s;}" % BG)
