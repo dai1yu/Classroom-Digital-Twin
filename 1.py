@@ -2568,12 +2568,14 @@ function updateEquipmentCounters(){
 }
 let applyingSharedDeviceState=false;
 const classroomSyncKey='dt_classroom_shared_state_v1';
+const classroomDeviceSyncKey='dt_classroom_shared_devices_v1';
+const classroomStudentSyncKey='dt_classroom_shared_student_v1';
 let classroomChannel=null;
 try{if('BroadcastChannel' in window)classroomChannel=new BroadcastChannel('dt-classroom-sync-v1');}catch(e){}
 function publishSharedDeviceStates(){
  if(applyingSharedDeviceState)return;
  const states=[...document.querySelectorAll('#equipmentList .device')].map(el=>({id:el.dataset.device,state:el.classList.contains('running')?'running':el.classList.contains('inspect')?'inspect':'ready'}));
- try{localStorage.setItem(classroomSyncKey,JSON.stringify({type:'devices',states:states,at:Date.now()}));}catch(e){}
+ try{localStorage.setItem(classroomDeviceSyncKey,JSON.stringify({type:'devices',states:states,at:Date.now()}));}catch(e){}
  if(classroomChannel)try{classroomChannel.postMessage({type:'devices',states:states,at:Date.now()});}catch(e){}
 }
 function applySharedDeviceStates(states){
@@ -2943,7 +2945,7 @@ const studentStepDefs=[
 ];
 function publishSharedStudentState(){
  const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,records:Array.from(studentRecords.values()),at:Date.now()};
- try{localStorage.setItem(classroomSyncKey,JSON.stringify(payload));}catch(e){}
+ try{localStorage.setItem(classroomStudentSyncKey,JSON.stringify(payload));}catch(e){}
  if(classroomChannel)try{classroomChannel.postMessage(payload);}catch(e){}
 }
 function applySharedStudentState(payload){
@@ -2965,10 +2967,13 @@ function handleClassroomSyncMessage(payload){
  if(payload.type==='student-data')applySharedStudentState(payload);
 }
 window.addEventListener('storage',function(event){
- if(event.key!==classroomSyncKey||!event.newValue)return;
+ if((event.key!==classroomDeviceSyncKey&&event.key!==classroomStudentSyncKey)||!event.newValue)return;
  try{handleClassroomSyncMessage(JSON.parse(event.newValue));}catch(e){}
 });
 if(classroomChannel)classroomChannel.onmessage=function(event){handleClassroomSyncMessage(event.data);};
+// 新窗口打开时主动恢复最近一次设备状态和任务/成绩快照，避免只收到打开后的新消息。
+try{const savedDevices=localStorage.getItem(classroomDeviceSyncKey);if(savedDevices)handleClassroomSyncMessage(JSON.parse(savedDevices));}catch(e){}
+try{const savedStudent=localStorage.getItem(classroomStudentSyncKey);if(savedStudent)handleClassroomSyncMessage(JSON.parse(savedStudent));}catch(e){}
 function escapeStudentHtml(value){
  return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});
 }
