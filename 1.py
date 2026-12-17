@@ -1103,10 +1103,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 <div id="resourceUpdateMask" onclick="closeResourceUpdate(event)">
 <section id="resourceUpdateWindow" onclick="event.stopPropagation()">
 <h3>更新教学资源</h3>
-<p class="resource-hint">模拟模式：从电脑选择文件后，平台只保存资源名称和文件信息，生成模拟预览；不会上传或保存文件正文。</p>
+<p class="resource-hint">教师上传的文件将保存到本机教学资源库，学生端可自动查看和播放。</p>
 <label for="resourceDisplayName">资源名称</label>
 <input id="resourceDisplayName" type="text" placeholder="例如：数控加工操作指导书">
-<label for="resourceDemoFile">选择文件（PDF、Word、PPT、图片、视频等）</label>
+<label for="resourceDemoFile">选择文件（MP4、WebM、PDF、Word、PPT、图片等）</label>
 <input id="resourceDemoFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.mp4,.mov,.avi">
 <div class="resource-actions">
 <button type="button" onclick="closeResourceUpdate()">取消</button>
@@ -4503,59 +4503,70 @@ window.closeResourcePreview=function(event){
  var mask=document.getElementById('resourcePreviewMask');
  if(mask)mask.classList.remove('show');
 };
-window.readDemoResourceItems=function(){
- var key='dt_demo_teaching_resources',items=[];
- try{items=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){items=[];}
- if(!Array.isArray(items))items=[];
- // iframe 被重新创建或浏览器限制本地存储时，尝试从当前标签页的 window.name 恢复。
- if(!items.length){
-  try{
-   var raw=window.name||'';
-   var prefix='DT_DEMO_RESOURCES:';
-   if(raw.indexOf(prefix)===0){
-    var saved=JSON.parse(raw.slice(prefix.length));
-    if(Array.isArray(saved))items=saved;
-   }
-  }catch(e){}
- }
- return items;
-};
-window.writeDemoResourceItems=function(items){
- var key='dt_demo_teaching_resources',saved=JSON.stringify(Array.isArray(items)?items:[]);
- var localSaved=false;
- try{localStorage.setItem(key,saved);localSaved=true;}catch(e){}
- // window.name 随当前浏览器标签页保留，作为单人演示的本地备用存储。
- try{window.name='DT_DEMO_RESOURCES:'+saved;}catch(e){}
- return localSaved||!!window.name;
-};
+var RESOURCE_API_BASE='__RESOURCE_API_BASE__';
+var resourceItemsCache=[],resourceRefreshBusy=false;
+window.readDemoResourceItems=function(){return resourceItemsCache.slice();};
 window.renderTeacherResources=function(){
- var list=document.getElementById('teacherResourceList');
- if(!list)return;
- var items=window.readDemoResourceItems();
- list.innerHTML='';
- if(!items.length){
-  var empty=document.createElement('div');empty.className='teacher-resource-item';
-  empty.textContent='暂无教师发布的教学资源';list.appendChild(empty);return;
+ var list=document.getElementById('teacherResourceList');if(!list||resourceRefreshBusy)return;
+ resourceRefreshBusy=true;
+ fetch(RESOURCE_API_BASE+'/api/resources',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(data){
+  resourceItemsCache=Array.isArray(data.items)?data.items:[];list.innerHTML='';
+  if(!resourceItemsCache.length){var empty=document.createElement('div');empty.className='teacher-resource-item';empty.textContent='暂无教师发布的教学资源';list.appendChild(empty);return;}
+  resourceItemsCache.slice().reverse().forEach(function(item){
+   var card=document.createElement('div');card.className='teacher-resource-item';
+   var info=document.createElement('div');info.style.minWidth='0';
+   var name=document.createElement('b');name.textContent=item.title||item.name||'未命名资源';
+   var meta=document.createElement('small');meta.textContent=' · '+(item.ext||'文件')+' · '+(item.size||'')+' · '+(item.date||'');
+   info.appendChild(name);info.appendChild(meta);
+   var actions=document.createElement('div');actions.style.display='flex';actions.style.gap='5px';
+   var view=document.createElement('button');view.type='button';view.textContent='查看';view.style.cssText='padding:5px 8px;border:1px solid #20b8c7;background:#0b5264;color:#dffaff;border-radius:4px;cursor:pointer;font-size:9px';
+   view.addEventListener('click',function(){window.openResourcePreview(item.id);});actions.appendChild(view);
+   if(window.digitalTwinUser&&window.digitalTwinUser.role==='教师'){
+    var del=document.createElement('button');del.type='button';del.textContent='删除';del.style.cssText='padding:5px 8px;border:1px solid #a65b65;background:#512b37;color:#ffe5e8;border-radius:4px;cursor:pointer;font-size:9px';
+    del.addEventListener('click',function(){if(!confirm('确定删除这条教学资源吗？'))return;fetch(RESOURCE_API_BASE+'/api/resource/'+encodeURIComponent(item.id),{method:'DELETE',headers:{'X-Classroom-Role':'teacher'}}).then(function(r){if(!r.ok)throw new Error('删除失败 HTTP '+r.status);return r.json();}).then(function(){window.renderTeacherResources();toast('教学资源已删除');}).catch(function(err){toast('删除失败：'+err.message);});});
+    actions.appendChild(del);
+   }
+   card.appendChild(info);card.appendChild(actions);list.appendChild(card);
+  });
+ }).catch(function(err){list.innerHTML='<div class="teacher-resource-item">教学资源读取失败：'+String(err.message||err)+'</div>';}).finally(function(){resourceRefreshBusy=false;});
+};
+window.openResourceUpdate=function(){if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以上传教学资源');return;}var mask=document.getElementById('resourceUpdateMask');if(mask)mask.classList.add('show');};
+window.closeResourceUpdate=function(event){if(event&&event.target&&event.target.id!=='resourceUpdateMask')return;var mask=document.getElementById('resourceUpdateMask');if(mask)mask.classList.remove('show');};
+window.closeResourcePreview=function(event){if(event&&event.target&&event.target.id!=='resourcePreviewMask')return;var mask=document.getElementById('resourcePreviewMask');if(mask)mask.classList.remove('show');};
+window.openResourcePreview=function(id){
+ var item=resourceItemsCache.find(function(x){return x.id===id;});if(!item)return;
+ var body=document.getElementById('resourcePreviewBody'),title=document.getElementById('resourcePreviewTitle');if(title)title.textContent=item.title||item.name||'教学资源预览';if(!body)return;body.innerHTML='';
+ var ext=(item.ext||'').toLowerCase(),url=RESOURCE_API_BASE+'/api/resource/'+encodeURIComponent(item.id);
+ if(['mp4','webm','mov','m4v'].includes(ext)){
+  var wrap=document.createElement('div');wrap.className='resource-preview-sheet';
+  var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent=ext.toUpperCase()+' · 教师上传视频';
+  var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学视频';
+  var video=document.createElement('video');video.controls=true;video.preload='metadata';video.src=url;video.style.cssText='display:block;width:100%;max-height:62vh;margin:18px auto;background:#000;border-radius:8px';
+  video.onerror=function(){var err=document.createElement('p');err.textContent='视频加载失败。建议使用 H.264 视频 + AAC 音频的 MP4 格式。';wrap.appendChild(err);};
+  var info=document.createElement('p');info.textContent='文件：'+(item.name||'')+'　大小：'+(item.size||'');
+  wrap.appendChild(tag);wrap.appendChild(heading);wrap.appendChild(video);wrap.appendChild(info);body.appendChild(wrap);video.load();
+ }else{
+  var panel=document.createElement('div');panel.className='resource-preview-sheet';var heading2=document.createElement('h2');heading2.textContent=item.title||item.name||'教学资源';
+  var info2=document.createElement('p');info2.textContent='文件：'+(item.name||'')+'　大小：'+(item.size||'');
+  var link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent='打开 / 下载教师上传的文件';
+  panel.appendChild(heading2);panel.appendChild(info2);panel.appendChild(link);body.appendChild(panel);
  }
- items.slice().reverse().forEach(function(item){
-  var card=document.createElement('div');card.className='teacher-resource-item';
-  var info=document.createElement('div');info.style.minWidth='0';
-  var name=document.createElement('b');name.textContent=item.title||item.name||'未命名资源';
-  var meta=document.createElement('small');meta.textContent=' · '+(item.ext||'文件')+' · 模拟资源';
-  info.appendChild(name);info.appendChild(meta);
-  var actions=document.createElement('div');actions.style.display='flex';actions.style.gap='5px';
-  var view=document.createElement('button');view.type='button';view.textContent='查看';
-  view.style.cssText='padding:5px 8px;border:1px solid #20b8c7;background:#0b5264;color:#dffaff;border-radius:4px;cursor:pointer;font-size:9px';
-  view.addEventListener('click',function(){window.openResourcePreview(item.id);});
-  actions.appendChild(view);
-  if(window.digitalTwinUser&&window.digitalTwinUser.role==='教师'){
-   var del=document.createElement('button');del.type='button';del.textContent='删除';
-   del.style.cssText='padding:5px 8px;border:1px solid #a65b65;background:#512b37;color:#ffe5e8;border-radius:4px;cursor:pointer;font-size:9px';
-   del.addEventListener('click',function(){
-    var now=window.readDemoResourceItems().filter(function(x){return x.id!==item.id;});
-    if((item.ext||'').toLowerCase()==='mp4')window.deleteDemoResourceVideo(item.id).catch(function(){});
-    window.writeDemoResourceItems(now);
-    window.renderTeacherResources();toast('已从模拟资源列表移除');
+ var mask=document.getElementById('resourcePreviewMask');if(mask)mask.classList.add('show');
+};
+window.submitResourceUpdate=function(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='教师'){toast('仅教师可以上传教学资源');return;}
+ var input=document.getElementById('resourceDemoFile'),titleInput=document.getElementById('resourceDisplayName'),file=input&&input.files&&input.files[0];
+ if(!file){toast('请先选择电脑中的文件');return;}
+ var ext=(file.name.split('.').pop()||'').toLowerCase();
+ if(!['mp4','webm','mov','m4v','pdf','doc','docx','ppt','pptx','xls','xlsx','txt','jpg','jpeg','png'].includes(ext)){toast('暂不支持该文件格式');return;}
+ var form=new FormData();form.append('file',file,file.name);form.append('title',(titleInput&&titleInput.value||'').trim()||file.name);
+ var button=document.querySelector('#resourceUpdateWindow button.primary');if(button){button.disabled=true;button.textContent='正在上传…';}
+ fetch(RESOURCE_API_BASE+'/api/upload',{method:'POST',headers:{'X-Classroom-Role':'teacher'},body:form}).then(function(r){if(!r.ok)return r.json().catch(function(){return {};}).then(function(x){throw new Error(x.error||('HTTP '+r.status));});return r.json();}).then(function(){if(input)input.value='';if(titleInput)titleInput.value='';window.closeResourceUpdate();window.renderTeacherResources();toast('教师资源上传成功，学生端将在数秒内自动显示');}).catch(function(err){toast('上传失败：'+String(err.message||err));}).finally(function(){if(button){button.disabled=false;button.textContent='发布资源';}});
+};
+window.renderTeacherResources();
+setInterval(function(){if(document.visibilityState==='visible')window.renderTeacherResources();},2500);
+window.addEventListener('pageshow',function(){window.renderTeacherResources();});
+toast('已从模拟资源列表移除');
    });actions.appendChild(del);
   }
   card.appendChild(info);card.appendChild(actions);list.appendChild(card);
@@ -4625,13 +4636,13 @@ window.openResourcePreview=function(id){
    }).catch(function(err){loading.textContent='读取本地视频失败：'+(err&&err.message?err.message:'未知错误');});
   }else{
    var panel=document.createElement('div');panel.className='resource-preview-sheet';
-   var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent=(item.ext||'文件').toUpperCase()+' · 模拟预览';
+   var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent=(item.ext||'文件').toUpperCase()+' · 文件预览';
    var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学资源';
-   var desc=document.createElement('p');desc.textContent='这是平台内的教学资源模拟展示页面，当前显示文件信息与示意内容。';
+   var desc=document.createElement('p');desc.textContent='该资源由教师上传，学生可查看或下载。';
    var line=document.createElement('div');line.className='resource-preview-line';
    var info=document.createElement('div');info.className='resource-preview-info';
    info.textContent='文件名称：'+(item.name||'未命名文件')+'\\n文件类型：'+(item.ext||'未知')+'\\n文件大小：'+(item.size||'未知')+'\\n发布时间：'+(item.date||'刚刚');
-   var note=document.createElement('div');note.className='resource-preview-note';note.textContent='教学内容示意区｜用于课堂演示和资源目录展示。';
+   var note=document.createElement('div');note.className='resource-preview-note';note.textContent='教师发布的教学资源。';
    panel.appendChild(tag);panel.appendChild(heading);panel.appendChild(desc);panel.appendChild(line);panel.appendChild(info);panel.appendChild(note);body.appendChild(panel);
   }
  }
