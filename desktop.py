@@ -245,7 +245,7 @@ def main():
         _log("Streamlit 端口 %s 未就绪" % port)
 
     from PyQt6.QtCore import Qt, QTimer, QUrl
-    from PyQt6.QtGui import QColor, QFont
+    from PyQt6.QtGui import QAction, QColor, QFont, QKeySequence
     from PyQt6.QtWidgets import QApplication, QLabel, QMainWindow, QVBoxLayout, QWidget
     from PyQt6.QtWebEngineCore import QWebEngineScript
     from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -293,11 +293,20 @@ def main():
                 scr.center().y() - self.height() // 2,
             )
 
+    open_windows = []
+
     class Window(QMainWindow):
         def __init__(self):
             super().__init__()
+            self.splash = None
+            open_windows.append(self)
             self.setWindowTitle(WINDOW_TITLE)
             self.resize(1500, 940)
+            window_menu = self.menuBar().addMenu("窗口")
+            new_window_action = QAction("新建窗口（Ctrl+N）", self)
+            new_window_action.setShortcut(QKeySequence("Ctrl+N"))
+            new_window_action.triggered.connect(self.open_new_window)
+            window_menu.addAction(new_window_action)
             # 窗口与页面都用深色底，避免 WebEngine 首帧刷白造成的闪屏
             self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             self.setStyleSheet("QMainWindow{background:%s;}" % BG)
@@ -338,6 +347,12 @@ def main():
                 self.splash.close()
                 self.splash = None
 
+        def open_new_window(self):
+            """在同一 Streamlit 服务和同一 Qt WebEngine 配置下新建一个登录窗口。"""
+            child = Window()
+            child.show()
+            QTimer.singleShot(90000, child._reveal)
+
         def _on_load_finished(self, ok):
             if ok:
                 self.view.setZoomFactor(zoom)
@@ -373,7 +388,12 @@ def main():
 
         def closeEvent(self, event):
             event.accept()
-            os._exit(0)
+            try:
+                open_windows.remove(self)
+            except ValueError:
+                pass
+            if not open_windows:
+                os._exit(0)
 
     setup_webengine_env()
 
