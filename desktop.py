@@ -240,16 +240,47 @@ def make_resource_handler(root):
                 mime = item.get("mime") or mimetypes.guess_type(item.get("name", ""))[0] or "application/octet-stream"
                 try:
                     size = os.path.getsize(path)
-                    self.send_response(200)
+                    range_header = self.headers.get("Range", "")
+                    start, end, status = 0, max(0, size - 1), 200
+                    if range_header.startswith("bytes="):
+                        try:
+                            spec = range_header[6:].split(",", 1)[0].strip()
+                            left, right = spec.split("-", 1)
+                            if left:
+                                start = int(left)
+                                end = min(end, int(right)) if right else end
+                            elif right:
+                                suffix = int(right)
+                                start = max(0, size - suffix)
+                            if start > end or start >= size:
+                                self.send_response(416)
+                                self.send_header("Content-Range", "bytes */%d" % size)
+                                self.end_headers_cors()
+                                self.end_headers()
+                                return
+                            status = 206
+                        except (ValueError, TypeError):
+                            start, end, status = 0, max(0, size - 1), 200
+                    length = max(0, end - start + 1)
+                    self.send_response(status)
                     self.send_header("Content-Type", mime)
-                    self.send_header("Content-Length", str(size))
+                    self.send_header("Content-Length", str(length))
                     self.send_header("Content-Disposition", "inline; filename*=UTF-8''" + quote(item.get("name", "resource")))
                     self.send_header("Accept-Ranges", "bytes")
+                    if status == 206:
+                        self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
                     self.send_header("Cache-Control", "no-store")
                     self.end_headers_cors()
                     self.end_headers()
                     with open(path, "rb") as f:
-                        shutil.copyfileobj(f, self.wfile)
+                        f.seek(start)
+                        remaining = length
+                        while remaining:
+                            chunk = f.read(min(1024 * 1024, remaining))
+                            if not chunk:
+                                break
+                            self.wfile.write(chunk)
+                            remaining -= len(chunk)
                 except (OSError, BrokenPipeError):
                     pass
                 return
