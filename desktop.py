@@ -280,6 +280,19 @@ def make_resource_handler(root):
                 item = next((x for x in load_items() if x.get("id") == rid), None)
                 if not item:
                     return self.send_json(404, {"error": "资源不存在"})
+                # 兼容修复前已经上传的 MP4：第一次点开时自动生成桌面播放副本。
+                if item.get("ext", "").lower() in {"mp4", "mov", "m4v"} and not item.get("playback_stored_name"):
+                    source = os.path.abspath(os.path.join(upload_dir, item.get("stored_name", "")))
+                    generated = item.get("id", "video") + "_playback.webm"
+                    target = os.path.join(upload_dir, generated)
+                    if os.path.isfile(source):
+                        try:
+                            transcode_video_for_webengine(source, target)
+                            item["playback_stored_name"] = generated
+                            save_items([item if x.get("id") == rid else x for x in load_items()])
+                        except Exception:
+                            _log("Legacy video transcode failed:\\n" + traceback.format_exc())
+                            return self.send_json(500, {"error": "旧视频兼容转换失败，请重新上传或检查 imageio-ffmpeg 安装。"})
                 path = os.path.abspath(os.path.join(upload_dir, item.get("stored_name", "")))
                 if os.path.dirname(path) != os.path.abspath(upload_dir) or not os.path.isfile(path):
                     return self.send_json(404, {"error": "资源文件不存在"})
