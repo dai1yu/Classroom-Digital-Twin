@@ -1,0 +1,402 @@
+# -*- coding: utf-8 -*-
+"""课堂教学数字孪生平台 —— 桌面窗口启动器
+
+作用：把 Streamlit 页面装进一个原生桌面窗口（PyQt6 + QWebEngineView），
+命令行 `python desktop.py` 或双击 exe 即可，不需要浏览器。
+
+与 3D-Digital-Twin-main 里的同名文件同一套思路，针对本项目做了三点适配：
+1. 源码里 three.js / OrbitControls 的 CDN 地址换成本地内嵌数据，断网也能渲染；
+2. 操作演示视频改为本机静态托管（Streamlit 的 app/static 路由），不依赖 GitHub；
+3. 主脚本是 课堂教学数字孪生平台.py。
+
+打包成 exe 时本文件是入口脚本，见 build_win.spec。
+"""
+
+import base64
+import os
+import re
+import shutil
+import signal
+import socket
+import sys
+import tempfile
+import threading
+import time
+import traceback
+from urllib.parse import quote
+
+APP_FILE = "课堂教学数字孪生平台.py"
+WINDOW_TITLE = "课堂教学数字孪生平台"
+VIDEO_FILE = "操作演示.mp4"
+VIDEO_FILE_WEBM = "操作演示.webm"
+
+CDN_THREE = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+CDN_ORBIT = (
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js"
+)
+
+
+def setup_webengine_env():
+    """配置 Chromium 启动参数，必须在导入 QtWebEngine 之前调用。
+
+    换机器后画面持续闪烁，绝大多数是这台机器的显卡驱动走 Chromium 的
+    GPU 合成路径不稳（常见于老 Intel 核显、双显卡切换、远程桌面）。
+    这里做两件事：
+    1. 关掉"窗口被遮挡就停止渲染/恢复重绘"的计算，避免窗口被遮一下回来
+       就整屏重绘一次；
+    2. 留一个软件渲染开关（环境变量 TWIN_SOFTWARE=1），闪屏的机器用它兜底。
+    """
+    flags = [
+        "--disable-features=CalculateNativeWinOcclusion",
+        "--disable-backgrounding-occluded-windows",
+        "--force-color-profile=srgb",
+    ]
+    if os.environ.get("TWIN_SOFTWARE", "") == "1":
+        # 完全走 CPU 光栅化，画面最稳，3D 会慢一些
+        flags += ["--disable-gpu", "--disable-gpu-compositing", "--use-angle=swiftshader"]
+    old = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").strip()
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (old + " " + " ".join(flags)).strip()
+
+
+def res_dir():
+    """资源目录：打包后是 _internal，源码运行时是脚本所在目录。"""
+    if getattr(sys, "frozen", False):
+        return getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def _log(text):
+    try:
+        path = os.path.join(tempfile.gettempdir(), "classroom_twin_app.log")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(text.rstrip() + "\n")
+    except Exception:
+        pass
+
+
+def js_data_uri(path):
+    with open(path, "rb") as f:
+        return "data:text/javascript;base64," + base64.b64encode(f.read()).decode("ascii")
+
+
+def prepare_static(out_dir):
+    """把演示视频放到 Streamlit 的 app/static 目录，返回 (相对路径, MIME 类型)。
+
+    QtWebEngine 是 Chromium 开源构建，不含 H.264 解码，MP4 会一直卡在
+    readyState=0 放不出来；VP9/WebM 可以。所以优先用转好的 .webm。
+    文件名含中文，URL 里需要转义。
+    """
+    root = res_dir()
+    candidates = ((VIDEO_FILE_WEBM, "video/webm"), (VIDEO_FILE, "video/mp4"))
+
+    for name, mime in candidates:
+        src = os.path.join(root, name)
+        if not os.path.isfile(src):
+            continue
+
+        static_dir = os.path.join(out_dir, "static")
+        os.makedirs(static_dir, exist_ok=True)
+        dst = os.path.join(static_dir, name)
+
+        # 体积一致就跳过复制，避免每次启动都搬几十 MB
+        need_copy = True
+        if os.path.isfile(dst) and os.path.getsize(dst) == os.path.getsize(src):
+            need_copy = False
+        if need_copy:
+            try:
+                shutil.copyfile(src, dst)
+            except Exception:
+                _log("视频复制失败:\n" + traceback.format_exc())
+                continue
+
+        return "app/static/" + quote(name), mime
+
+    return None, None
+
+
+def prepare_app(port):
+    """改写源码：内嵌 three.js、把演示视频指向本机静态服务，写到临时目录。"""
+    root = res_dir()
+    src = os.path.join(root, APP_FILE)
+    if not os.path.isfile(src):
+        raise FileNotFoundError("找不到应用源码：%s" % src)
+
+    with open(src, encoding="utf-8") as f:
+        code = f.read()
+
+    three = os.path.join(root, "web", "three.module.min.js")
+    orbit = os.path.join(root, "web", "OrbitControls.js")
+    if CDN_THREE in code and os.path.isfile(three):
+        code = code.replace(CDN_THREE, js_data_uri(three))
+    if CDN_ORBIT in code and os.path.isfile(orbit):
+        code = code.replace(CDN_ORBIT, js_data_uri(orbit))
+
+    out_dir = os.path.join(tempfile.gettempdir(), "classroom_twin_runtime")
+    os.makedirs(out_dir, exist_ok=True)
+
+    rel, mime = prepare_static(out_dir)
+    if rel:
+        local_video = "http://127.0.0.1:%d/%s" % (port, rel)
+        # 把源码里 _VIDEO_URL = ( ... ) 那段多行赋值整体换成本机地址
+        new_code, n = re.subn(
+            r"_VIDEO_URL\s*=\s*\([^)]*\)",
+            '_VIDEO_URL = "%s"' % local_video,
+            code,
+            count=1,
+        )
+        if n == 0:
+            new_code, n = re.subn(
+                r'_VIDEO_URL\s*=\s*(?:"[^"]*"|\'[^\']*\'|\(\s*(?:"[^"]*"\s*)+\))',
+                '_VIDEO_URL = "%s"' % local_video,
+                code,
+                count=1,
+            )
+        if n:
+            code = new_code
+            # <source type="video/mp4"> 要与实际文件一致，否则浏览器会跳过该源
+            if mime == "video/webm":
+                code = code.replace('type="video/mp4"', 'type="video/webm"')
+        else:
+            _log("未能定位 _VIDEO_URL 赋值，视频仍走线上地址")
+
+    out = os.path.join(out_dir, "app_runtime.py")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(code)
+    return out
+
+
+def pick_port(start=8501, tries=20):
+    for port in range(start, start + tries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    return start
+
+
+def wait_port(port, timeout=60.0):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1):
+                return True
+        except OSError:
+            time.sleep(0.25)
+    return False
+
+
+def run_streamlit(script, port):
+    """在后台线程里跑 Streamlit 服务（同进程，打包后也能用）。"""
+    _orig_signal = signal.signal
+
+    def _safe_signal(sig, handler):
+        try:
+            return _orig_signal(sig, handler)
+        except (ValueError, OSError):
+            return None
+
+    signal.signal = _safe_signal
+
+    try:
+        from streamlit.web import bootstrap
+
+        flags = {
+            "server.port": port,
+            "server.address": "127.0.0.1",
+            "server.headless": True,
+            "server.fileWatcherType": "none",
+            "server.enableStaticServing": True,
+            "browser.gatherUsageStats": False,
+            "global.developmentMode": False,
+            "theme.base": "dark",
+        }
+        bootstrap.load_config_options(flags)
+        bootstrap.run(script, False, [], flags)
+    except Exception:
+        _log("Streamlit 启动失败:\n" + traceback.format_exc())
+
+
+def main():
+    # --noconsole 打包后 stdout/stderr 为 None，先重定向，避免 print 崩
+    if getattr(sys, "frozen", False):
+        log_path = os.path.join(tempfile.gettempdir(), "classroom_twin_app.log")
+        try:
+            stream = open(log_path, "a", encoding="utf-8", buffering=1)
+        except Exception:
+            stream = None
+        if stream is not None:
+            if sys.stdout is None:
+                sys.stdout = stream
+            if sys.stderr is None:
+                sys.stderr = stream
+
+    port = pick_port()
+    try:
+        script = prepare_app(port)
+    except Exception:
+        _log("资源准备失败:\n" + traceback.format_exc())
+        raise
+
+    threading.Thread(target=run_streamlit, args=(script, port), daemon=True).start()
+    if not wait_port(port):
+        _log("Streamlit 端口 %s 未就绪" % port)
+
+    from PyQt6.QtCore import Qt, QTimer, QUrl
+    from PyQt6.QtGui import QColor, QFont
+    from PyQt6.QtWidgets import QApplication, QLabel, QMainWindow, QVBoxLayout, QWidget
+    from PyQt6.QtWebEngineCore import QWebEngineScript
+    from PyQt6.QtWebEngineWidgets import QWebEngineView
+
+    zoom = float(os.environ.get("TWIN_ZOOM", "1.0") or 1.0)
+    BG = "#06121b"
+
+    # Streamlit 前端默认是白底骨架屏，加载时会先白一下再变深色，看起来就是闪屏。
+    # 在所有 frame（含 components 的 iframe）里强制深色底，消掉白帧。
+    DARK_CSS = """
+    html, body, #root, .stApp, [data-testid="stAppViewContainer"],
+    [data-testid="stHeader"], [data-testid="stMain"] {
+        background-color: %s !important;
+    }
+    """ % BG
+
+    class Splash(QWidget):
+        """启动阶段的深色占位窗口，替代 WebEngine 的白底首帧。"""
+
+        def __init__(self):
+            super().__init__(None, Qt.WindowType.FramelessWindowHint)
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, False)
+            self.setStyleSheet("background:%s;" % BG)
+            self.resize(460, 220)
+            lay = QVBoxLayout(self)
+            lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            title = QLabel("课堂教学数字孪生平台")
+            title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            title.setStyleSheet(
+                "color:#d8fbff;font-size:20px;font-weight:700;letter-spacing:2px;"
+            )
+            hint = QLabel("正在启动，请稍候…")
+            hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            hint.setStyleSheet("color:#4f9fb0;font-size:12px;")
+            lay.addWidget(title)
+            lay.addWidget(hint)
+            f = QFont()
+            f.setFamilies(["Microsoft YaHei", "Segoe UI"])
+            self.setFont(f)
+
+        def center_on_screen(self):
+            scr = self.screen().availableGeometry()
+            self.move(
+                scr.center().x() - self.width() // 2,
+                scr.center().y() - self.height() // 2,
+            )
+
+    class Window(QMainWindow):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle(WINDOW_TITLE)
+            self.resize(1500, 940)
+            # 窗口与页面都用深色底，避免 WebEngine 首帧刷白造成的闪屏
+            self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            self.setStyleSheet("QMainWindow{background:%s;}" % BG)
+            self.view = QWebEngineView(self)
+            # 不要给 QWebEngineView 设 QWidget 样式表：它会把背景刷到
+            # WebEngine 内部的绘制层上，在部分显卡上表现为整屏闪白。
+            # 背景统一用 page().setBackgroundColor + 窗口样式表控制。
+            self.view.page().setBackgroundColor(QColor(BG))
+            # 视口按不透明绘制，少一层透明合成，弱显卡上明显更稳
+            self.view.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+
+            script = QWebEngineScript()
+            script.setName("dark-bg")
+            script.setSourceCode(
+                "(function(){var s=document.createElement('style');"
+                "s.textContent=%r;document.documentElement.appendChild(s);})();"
+                % DARK_CSS
+            )
+            script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+            script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+            script.setRunsOnSubFrames(True)
+            self.view.page().scripts().insert(script)
+
+            self.setCentralWidget(self.view)
+            self._retry = 0
+            self._probe = 0
+            self._shown = False
+            self.view.loadFinished.connect(self._on_load_finished)
+            self.view.load(QUrl("http://127.0.0.1:%d" % port))
+
+        def _reveal(self):
+            """页面真正画出来后再显示主窗口，用户看不到白屏/骨架屏过程。"""
+            if self._shown:
+                return
+            self._shown = True
+            self.show()
+            if self.splash is not None:
+                self.splash.close()
+                self.splash = None
+
+        def _on_load_finished(self, ok):
+            if ok:
+                self.view.setZoomFactor(zoom)
+                # 别用固定延时猜：慢机器上 Streamlit 首包要十几秒，
+                # 提前显示就会看到空白页面反复重绘，也就是"一直在闪"。
+                QTimer.singleShot(300, self._probe_ready)
+                return
+            # 只有真的没加载出来才重试，避免正常加载后再刷新一次导致闪屏
+            if self._retry < 1:
+                self._retry += 1
+                QTimer.singleShot(2000, self.view.reload)
+
+        def _probe_ready(self):
+            """轮询前端 DOM，确认 Streamlit 的根容器已经出现。"""
+            if self._shown:
+                return
+            self.view.page().runJavaScript(
+                "!!document.querySelector('[data-testid=\"stAppViewContainer\"]')",
+                self._after_probe,
+            )
+
+        def _after_probe(self, ready):
+            if self._shown:
+                return
+            self._probe += 1
+            if ready:
+                # 再让 React 多画一帧，避免刚显示时还是骨架
+                QTimer.singleShot(500, self._reveal)
+            elif self._probe < 80:  # 最长约 40 秒
+                QTimer.singleShot(500, self._probe_ready)
+            else:
+                self._reveal()
+
+        def closeEvent(self, event):
+            event.accept()
+            os._exit(0)
+
+    setup_webengine_env()
+
+    app = QApplication(sys.argv)
+    # 别人的机器上常见 125% / 150% 缩放，交给 Qt 自己取整，
+    # 避免 WebEngine 视口与窗口尺寸对不上导致重绘抖动
+    try:
+        QApplication.setHighDpiScaleFactorRoundingPolicy(
+            Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
+        )
+    except Exception:
+        pass
+
+    splash = Splash()
+    splash.center_on_screen()
+    splash.show()
+
+    win = Window()
+    win.splash = splash
+    # 兜底：最长等 90 秒，之后无论如何显示窗口（首次运行/杀毒扫描可能很慢）
+    QTimer.singleShot(90000, win._reveal)
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
