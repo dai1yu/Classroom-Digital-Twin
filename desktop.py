@@ -321,11 +321,15 @@ def main():
             script = QWebEngineScript()
             script.setName("dark-bg")
             script.setSourceCode(
-                "(function(){var s=document.createElement('style');"
-                "s.textContent=%r;document.documentElement.appendChild(s);})();"
+                "(function(){var css=%r;function apply(){if(!document.documentElement)return false;"
+                "var s=document.getElementById('twin-dark-background');if(!s){s=document.createElement('style');"
+                "s.id='twin-dark-background';s.textContent=css;document.documentElement.appendChild(s);}return true;}"
+                "if(!apply()){var o=new MutationObserver(function(){if(apply())o.disconnect();});"
+                "o.observe(document,{childList:true,subtree:true});}})();"
                 % DARK_CSS
             )
-            script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+            # 尽可能在页面创建早期注入深色背景，减少 Streamlit/iframe 白底首帧。
+            script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
             script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
             script.setRunsOnSubFrames(True)
             self.view.page().scripts().insert(script)
@@ -335,6 +339,10 @@ def main():
             self._probe = 0
             self._shown = False
             self.view.loadFinished.connect(self._on_load_finished)
+            try:
+                self.view.renderProcessTerminated.connect(self._on_render_process_terminated)
+            except Exception:
+                pass
             self.view.load(QUrl("http://127.0.0.1:%d" % port))
 
         def _reveal(self):
@@ -352,6 +360,12 @@ def main():
             child = Window()
             child.show()
             QTimer.singleShot(90000, child._reveal)
+
+        def _on_render_process_terminated(self, status, exit_code):
+            _log("Qt WebEngine renderer terminated: status=%s exit_code=%s" % (status, exit_code))
+            # 记录渲染进程异常，延迟恢复页面；不把普通帧率波动误判为崩溃。
+            if not getattr(self, "_closing", False):
+                QTimer.singleShot(1200, self.view.reload)
 
         def _on_load_finished(self, ok):
             if ok:
@@ -387,6 +401,7 @@ def main():
                 self._reveal()
 
         def closeEvent(self, event):
+            self._closing = True
             event.accept()
             try:
                 open_windows.remove(self)
@@ -397,15 +412,14 @@ def main():
 
     setup_webengine_env()
 
-    app = QApplication(sys.argv)
-    # 别人的机器上常见 125% / 150% 缩放，交给 Qt 自己取整，
-    # 避免 WebEngine 视口与窗口尺寸对不上导致重绘抖动
+    # Qt 要求高 DPI 策略必须在 QApplication 创建之前设置。
     try:
         QApplication.setHighDpiScaleFactorRoundingPolicy(
             Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
         )
     except Exception:
         pass
+    app = QApplication(sys.argv)
 
     splash = Splash()
     splash.center_on_screen()
