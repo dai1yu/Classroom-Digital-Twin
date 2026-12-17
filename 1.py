@@ -4542,7 +4542,7 @@ window.openResourcePreview=function(id){
   var tag=document.createElement('div');tag.className='resource-preview-tag';tag.textContent=ext.toUpperCase()+' · 教师上传视频';
   var heading=document.createElement('h2');heading.textContent=item.title||item.name||'教学视频';
   var video=document.createElement('video');video.controls=true;video.preload='metadata';video.src=url;video.style.cssText='display:block;width:100%;max-height:62vh;margin:18px auto;background:#000;border-radius:8px';
-  video.onerror=function(){var err=document.createElement('p');err.textContent='视频加载失败。建议使用 H.264 视频 + AAC 音频的 MP4 格式。';wrap.appendChild(err);};
+  video.onerror=function(){var err=document.createElement('p');err.textContent='桌面播放器未能读取兼容视频。请检查桌面程序是否已安装视频转换组件，并查看 classroom_twin_app.log。';wrap.appendChild(err);};
   var info=document.createElement('p');info.textContent='文件：'+(item.name||'')+'　大小：'+(item.size||'');
   wrap.appendChild(tag);wrap.appendChild(heading);wrap.appendChild(video);wrap.appendChild(info);body.appendChild(wrap);video.load();
  }else{
