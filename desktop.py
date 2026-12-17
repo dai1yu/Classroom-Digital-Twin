@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import re
 import shutil
+import subprocess
 import signal
 import socket
 import sys
@@ -182,6 +183,51 @@ def resource_data_dir():
     return root
 
 
+
+def get_ffmpeg_exe():
+    """获取随 imageio-ffmpeg 安装的跨平台 FFmpeg。"""
+    env_path = os.environ.get("TWIN_FFMPEG")
+    if env_path and os.path.isfile(env_path):
+        return env_path
+    base = os.path.dirname(os.path.abspath(sys.executable)) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+    for candidate in (os.path.join(base, "ffmpeg.exe"), os.path.join(base, "ffmpeg")):
+        if os.path.isfile(candidate):
+            return candidate
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+def transcode_video_for_webengine(source_path, target_path):
+    """为 Qt WebEngine 生成 VP8/WebM 兼容副本，原始上传文件保留。"""
+    ffmpeg = get_ffmpeg_exe()
+    if not ffmpeg:
+        raise RuntimeError("缺少视频转换组件，请运行 python -m pip install -r requirements.txt")
+    common = [ffmpeg, "-y", "-i", source_path, "-map", "0:v:0", "-map", "0:a:0?"]
+    attempts = [
+        common + ["-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "5", "-crf", "32", "-b:v", "0", "-c:a", "libvorbis", "-q:a", "4", target_path],
+        common + ["-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "5", "-crf", "34", "-b:v", "0", "-c:a", "libopus", "-b:a", "96k", target_path],
+    ]
+    errors = []
+    for command in attempts:
+        try:
+            if os.path.exists(target_path):
+                os.remove(target_path)
+            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600, check=False)
+            if result.returncode == 0 and os.path.isfile(target_path) and os.path.getsize(target_path) > 0:
+                return target_path
+            errors.append(result.stderr.decode("utf-8", errors="replace")[-1000:])
+        except Exception as exc:
+            errors.append(str(exc))
+    raise RuntimeError("FFmpeg 视频转换失败：" + " | ".join(errors)[-1500:])
+
+
+
 def make_resource_handler(root):
     metadata_path = os.path.join(root, "resources.json")
     upload_dir = os.path.join(root, "uploads")
@@ -237,7 +283,11 @@ def make_resource_handler(root):
                 path = os.path.abspath(os.path.join(upload_dir, item.get("stored_name", "")))
                 if os.path.dirname(path) != os.path.abspath(upload_dir) or not os.path.isfile(path):
                     return self.send_json(404, {"error": "资源文件不存在"})
-                mime = item.get("mime") or mimetypes.guess_type(item.get("name", ""))[0] or "application/octet-stream"
+                if item.get("playback_stored_name"):
+                    playback_path = os.path.abspath(os.path.join(upload_dir, item["playback_stored_name"]))
+                    if os.path.dirname(playback_path) == os.path.abspath(upload_dir) and os.path.isfile(playback_path):
+                        path = playback_path
+                mime = "video/webm" if path.lower().endswith(".webm") else (item.get("mime") or mimetypes.guess_type(item.get("name", ""))[0] or "application/octet-stream")
                 try:
                     size = os.path.getsize(path)
                     range_header = self.headers.get("Range", "")
@@ -319,10 +369,23 @@ def make_resource_handler(root):
                     return self.send_json(415, {"error": "不支持该文件格式"})
                 rid = "res_" + uuid.uuid4().hex
                 stored = rid + ext
-                with open(os.path.join(upload_dir, stored), "wb") as f:
+                original_path = os.path.join(upload_dir, stored)
+                with open(original_path, "wb") as f:
                     f.write(payload)
+                playback_stored = None
+                if ext in {".mp4", ".mov", ".m4v"}:
+                    playback_stored = rid + "_playback.webm"
+                    try:
+                        transcode_video_for_webengine(original_path, os.path.join(upload_dir, playback_stored))
+                    except Exception:
+                        _log("Video transcode failed:\\n" + traceback.format_exc())
+                        try:
+                            os.remove(original_path)
+                        except OSError:
+                            pass
+                        return self.send_json(500, {"error":"桌面播放器兼容转换失败。请先运行 python -m pip install -r requirements.txt，重启程序后重新上传。"})
                 size = len(payload)
-                item = {"id":rid,"title":(fields.get("title") or safe_name).strip() or safe_name,"name":safe_name,"ext":ext.lstrip("."),"size":("%.2f MB"%(size/1048576)) if size>=1048576 else ("%d KB"%max(1,round(size/1024))),"bytes":size,"date":time.strftime("%Y-%m-%d %H:%M:%S"),"mime":mime or mimetypes.guess_type(safe_name)[0] or "application/octet-stream","stored_name":stored}
+                item = {"id":rid,"title":(fields.get("title") or safe_name).strip() or safe_name,"name":safe_name,"ext":ext.lstrip("."),"size":("%.2f MB"%(size/1048576)) if size>=1048576 else ("%d KB"%max(1,round(size/1024))),"bytes":size,"date":time.strftime("%Y-%m-%d %H:%M:%S"),"mime":mime or mimetypes.guess_type(safe_name)[0] or "application/octet-stream","stored_name":stored,"playback_stored_name":playback_stored}
                 items = load_items();items.append(item);save_items(items)
                 return self.send_json(201, {"ok":True,"item":{k:v for k,v in item.items() if k!="stored_name"}})
             except Exception as exc:
@@ -341,6 +404,9 @@ def make_resource_handler(root):
                 path = os.path.join(upload_dir, item.get("stored_name", ""))
                 if os.path.isfile(path):
                     os.remove(path)
+                playback = os.path.join(upload_dir, item.get("playback_stored_name") or "")
+                if os.path.isfile(playback):
+                    os.remove(playback)
                 save_items([x for x in items if x.get("id") != rid])
                 return self.send_json(200, {"ok": True})
             except OSError as exc:
