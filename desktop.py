@@ -13,6 +13,12 @@
 """
 
 import base64
+import json
+import mimetypes
+import uuid
+from email.parser import BytesParser
+from email.policy import default as email_policy
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import re
 import shutil
@@ -114,7 +120,7 @@ def prepare_static(out_dir):
     return None, None
 
 
-def prepare_app(port):
+def prepare_app(port, resource_api_port):
     """改写源码：内嵌 three.js、把演示视频指向本机静态服务，写到临时目录。"""
     root = res_dir()
     src = os.path.join(root, APP_FILE)
@@ -130,6 +136,8 @@ def prepare_app(port):
         code = code.replace(CDN_THREE, js_data_uri(three))
     if CDN_ORBIT in code and os.path.isfile(orbit):
         code = code.replace(CDN_ORBIT, js_data_uri(orbit))
+
+    code = code.replace("__RESOURCE_API_BASE__", "http://127.0.0.1:%d" % resource_api_port)
 
     out_dir = os.path.join(tempfile.gettempdir(), "classroom_twin_runtime")
     os.makedirs(out_dir, exist_ok=True)
@@ -163,6 +171,159 @@ def prepare_app(port):
     with open(out, "w", encoding="utf-8") as f:
         f.write(code)
     return out
+
+
+
+def resource_data_dir():
+    """持久化资源目录：源码模式放在项目目录，exe 模式放在 exe 同级目录。"""
+    base = os.path.dirname(os.path.abspath(sys.executable)) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+    root = os.path.join(base, "resources")
+    os.makedirs(os.path.join(root, "uploads"), exist_ok=True)
+    return root
+
+
+def make_resource_handler(root):
+    metadata_path = os.path.join(root, "resources.json")
+    upload_dir = os.path.join(root, "uploads")
+
+    def load_items():
+        try:
+            with open(metadata_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, list) else []
+        except (OSError, ValueError):
+            return []
+
+    def save_items(items):
+        temp = metadata_path + ".tmp"
+        with open(temp, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=2)
+        os.replace(temp, metadata_path)
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            _log("ResourceAPI " + (fmt % args))
+
+        def send_json(self, status, payload):
+            raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers_cors()
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def end_headers_cors(self):
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Classroom-Role")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self.end_headers_cors()
+            self.end_headers()
+
+        def do_GET(self):
+            if self.path == "/api/resources":
+                items = load_items()
+                return self.send_json(200, {"items": [{k:v for k,v in x.items() if k != "stored_name"} for x in items]})
+            if self.path.startswith("/api/resource/"):
+                rid = self.path.rsplit("/", 1)[-1].split("?", 1)[0]
+                item = next((x for x in load_items() if x.get("id") == rid), None)
+                if not item:
+                    return self.send_json(404, {"error": "资源不存在"})
+                path = os.path.abspath(os.path.join(upload_dir, item.get("stored_name", "")))
+                if os.path.dirname(path) != os.path.abspath(upload_dir) or not os.path.isfile(path):
+                    return self.send_json(404, {"error": "资源文件不存在"})
+                mime = item.get("mime") or mimetypes.guess_type(item.get("name", ""))[0] or "application/octet-stream"
+                try:
+                    size = os.path.getsize(path)
+                    self.send_response(200)
+                    self.send_header("Content-Type", mime)
+                    self.send_header("Content-Length", str(size))
+                    self.send_header("Content-Disposition", "inline; filename*=UTF-8''" + quote(item.get("name", "resource")))
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers_cors()
+                    self.end_headers()
+                    with open(path, "rb") as f:
+                        shutil.copyfileobj(f, self.wfile)
+                except (OSError, BrokenPipeError):
+                    pass
+                return
+            return self.send_json(404, {"error": "接口不存在"})
+
+        def do_POST(self):
+            if self.path != "/api/upload":
+                return self.send_json(404, {"error": "接口不存在"})
+            if self.headers.get("X-Classroom-Role") != "teacher":
+                return self.send_json(403, {"error": "仅教师可以上传资源"})
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            if length <= 0 or length > 1024 * 1024 * 1024:
+                return self.send_json(413, {"error": "文件为空或超过 1 GB 限制"})
+            try:
+                body = self.rfile.read(length)
+                content_type = self.headers.get("Content-Type", "")
+                msg = BytesParser(policy=email_policy).parsebytes(
+                    ("Content-Type: " + content_type + "\r\nMIME-Version: 1.0\r\n\r\n").encode("utf-8") + body
+                )
+                fields, uploaded = {}, None
+                for part in msg.iter_parts():
+                    name = part.get_param("name", header="content-disposition")
+                    filename = part.get_filename()
+                    payload = part.get_payload(decode=True) or b""
+                    if filename is not None:
+                        uploaded = (filename, part.get_content_type(), payload)
+                    elif name:
+                        fields[name] = payload.decode(part.get_content_charset() or "utf-8", errors="replace")
+                if not uploaded:
+                    return self.send_json(400, {"error": "没有收到上传文件"})
+                filename, mime, payload = uploaded
+                safe_name = os.path.basename(filename.replace("\\", "/")).strip() or "resource.bin"
+                ext = os.path.splitext(safe_name)[1].lower()
+                allowed = {".mp4", ".webm", ".mov", ".m4v", ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt", ".jpg", ".jpeg", ".png"}
+                if ext not in allowed:
+                    return self.send_json(415, {"error": "不支持该文件格式"})
+                rid = "res_" + uuid.uuid4().hex
+                stored = rid + ext
+                with open(os.path.join(upload_dir, stored), "wb") as f:
+                    f.write(payload)
+                size = len(payload)
+                item = {"id":rid,"title":(fields.get("title") or safe_name).strip() or safe_name,"name":safe_name,"ext":ext.lstrip("."),"size":("%.2f MB"%(size/1048576)) if size>=1048576 else ("%d KB"%max(1,round(size/1024))),"bytes":size,"date":time.strftime("%Y-%m-%d %H:%M:%S"),"mime":mime or mimetypes.guess_type(safe_name)[0] or "application/octet-stream","stored_name":stored}
+                items = load_items();items.append(item);save_items(items)
+                return self.send_json(201, {"ok":True,"item":{k:v for k,v in item.items() if k!="stored_name"}})
+            except Exception as exc:
+                _log("Resource upload failed: " + traceback.format_exc())
+                return self.send_json(500, {"error":"保存上传文件失败："+str(exc)})
+
+        def do_DELETE(self):
+            if self.headers.get("X-Classroom-Role") != "teacher":
+                return self.send_json(403, {"error": "仅教师可以删除资源"})
+            rid = self.path.rsplit("/", 1)[-1].split("?", 1)[0]
+            items = load_items()
+            item = next((x for x in items if x.get("id") == rid), None)
+            if not item:
+                return self.send_json(404, {"error": "资源不存在"})
+            try:
+                path = os.path.join(upload_dir, item.get("stored_name", ""))
+                if os.path.isfile(path):
+                    os.remove(path)
+                save_items([x for x in items if x.get("id") != rid])
+                return self.send_json(200, {"ok": True})
+            except OSError as exc:
+                return self.send_json(500, {"error": str(exc)})
+
+    return Handler
+
+
+def start_resource_server(port):
+    root = resource_data_dir()
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_resource_handler(root))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    _log("Resource API started on 127.0.0.1:%d; data=%s" % (port, root))
+    return server
 
 
 def pick_port(start=8501, tries=20):
@@ -235,7 +396,9 @@ def main():
 
     port = pick_port()
     try:
-        script = prepare_app(port)
+        resource_api_port = pick_port(start=port + 1, tries=30)
+        resource_server = start_resource_server(resource_api_port)
+        script = prepare_app(port, resource_api_port)
     except Exception:
         _log("资源准备失败:\n" + traceback.format_exc())
         raise
@@ -316,7 +479,7 @@ def main():
             # 背景统一用 page().setBackgroundColor + 窗口样式表控制。
             self.view.page().setBackgroundColor(QColor(BG))
             # 视口按不透明绘制，少一层透明合成，弱显卡上明显更稳
-            self.view.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+            self.view.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, False)
 
             script = QWebEngineScript()
             script.setName("dark-bg")
