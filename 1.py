@@ -2972,7 +2972,7 @@ function applySharedStudentState(payload){
  renderStudentOverview();
  const subtitle=document.getElementById('studentReportSubtitle');
  if(subtitle)subtitle.textContent=studentTaskActive?'当前任务 #'+studentTaskId+' · 教师已开启检测数据接入':'等待教师下发实训任务';
- if(document.getElementById('studentReportMask')&&document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+ if(document.getElementById('studentReportMask')&&document.getElementById('studentReportMask').classList.contains('show'))refreshStudentReportLive();
 }
 function handleClassroomSyncMessage(payload){
  if(!payload)return;
@@ -3052,7 +3052,7 @@ function receiveStudentOperation(payload){
  if(studentStepDefs.every(st=>!!record.steps[st.key])&&!record.completedAt)record.completedAt=now;
  renderStudentOverview();
  publishSharedStudentState();
- if(document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+ if(document.getElementById('studentReportMask').classList.contains('show'))refreshStudentReportLive(record);
 }
 function handleStudentSocketMessage(raw){
  let data;
@@ -3153,6 +3153,41 @@ function renderStudentReport(){
  }else{
    selectedStudentId='';
  }
+}
+function refreshStudentReportLive(changedRecord){
+ const mask=document.getElementById('studentReportMask');
+ if(!mask||!mask.classList.contains('show'))return;
+ const body=document.getElementById('studentReportContent');
+ if(!body)return;
+ const rows=Array.from(studentRecords.values());
+ const visibleRows=Array.from(body.querySelectorAll('tr[data-student-key]'));
+ const rowKeys=new Set(visibleRows.map(row=>row.getAttribute('data-student-key')));
+ if(rows.some(record=>!rowKeys.has(String(record.studentId)))||!body.querySelector('.student-report-table')){
+  renderStudentReport();return;
+ }
+ const completed=rows.filter(record=>studentStepDefs.every(st=>!!record.steps[st.key]));
+ const passed=completed.filter(record=>studentScore(record)>=60);
+ const average=completed.length?Math.round(completed.reduce((sum,record)=>sum+studentScore(record),0)/completed.length):'--';
+ const kpis=body.querySelectorAll('.student-kpi strong');
+ if(kpis.length>=4){
+  kpis[0].textContent=String(rows.length);
+  kpis[1].textContent=String(completed.length);
+  kpis[2].textContent=String(average);
+  kpis[3].textContent=completed.length?Math.round(passed.length/completed.length*100)+'%':'--';
+ }
+ const targets=changedRecord?[changedRecord]:rows;
+ targets.forEach(record=>{
+  const row=visibleRows.find(item=>item.getAttribute('data-student-key')===String(record.studentId));
+  if(!row)return;
+  const count=studentStepDefs.filter(st=>!!record.steps[st.key]).length;
+  const done=count===studentStepDefs.length,score=studentScore(record);
+  row.cells[3].textContent=count+'/5';
+  row.cells[4].textContent=done?String(score):'--';
+  row.cells[5].textContent=done?(score>=60?'合格':'未合格'):'进行中';
+  row.cells[5].className=done?(score>=60?'student-pass':'student-fail'):'student-pending';
+  row.cells[6].textContent=String(record.lastAt||'');
+ });
+ if(selectedStudentId&&studentRecords.has(selectedStudentId))openStudentDetail(selectedStudentId);
 }
 function openStudentDetail(studentId){
  const key=String(studentId),record=studentRecords.get(key),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
