@@ -745,7 +745,21 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .student-pass{color:#59e3b7!important}.student-fail{color:#ff8994!important}.student-pending{color:#f4c36e!important}
 .student-empty{padding:28px 14px;text-align:center;color:#759eaa;font-size:12px;line-height:1.9}
 .student-detail{margin-top:14px;padding:14px;border:1px solid rgba(60,185,195,.2);border-radius:7px;background:rgba(5,31,44,.72)}
+.student-report-table tbody tr{transition:background .18s ease,box-shadow .18s ease}
+.student-report-table tbody tr:hover{background:rgba(17,113,126,.2)}
+.student-report-table tbody tr.selected{background:rgba(20,205,190,.16)!important;box-shadow:inset 3px 0 0 #42e5d0}
+.student-detail{min-height:142px;transition:opacity .18s ease,transform .18s ease;transform-origin:top center}
+.student-detail.detail-enter{animation:studentDetailIn .24s ease both}
+.student-step-card{transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.student-step-card:hover{transform:translateY(-2px);border-color:rgba(76,220,205,.42);background:rgba(10,60,72,.72)}
+@keyframes studentDetailIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
 .student-detail h3{margin:0 0 10px;color:#d9fbff;font-size:13px}
+.student-detail-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.student-detail-title h3{margin:0}
+.student-detail-total{color:#65efd0;font-size:14px;font-variant-numeric:tabular-nums}
+.student-detail-meta{margin-top:10px;color:#729eaa;font-size:10px}
+
 .student-detail-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .student-step-card{padding:10px 8px;border:1px solid rgba(76,160,174,.17);border-radius:6px;background:rgba(10,46,59,.58)}
 .student-step-card b{display:block;font-size:10px;color:#b9e5e9}
@@ -3141,19 +3155,26 @@ function renderStudentReport(){
  }
 }
 function openStudentDetail(studentId){
- const record=studentRecords.get(String(studentId)),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
- selectedStudentId=String(studentId);
+ const key=String(studentId),record=studentRecords.get(key),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
+ const isNewSelection=selectedStudentId!==key;
+ selectedStudentId=key;
  document.querySelectorAll('#studentReportContent tr[data-student-key]').forEach(row=>{
    row.classList.toggle('selected',row.getAttribute('data-student-key')===selectedStudentId);
+   row.setAttribute('aria-selected',row.getAttribute('data-student-key')===selectedStudentId?'true':'false');
  });
  const score=studentScore(record),done=studentStepDefs.every(st=>!!record.steps[st.key]);
- let html='<h3>'+escapeStudentHtml(record.name)+' · 学号 '+escapeStudentHtml(record.studentId)+' · '+(done?'总分 '+score+' 分':'测试进行中')+'</h3><div class="student-detail-grid">';
+ let html='<div class="student-detail-title"><h3>'+escapeStudentHtml(record.name)+' · 学号 '+escapeStudentHtml(record.studentId)+'</h3><strong class="student-detail-total">'+(done?score+' 分':'测试进行中')+'</strong></div><div class="student-detail-grid">';
  studentStepDefs.forEach(st=>{
    const result=record.steps[st.key];
    html+='<div class="student-step-card"><b>'+st.label+'（20分）</b><span class="'+(result?(result.passed?'student-pass':'student-fail'):'student-pending')+'">'+(result?(result.passed?'通过':'未通过'):'待检测')+'</span><small>'+escapeStudentHtml(result?result.detail:'等待设备上报')+'</small></div>';
  });
- html+='</div><div style="margin-top:10px;color:#729eaa;font-size:10px">设备：'+escapeStudentHtml(record.device)+'　首次记录：'+escapeStudentHtml(record.firstAt)+'　最近记录：'+escapeStudentHtml(record.lastAt)+'</div>';
+ html+='</div><div class="student-detail-meta">设备：'+escapeStudentHtml(record.device)+'　首次记录：'+escapeStudentHtml(record.firstAt)+'　最近记录：'+escapeStudentHtml(record.lastAt)+'</div>';
  panel.innerHTML=html;
+ if(isNewSelection){
+   panel.classList.remove('detail-enter');
+   void panel.offsetWidth;
+   panel.classList.add('detail-enter');
+ }
 }
 renderStudentOverview();
 
