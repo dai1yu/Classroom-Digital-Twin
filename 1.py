@@ -3007,7 +3007,8 @@ function renderStudentOverview(){
  set('studentPassRate',completed.length?String(Math.round(passed.length/completed.length*100)):'--');
 }
 function studentScore(record){
- return studentStepDefs.reduce((sum,st)=>sum+(record.steps[st.key]&&record.steps[st.key].passed?st.score:0),0);
+ const steps=record&&record.steps&&typeof record.steps==='object'?record.steps:{};
+ return studentStepDefs.reduce((sum,st)=>sum+(steps[st.key]&&steps[st.key].passed?st.score:0),0);
 }
 function receiveStudentOperation(payload){
  if(!studentTaskActive)return;
@@ -3073,6 +3074,8 @@ function closeStudentConnect(event){
  if(!event||event.target.id==='studentConnectMask')document.getElementById('studentConnectMask').classList.remove('show');
 }
 function openStudentReport(){
+ const mask=document.getElementById('studentReportMask');
+ if(!mask){toast('成绩报告窗口未加载，请刷新页面后重试');return;}
  if(!studentTaskActive){
   if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生'){
    toast('等待老师下发实训任务');
@@ -3081,11 +3084,21 @@ function openStudentReport(){
   }
   return;
  }
- renderStudentReport();
- document.getElementById('studentReportMask').classList.add('show');
+ try{
+  renderStudentReport();
+  mask.classList.add('show');
+  mask.setAttribute('aria-hidden','false');
+ }catch(err){
+  console.error('打开学生成绩报告失败：',err);
+  toast('成绩报告加载失败，请检查学生检测记录后重试');
+ }
 }
 function closeStudentReport(event){
- if(!event||event.target.id==='studentReportMask')document.getElementById('studentReportMask').classList.remove('show');
+ const mask=document.getElementById('studentReportMask');
+ if(!mask)return;
+ if(event && event.target!==mask)return;
+ mask.classList.remove('show');
+ mask.setAttribute('aria-hidden','true');
 }
 function renderStudentReport(){
  const body=document.getElementById('studentReportContent');if(!body)return;
@@ -3115,7 +3128,10 @@ function renderStudentReport(){
    html+='</tbody></table></div><div class="student-detail" id="studentDetailPanel"><div class="student-empty">点击上方学生记录，查看五个实训环节的逐项检测结果。</div></div>';
  }
  body.innerHTML=html;
- body.querySelectorAll('tr[data-student-key]').forEach(row=>row.addEventListener('click',function(){openStudentDetail(this.getAttribute('data-student-key'));}));
+ body.querySelectorAll('tr[data-student-key]').forEach(row=>row.addEventListener('click',function(event){
+   if(event){event.preventDefault();event.stopPropagation();}
+   openStudentDetail(this.getAttribute('data-student-key'));
+ }));
 }
 function openStudentDetail(studentId){
  const record=studentRecords.get(studentId),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
