@@ -726,6 +726,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .student-report-head p,.student-connect-head p{margin:5px 0 0;color:#7faeb9;font-size:10px}
 .student-report-close{width:34px;height:34px;border:1px solid rgba(150,207,218,.22);border-radius:7px;background:#102d3d;color:#bceaf0;cursor:pointer}
 .student-report-content{padding:18px 22px 22px}
+.student-report-table tbody tr{cursor:pointer}.student-report-table tbody tr.selected{background:rgba(20,205,190,.18)!important;outline:1px solid rgba(44,224,211,.42)}
 .student-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
 .student-kpi{padding:12px;border:1px solid rgba(64,177,190,.2);border-radius:7px;background:rgba(7,40,54,.65)}
 .student-kpi small{display:block;color:#7daeb8;font-size:10px}
@@ -2933,7 +2934,7 @@ function dispatchTask(){
 }
 
 /* ===== 学生真实操作检测逻辑：只接收真实网关推送，不生成演示成绩 ===== */
-let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='';
+let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='',selectedStudentId='';
 const studentStepDefs=[
   {key:'safety_check',label:'安全检查',aliases:['安全检查','安全确认','safety','safety_check'],score:20},
   {key:'clamping',label:'工件装夹',aliases:['工件装夹','装夹','clamping','workpiece_clamping'],score:20},
@@ -3132,9 +3133,19 @@ function renderStudentReport(){
    if(event){event.preventDefault();event.stopPropagation();}
    openStudentDetail(this.getAttribute('data-student-key'));
  }));
+ // 实时设备上报会重绘成绩表；保留当前选中学生并恢复其逐项得分详情。
+ if(selectedStudentId && studentRecords.has(selectedStudentId)){
+   openStudentDetail(selectedStudentId);
+ }else{
+   selectedStudentId='';
+ }
 }
 function openStudentDetail(studentId){
- const record=studentRecords.get(studentId),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
+ const record=studentRecords.get(String(studentId)),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
+ selectedStudentId=String(studentId);
+ document.querySelectorAll('#studentReportContent tr[data-student-key]').forEach(row=>{
+   row.classList.toggle('selected',row.getAttribute('data-student-key')===selectedStudentId);
+ });
  const score=studentScore(record),done=studentStepDefs.every(st=>!!record.steps[st.key]);
  let html='<h3>'+escapeStudentHtml(record.name)+' · 学号 '+escapeStudentHtml(record.studentId)+' · '+(done?'总分 '+score+' 分':'测试进行中')+'</h3><div class="student-detail-grid">';
  studentStepDefs.forEach(st=>{
