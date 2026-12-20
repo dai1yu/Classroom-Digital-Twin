@@ -3053,9 +3053,15 @@ function applySharedRuntimeState(payload){
 
 
 function loadClassroomSharedState(){
- [classroomDeviceSyncKey,classroomStudentSyncKey,classroomRuntimeSyncKey,classroomSyncKey].forEach(function(key){
+ [classroomDeviceSyncKey,classroomStudentSyncKey,classroomRuntimeSyncKey].forEach(function(key){
   try{var raw=localStorage.getItem(key);if(raw)handleClassroomSyncMessage(JSON.parse(raw));}catch(e){}
  });
+ // 仅在新版本的独立状态键都不存在时，才读取旧版单键数据，避免旧数据覆盖新状态。
+ try{
+  if(!localStorage.getItem(classroomDeviceSyncKey)&&!localStorage.getItem(classroomStudentSyncKey)&&!localStorage.getItem(classroomRuntimeSyncKey)){
+   var legacy=localStorage.getItem(classroomSyncKey);if(legacy)handleClassroomSyncMessage(JSON.parse(legacy));
+  }
+ }catch(e){}
 }
 window.addEventListener('storage',function(event){
  if(!event.newValue||![classroomDeviceSyncKey,classroomStudentSyncKey,classroomRuntimeSyncKey,classroomSyncKey].includes(event.key))return;
@@ -4704,11 +4710,10 @@ window.applyDigitalTwinRole=function(role){
  var connectBtn=document.getElementById('studentConnectBtn');
  if(connectBtn)connectBtn.style.display=teacher?'inline-flex':'none';
  document.body.setAttribute('data-login-role',teacher?'teacher':'student');
+ // 教师和学生登录时都先恢复共享任务、成绩及运行状态；教师随后按原有要求重置设备初始演示状态。
+ loadClassroomSharedState();
  if(teacher){
-  // 教师每次登录都将设备面板恢复到页面原始演示状态，并同步给学生端。
   resetDevicesToOriginalState();
- }else{
-  loadClassroomSharedState();
  }
  if(window.renderTeacherResources)window.renderTeacherResources();
 };
