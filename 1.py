@@ -2648,11 +2648,14 @@ function applySharedDeviceStates(states){
  applyingSharedDeviceState=false;
 }
 function resetDevicesToOriginalState(){
+ // 教师重新进入平台时恢复演示初始状态：04号机床必须重新待检查，不能沿用上一次浏览器缓存的已通过状态。
+ device04Ready=false;
+ try{localStorage.setItem(device04ReadyStorageKey,'false');}catch(e){}
  const original=[
   {id:'1',state:'running',label:'运行中'},
   {id:'2',state:'running',label:'运行中'},
   {id:'3',state:'ready',label:'正常·待运行'},
-  {id:'4',state:device04Ready?'ready':'inspect',label:device04Ready?'正常·待运行':'待检查'},
+  {id:'4',state:'inspect',label:'待检查'},
   {id:'5',state:'ready',label:'正常·待运行'},
   {id:'6',state:'ready',label:'正常·待运行'},
   {id:'7',state:'ready',label:'正常·待运行'}
