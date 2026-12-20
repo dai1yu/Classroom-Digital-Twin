@@ -726,6 +726,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .student-report-head p,.student-connect-head p{margin:5px 0 0;color:#7faeb9;font-size:10px}
 .student-report-close{width:34px;height:34px;border:1px solid rgba(150,207,218,.22);border-radius:7px;background:#102d3d;color:#bceaf0;cursor:pointer}
 .student-report-content{padding:18px 22px 22px}
+.student-report-table tbody tr{cursor:pointer}.student-report-table tbody tr.selected{background:rgba(20,205,190,.18)!important;outline:1px solid rgba(44,224,211,.42)}
 .student-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
 .student-kpi{padding:12px;border:1px solid rgba(64,177,190,.2);border-radius:7px;background:rgba(7,40,54,.65)}
 .student-kpi small{display:block;color:#7daeb8;font-size:10px}
@@ -744,7 +745,21 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .student-pass{color:#59e3b7!important}.student-fail{color:#ff8994!important}.student-pending{color:#f4c36e!important}
 .student-empty{padding:28px 14px;text-align:center;color:#759eaa;font-size:12px;line-height:1.9}
 .student-detail{margin-top:14px;padding:14px;border:1px solid rgba(60,185,195,.2);border-radius:7px;background:rgba(5,31,44,.72)}
+.student-report-table tbody tr{transition:background .18s ease,box-shadow .18s ease}
+.student-report-table tbody tr:hover{background:rgba(17,113,126,.2)}
+.student-report-table tbody tr.selected{background:rgba(20,205,190,.16)!important;box-shadow:inset 3px 0 0 #42e5d0}
+.student-detail{min-height:142px;transition:opacity .18s ease,transform .18s ease;transform-origin:top center}
+.student-detail.detail-enter{animation:studentDetailIn .24s ease both}
+.student-step-card{transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.student-step-card:hover{transform:translateY(-2px);border-color:rgba(76,220,205,.42);background:rgba(10,60,72,.72)}
+@keyframes studentDetailIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
 .student-detail h3{margin:0 0 10px;color:#d9fbff;font-size:13px}
+.student-detail-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.student-detail-title h3{margin:0}
+.student-detail-total{color:#65efd0;font-size:14px;font-variant-numeric:tabular-nums}
+.student-detail-meta{margin-top:10px;color:#729eaa;font-size:10px}
+
 .student-detail-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .student-step-card{padding:10px 8px;border:1px solid rgba(76,160,174,.17);border-radius:6px;background:rgba(10,46,59,.58)}
 .student-step-card b{display:block;font-size:10px;color:#b9e5e9}
@@ -2933,7 +2948,7 @@ function dispatchTask(){
 }
 
 /* ===== 学生真实操作检测逻辑：只接收真实网关推送，不生成演示成绩 ===== */
-let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='';
+let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='',selectedStudentId='';
 const studentStepDefs=[
   {key:'safety_check',label:'安全检查',aliases:['安全检查','安全确认','safety','safety_check'],score:20},
   {key:'clamping',label:'工件装夹',aliases:['工件装夹','装夹','clamping','workpiece_clamping'],score:20},
@@ -2957,7 +2972,7 @@ function applySharedStudentState(payload){
  renderStudentOverview();
  const subtitle=document.getElementById('studentReportSubtitle');
  if(subtitle)subtitle.textContent=studentTaskActive?'当前任务 #'+studentTaskId+' · 教师已开启检测数据接入':'等待教师下发实训任务';
- if(document.getElementById('studentReportMask')&&document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+ if(document.getElementById('studentReportMask')&&document.getElementById('studentReportMask').classList.contains('show'))refreshStudentReportLive();
 }
 function handleClassroomSyncMessage(payload){
  if(!payload)return;
@@ -3007,7 +3022,8 @@ function renderStudentOverview(){
  set('studentPassRate',completed.length?String(Math.round(passed.length/completed.length*100)):'--');
 }
 function studentScore(record){
- return studentStepDefs.reduce((sum,st)=>sum+(record.steps[st.key]&&record.steps[st.key].passed?st.score:0),0);
+ const steps=record&&record.steps&&typeof record.steps==='object'?record.steps:{};
+ return studentStepDefs.reduce((sum,st)=>sum+(steps[st.key]&&steps[st.key].passed?st.score:0),0);
 }
 function receiveStudentOperation(payload){
  if(!studentTaskActive)return;
@@ -3036,7 +3052,7 @@ function receiveStudentOperation(payload){
  if(studentStepDefs.every(st=>!!record.steps[st.key])&&!record.completedAt)record.completedAt=now;
  renderStudentOverview();
  publishSharedStudentState();
- if(document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+ if(document.getElementById('studentReportMask').classList.contains('show'))refreshStudentReportLive(record);
 }
 function handleStudentSocketMessage(raw){
  let data;
@@ -3073,6 +3089,8 @@ function closeStudentConnect(event){
  if(!event||event.target.id==='studentConnectMask')document.getElementById('studentConnectMask').classList.remove('show');
 }
 function openStudentReport(){
+ const mask=document.getElementById('studentReportMask');
+ if(!mask){toast('成绩报告窗口未加载，请刷新页面后重试');return;}
  if(!studentTaskActive){
   if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生'){
    toast('等待老师下发实训任务');
@@ -3081,11 +3099,21 @@ function openStudentReport(){
   }
   return;
  }
- renderStudentReport();
- document.getElementById('studentReportMask').classList.add('show');
+ try{
+  renderStudentReport();
+  mask.classList.add('show');
+  mask.setAttribute('aria-hidden','false');
+ }catch(err){
+  console.error('打开学生成绩报告失败：',err);
+  toast('成绩报告加载失败，请检查学生检测记录后重试');
+ }
 }
 function closeStudentReport(event){
- if(!event||event.target.id==='studentReportMask')document.getElementById('studentReportMask').classList.remove('show');
+ const mask=document.getElementById('studentReportMask');
+ if(!mask)return;
+ if(event && event.target!==mask)return;
+ mask.classList.remove('show');
+ mask.setAttribute('aria-hidden','true');
 }
 function renderStudentReport(){
  const body=document.getElementById('studentReportContent');if(!body)return;
@@ -3115,18 +3143,73 @@ function renderStudentReport(){
    html+='</tbody></table></div><div class="student-detail" id="studentDetailPanel"><div class="student-empty">点击上方学生记录，查看五个实训环节的逐项检测结果。</div></div>';
  }
  body.innerHTML=html;
- body.querySelectorAll('tr[data-student-key]').forEach(row=>row.addEventListener('click',function(){openStudentDetail(this.getAttribute('data-student-key'));}));
+ body.querySelectorAll('tr[data-student-key]').forEach(row=>row.addEventListener('click',function(event){
+   if(event){event.preventDefault();event.stopPropagation();}
+   openStudentDetail(this.getAttribute('data-student-key'));
+ }));
+ // 实时设备上报会重绘成绩表；保留当前选中学生并恢复其逐项得分详情。
+ if(selectedStudentId && studentRecords.has(selectedStudentId)){
+   openStudentDetail(selectedStudentId);
+ }else{
+   selectedStudentId='';
+ }
+}
+function refreshStudentReportLive(changedRecord){
+ const mask=document.getElementById('studentReportMask');
+ if(!mask||!mask.classList.contains('show'))return;
+ const body=document.getElementById('studentReportContent');
+ if(!body)return;
+ const rows=Array.from(studentRecords.values());
+ const visibleRows=Array.from(body.querySelectorAll('tr[data-student-key]'));
+ const rowKeys=new Set(visibleRows.map(row=>row.getAttribute('data-student-key')));
+ if(rows.some(record=>!rowKeys.has(String(record.studentId)))||!body.querySelector('.student-report-table')){
+  renderStudentReport();return;
+ }
+ const completed=rows.filter(record=>studentStepDefs.every(st=>!!record.steps[st.key]));
+ const passed=completed.filter(record=>studentScore(record)>=60);
+ const average=completed.length?Math.round(completed.reduce((sum,record)=>sum+studentScore(record),0)/completed.length):'--';
+ const kpis=body.querySelectorAll('.student-kpi strong');
+ if(kpis.length>=4){
+  kpis[0].textContent=String(rows.length);
+  kpis[1].textContent=String(completed.length);
+  kpis[2].textContent=String(average);
+  kpis[3].textContent=completed.length?Math.round(passed.length/completed.length*100)+'%':'--';
+ }
+ const targets=changedRecord?[changedRecord]:rows;
+ targets.forEach(record=>{
+  const row=visibleRows.find(item=>item.getAttribute('data-student-key')===String(record.studentId));
+  if(!row)return;
+  const count=studentStepDefs.filter(st=>!!record.steps[st.key]).length;
+  const done=count===studentStepDefs.length,score=studentScore(record);
+  row.cells[3].textContent=count+'/5';
+  row.cells[4].textContent=done?String(score):'--';
+  row.cells[5].textContent=done?(score>=60?'合格':'未合格'):'进行中';
+  row.cells[5].className=done?(score>=60?'student-pass':'student-fail'):'student-pending';
+  row.cells[6].textContent=String(record.lastAt||'');
+ });
+ if(selectedStudentId&&studentRecords.has(selectedStudentId))openStudentDetail(selectedStudentId);
 }
 function openStudentDetail(studentId){
- const record=studentRecords.get(studentId),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
+ const key=String(studentId),record=studentRecords.get(key),panel=document.getElementById('studentDetailPanel');if(!record||!panel)return;
+ const isNewSelection=selectedStudentId!==key;
+ selectedStudentId=key;
+ document.querySelectorAll('#studentReportContent tr[data-student-key]').forEach(row=>{
+   row.classList.toggle('selected',row.getAttribute('data-student-key')===selectedStudentId);
+   row.setAttribute('aria-selected',row.getAttribute('data-student-key')===selectedStudentId?'true':'false');
+ });
  const score=studentScore(record),done=studentStepDefs.every(st=>!!record.steps[st.key]);
- let html='<h3>'+escapeStudentHtml(record.name)+' · 学号 '+escapeStudentHtml(record.studentId)+' · '+(done?'总分 '+score+' 分':'测试进行中')+'</h3><div class="student-detail-grid">';
+ let html='<div class="student-detail-title"><h3>'+escapeStudentHtml(record.name)+' · 学号 '+escapeStudentHtml(record.studentId)+'</h3><strong class="student-detail-total">'+(done?score+' 分':'测试进行中')+'</strong></div><div class="student-detail-grid">';
  studentStepDefs.forEach(st=>{
    const result=record.steps[st.key];
    html+='<div class="student-step-card"><b>'+st.label+'（20分）</b><span class="'+(result?(result.passed?'student-pass':'student-fail'):'student-pending')+'">'+(result?(result.passed?'通过':'未通过'):'待检测')+'</span><small>'+escapeStudentHtml(result?result.detail:'等待设备上报')+'</small></div>';
  });
- html+='</div><div style="margin-top:10px;color:#729eaa;font-size:10px">设备：'+escapeStudentHtml(record.device)+'　首次记录：'+escapeStudentHtml(record.firstAt)+'　最近记录：'+escapeStudentHtml(record.lastAt)+'</div>';
+ html+='</div><div class="student-detail-meta">设备：'+escapeStudentHtml(record.device)+'　首次记录：'+escapeStudentHtml(record.firstAt)+'　最近记录：'+escapeStudentHtml(record.lastAt)+'</div>';
  panel.innerHTML=html;
+ if(isNewSelection){
+   panel.classList.remove('detail-enter');
+   void panel.offsetWidth;
+   panel.classList.add('detail-enter');
+ }
 }
 renderStudentOverview();
 
