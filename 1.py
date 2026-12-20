@@ -772,6 +772,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .student-connect-actions button{padding:9px 15px;border:1px solid rgba(62,205,207,.4);border-radius:5px;background:rgba(8,105,119,.3);color:#cfffff;cursor:pointer}
 .student-connect-actions button.primary{background:linear-gradient(120deg,#117e88,#0c5367);border-color:#24cbd1}
 .student-report-open{border:1px solid rgba(65,224,181,.5)!important;background:rgba(18,112,89,.25)!important;color:#b8ffe8!important}
+.student-practical-entry{border:1px solid rgba(57,232,187,.75)!important;background:linear-gradient(110deg,rgba(8,133,111,.42),rgba(4,70,83,.72))!important;color:#caffef!important;font-weight:700;box-shadow:0 0 12px rgba(28,220,180,.12)}
+.student-practical-entry:hover{background:rgba(8,155,126,.55)!important;box-shadow:0 0 16px rgba(28,220,180,.28)}
 @media(max-width:900px){.student-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.student-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{grid-template-columns:repeat(4,minmax(0,1fr))!important;height:auto!important}.student-report-mask,.student-connect-mask{padding:7px}.student-report-window,.student-connect-window{max-height:98vh}}
 
 
@@ -975,6 +977,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
   <button class="action" onclick="resetCameraView()">◎ 视角复位</button>
   <button class="action student-report-open" onclick="openStudentReport()">▤ 成绩总览 / 详细报告</button>
   <button class="action teacher-only-action" id="studentConnectBtn" onclick="openStudentConnect()">⌁ 检测数据接入（教师）</button>
+  <button class="action student-practical-entry" id="studentPracticalEntryBtn" style="display:none" onclick="startStudentPracticalTraining()">▶ 学生实操训练</button>
   <button class="action role-disabled" id="dispatchTaskBtn" aria-disabled="true" title="请教师登录后下发任务" onclick="dispatchTask()">⇧ 实训任务下发（教师）</button>
 </div>
 <div class="bottom">
@@ -2178,6 +2181,14 @@ function toggleToolBeep(){
     try{const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx){toolAudioContext=toolAudioContext||new Ctx();toolAudioContext.resume();}}catch(e){}
     toast('对刀触发蜂鸣提示已开启');
   }else toast('蜂鸣提示已关闭');
+}
+function startStudentPracticalTraining(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='学生'){toast('该入口仅供学生账号使用');return;}
+ if(!studentTaskActive){toast('等待老师下发实训任务，请老师先点击“实训任务下发”');return;}
+ if(!window.openCncSim){toast('数控加工操作台尚未加载，请刷新页面后重试');return;}
+ // 复用原有数控加工三维仿真与CNC操作面板，不创建替代页面。
+ window.openCncSim();
+ toast('已进入数控加工实操台，请按教师下发的任务进行操作');
 }
 function openToolDemoPage(){
  // 数控加工 → 进入仿真操作台（左侧机床可点外壳，右侧真实 CNC 面板）
@@ -4647,6 +4658,8 @@ window.applyDigitalTwinRole=function(role){
   dispatch.textContent=teacher?'⇧ 实训任务下发':'⇧ 实训任务下发（仅教师）';
  }
  if(update)update.style.display=teacher?'inline-block':'none';
+ var practicalBtn=document.getElementById('studentPracticalEntryBtn');
+ if(practicalBtn)practicalBtn.style.display=teacher?'none':'inline-flex';
  var connectBtn=document.getElementById('studentConnectBtn');
  if(connectBtn)connectBtn.style.display=teacher?'inline-flex':'none';
  document.body.setAttribute('data-login-role',teacher?'teacher':'student');
