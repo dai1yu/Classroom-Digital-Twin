@@ -2591,7 +2591,10 @@ function resetCncMachining(){
 }
 
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),1900);}
-let device04Ready=false,device04Checking=false,device04Timer=null;
+const device04ReadyStorageKey='dt_device04_check_passed_v1';
+let device04Ready=false;
+try{device04Ready=localStorage.getItem(device04ReadyStorageKey)==='true';}catch(e){}
+let device04Checking=false,device04Timer=null;
 function toggleEquipmentList(){
   const list=document.getElementById('equipmentList');
   const toggle=document.getElementById('equipmentToggle');
@@ -2649,7 +2652,7 @@ function resetDevicesToOriginalState(){
   {id:'1',state:'running',label:'运行中'},
   {id:'2',state:'running',label:'运行中'},
   {id:'3',state:'ready',label:'正常·待运行'},
-  {id:'4',state:'inspect',label:'待检查'},
+  {id:'4',state:device04Ready?'ready':'inspect',label:device04Ready?'正常·待运行':'待检查'},
   {id:'5',state:'ready',label:'正常·待运行'},
   {id:'6',state:'ready',label:'正常·待运行'},
   {id:'7',state:'ready',label:'正常·待运行'}
@@ -2678,6 +2681,8 @@ function setDeviceState(device,state,label){
 setToolSetterState('green','绿灯：刀尖靠近但未触碰对刀面，处于安全接近区间。');
 }
 function updateDevice04Ready(){
+  device04Ready=true;
+  try{localStorage.setItem(device04ReadyStorageKey,'true');}catch(e){}
   const device=document.getElementById('device04');
   if(!device)return;
   setDeviceState(device,'ready','正常·待运行');
@@ -2726,7 +2731,7 @@ function runDevice04Check(){
       index++;
       device04Timer=setTimeout(advance,650);
     }else{
-      device04Checking=false;device04Ready=true;updateDevice04Ready();
+      device04Checking=false;updateDevice04Ready();
       const title=document.getElementById('diagnosticTitle');
       if(title){title.textContent='检测完成 · 设备状态正常';title.previousElementSibling?.classList.add('done');}
       const hint=document.querySelector('#modalBody .video-hint');
@@ -2924,7 +2929,19 @@ function closeVideoDemo(e){
 
 function closePanel(e){if(!e||e.target.id==='modalMask')document.getElementById('modalMask').classList.remove('show');}
 function resetCameraView(){window.dispatchEvent(new Event('reset-twin-camera'));toast('三维视角已复位');}
-function toggleAlarm(){alarmOn=!alarmOn;document.getElementById('alarmBtn').classList.toggle('active',alarmOn);toast(alarmOn?'已展开设备告警：工位04状态待确认':'设备告警提示已收起');}
+function toggleAlarm(){
+ alarmOn=!alarmOn;
+ const button=document.getElementById('alarmBtn');
+ if(button)button.classList.toggle('active',alarmOn);
+ const device=document.getElementById('device04');
+ const needsCheck=!!(device&&device.classList.contains('inspect'));
+ if(!alarmOn){toast('设备告警提示已收起');return;}
+ if(needsCheck){
+  toast('设备告警：04号实训台待检查，请点击设备04完成自检');
+ }else{
+  toast('设备告警：当前没有待处理的04号设备告警');
+ }
+}
 function runPatrol(){patrolOn=!patrolOn;document.getElementById('patrolBtn').classList.toggle('active',patrolOn);window.dispatchEvent(new CustomEvent('twin-patrol',{detail:patrolOn}));toast(patrolOn?'一键巡检已启动，巡检人员开始移动':'巡检结束，人员返回待命位置');}
 let dispatchInProgress=false;
 function dispatchTask(){
