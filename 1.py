@@ -3134,6 +3134,34 @@ function renderStudentOverview(){
  set('studentAverage',avg===null?'--':String(avg));
  set('studentPassRate',completed.length?String(Math.round(passed.length/completed.length*100)):'--');
 }
+function openStudentPracticalPanel(){const p=document.getElementById('studentPracticalPanel');if(p)p.style.display='block';refreshStudentPracticalPanel();}
+function closeStudentPracticalPanel(){const p=document.getElementById('studentPracticalPanel');if(p)p.style.display='none';}
+function getCurrentStudentPracticalRecord(){
+ const list=Array.from(pendingPracticalRecords.entries()).filter(([k,r])=>String(r.taskId||studentTaskId)===String(studentTaskId));
+ list.sort((a,b)=>String(b[1].lastAt||'').localeCompare(String(a[1].lastAt||'')));
+ return list.length?{key:list[0][0],record:list[0][1]}:null;
+}
+function refreshStudentPracticalPanel(){
+ const meta=document.getElementById('studentPracticalTaskMeta'),body=document.getElementById('studentPracticalSteps');if(!body)return;
+ const cur=getCurrentStudentPracticalRecord();
+ if(meta)meta.textContent='当前任务：'+(studentTaskId||'未下发')+' · '+(cur?'设备：'+(cur.record.device||'--'):'尚未收到设备操作记录');
+ const tips=['检查急停、安全门、安全互锁及机床报警状态。','确认工件放置、定位正确并可靠夹紧。','选择正确刀具，完成对刀及工件坐标确认。','检查加工程序、坐标系、刀具号及关键指令。','运行加工并检查加工结果、尺寸及异常报警。'];
+ let html='';
+ studentStepDefs.forEach((st,i)=>{
+  const r=cur&&cur.record.steps?cur.record.steps[st.key]:null;
+  const status=r?(r.passed?'通过':'未通过'):'待检测',color=r?(r.passed?'#13764d':'#b42318'):'#7b8790';
+  html+='<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #dce7ed"><div style="flex:1"><b>'+(i+1)+'. '+st.label+'（20分）</b><div style="font-size:11px;color:#607887;margin-top:4px">'+tips[i]+'</div>'+(r?'<small>'+escapeStudentHtml(r.detail||'设备已上报')+'</small>':'')+'</div><b style="color:'+color+'">'+status+'</b></div>';
+ });
+ const n=cur?studentStepDefs.filter(st=>cur.record.steps&&cur.record.steps[st.key]).length:0;
+ html+='<b style="display:block;padding-top:10px;font-size:12px">设备已检测：'+n+'/5 项'+(cur&&practicalRecordComplete(cur.record)?' · 可以提交':' · 尚未完成')+'</b>';
+ body.innerHTML=html;
+}
+function submitStudentPracticalNow(){
+ const cur=getCurrentStudentPracticalRecord();
+ if(!cur){toast('尚未收到实操记录，请先完成操作并确认教师端已连接设备网关');return;}
+ if(!practicalRecordComplete(cur.record)){toast('还缺少：'+studentStepDefs.filter(st=>!cur.record.steps||!cur.record.steps[st.key]).map(st=>st.label).join('、'));return;}
+ studentIdSubmitKey=cur.key;openStudentIdSubmit(cur.key,cur.record);
+}
 function studentScore(record){
  const steps=record&&record.steps&&typeof record.steps==='object'?record.steps:{};
  return studentStepDefs.reduce((sum,st)=>sum+(steps[st.key]&&steps[st.key].passed?st.score:0),0);
@@ -3209,6 +3237,7 @@ function receiveStudentOperation(payload){
    pending.lastAt=now;
    if(practicalRecordComplete(pending)&&!pending.completedAt)pending.completedAt=now;
    publishSharedStudentState();
+   refreshStudentPracticalPanel();
    if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生')maybePromptStudentId();
    return;
  }
@@ -3224,6 +3253,7 @@ function receiveStudentOperation(payload){
  if(studentStepDefs.every(st=>!!record.steps[st.key])&&!record.completedAt)record.completedAt=now;
  renderStudentOverview();
  publishSharedStudentState();
+ refreshStudentPracticalPanel();
  const reportMask=document.getElementById('studentReportMask');if(reportMask&&reportMask.classList.contains('show'))refreshStudentReportLive(record);
 }
 function handleStudentSocketMessage(raw){
@@ -3568,6 +3598,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       <span class="cnc-chip" id="cncModeChip">手轮</span>
       <span class="cnc-cno">CNO</span>
       <div class="cnc-tabs">
+        <button type="button" class="cnc-tab" onclick="openStudentPracticalPanel()">学生实训 / 自检</button>
         <button class="cnc-tab active" data-tab="program">加工</button>
         <button class="cnc-tab" data-tab="set">设置</button>
         <button class="cnc-tab" data-tab="program2">程序</button>
@@ -3652,6 +3683,13 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
         </div>
         <div class="cnc-console-bar" id="cncAlarmBar">状态：待机</div>
       </div>
+    </div>
+    <div id="studentPracticalPanel" style="display:none;position:absolute;z-index:30;top:38px;left:12px;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow:auto;background:#f7fbff;border:1px solid #6b9fba;border-radius:10px;box-shadow:0 12px 40px #17384c55;padding:16px;color:#18384b">
+      <div style="display:flex;justify-content:space-between"><b>学生实操任务与自我检测</b><button onclick="closeStudentPracticalPanel()">关闭</button></div>
+      <div id="studentPracticalTaskMeta" style="margin:12px 0;padding:9px;background:#eaf3f8">读取当前任务…</div>
+      <div id="studentPracticalSteps"></div>
+      <div style="display:flex;gap:8px;margin-top:12px"><button onclick="refreshStudentPracticalPanel()">刷新自检状态</button><button onclick="submitStudentPracticalNow()">提交实操记录</button></div>
+      <p style="font-size:11px;line-height:1.7;color:#526b7a">按提示在数控面板中完成操作。检测结果以真实设备网关上报为准，不可手动勾选代替设备记录。教师端必须先连接设备 WebSocket 网关；五项记录齐全后才能输入学号并计分。</p>
     </div>
     <!-- 点击机床操作面板后出现的快捷操作卡 -->
     <div class="cnc-quick" id="cncQuick">
