@@ -2939,7 +2939,7 @@ function toggleAlarm(){
  if(needsCheck){
   toast('设备告警：04号实训台待检查，请点击设备04完成自检');
  }else{
-  toast('设备告警：当前没有待处理的04号设备告警');
+  toast('设备状态正常，没有设备异常');
  }
 }
 function runPatrol(){patrolOn=!patrolOn;document.getElementById('patrolBtn').classList.toggle('active',patrolOn);window.dispatchEvent(new CustomEvent('twin-patrol',{detail:patrolOn}));toast(patrolOn?'一键巡检已启动，巡检人员开始移动':'巡检结束，人员返回待命位置');}
