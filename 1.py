@@ -3113,6 +3113,22 @@ function startStudentAssessmentTask(){
  if(subtitle)subtitle.textContent='当前任务 #'+studentTaskId+' · 正在接收真实设备操作记录';
  toast('真实操作检测已开启，等待真实设备数据上报');
 }
+window.addEventListener('cnc-sim-training-evidence',function(ev){
+ const d=ev&&ev.detail;if(!d||!studentTaskActive||!window.digitalTwinUser||window.digitalTwinUser.role!=='学生')return;
+ const u=window.digitalTwinUser||{};
+ const identity=String(u.studentId||u.student_id||u.studentNo||u.student_no||u.username||u.account||'').trim();
+ const deviceId='CNC-SIM-'+(identity||'STUDENT-SESSION');
+ const key=getPracticalRecordKey(studentTaskId,deviceId),now=new Date().toISOString();
+ let rec=pendingPracticalRecords.get(key);
+ if(!rec){rec={studentId:'',name:'待学生绑定学号',device:deviceId,taskId:studentTaskId,source:'simulation',steps:{},evidence:[],firstAt:now,lastAt:now};pendingPracticalRecords.set(key,rec);}
+ if(!Array.isArray(rec.evidence))rec.evidence=[];
+ rec.evidence.push({action:String(d.action||''),detail:String(d.detail||''),timestamp:now,source:'simulation'});
+ rec.steps[d.step]={passed:!!d.passed,detail:String(d.detail||'数控仿真操作事件已记录'),timestamp:now,source:'simulation'};
+ rec.lastAt=now;
+ if(practicalRecordComplete(rec)&&!rec.completedAt)rec.completedAt=now;
+ publishSharedStudentState();refreshStudentPracticalPanel();
+ if(practicalRecordComplete(rec))maybePromptStudentId();
+});
 function normalizeStudentStep(value){
  const v=String(value||'').trim().toLowerCase();
  for(const step of studentStepDefs){if(step.aliases.some(a=>String(a).toLowerCase()===v))return step.key;}
@@ -3615,6 +3631,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
         <div class="cnc-stage-state" id="cncStageState">防护门：关闭　主轴：停止</div>
         <div class="cnc-stage-tools">
           <button class="cnc-stage-btn" id="cncDoorBtn">开防护门</button>
+          <button class="cnc-stage-btn" id="cncClampBtn">夹紧工件</button>
           <button class="cnc-stage-btn" id="cncGuardBtn">隐藏外罩</button>
           <button class="cnc-stage-btn" id="cncPinBtn">视角复位</button>
         </div>
@@ -3745,13 +3762,16 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     {n:'N90',t:'G00 Z20'},
     {n:'N100',t:'M30'}
   ];
-  var S={mode:'jog',axis:'x',step:0,feedOvr:100,spOvr:100,rapid:false,unit:'mm',
+  var S={mode:'jog',axis:'x',step:0,feedOvr:100,spOvr:100,rapid:false,unit:'mm',clamped:false,
     pos:{x:0,y:0,z:20,a:0},cmd:{x:0,y:0,z:0,a:0},
     spindle:false,rpm:0,coolant:false,door:false,guard:true,
     running:false,paused:false,line:0,tab:'program',buf:'',alarm:'',emg:false,
     tool:'T01',insert:true,coordMode:'actual',warn:'',toolKind:'flat'};
   var motion=null,rafId=0,lastRender=0,padTimer=null,clockTimer=null,loopOn=false;
 
+  function emitTrainingEvidence(step,action,passed,detail){
+    try{window.dispatchEvent(new CustomEvent('cnc-sim-training-evidence',{detail:{step:step,action:action,passed:!!passed,detail:detail,source:'simulation'}}));}catch(e){}
+  }
   function f(v){return (S.unit==='inch'?v/25.4:v).toFixed(3);}
   function modeText(){
     return {auto:'AUTO 自动',mdi:'MDI 录入',jog:'JOG 手动',handle:'HANDLE 手轮',ref:'REF 回零',single:'SBL 单段'}[S.mode]||'JOG 手动';
@@ -3872,6 +3892,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
   function closeToolDlg(){var d=$('cncToolDlg');if(d)d.classList.remove('on');}
   function loadTool(n){
     var t=toolByNo(n);if(!t)return;
+    emitTrainingEvidence('tool_setting','load_tool',true,'已选择并装入刀具 '+t.n+' '+t.name+'；仿真操作证据');
     S.tool=t.n;S.toolKind=t.type;
     if(window.toolSetToolKind)window.toolSetToolKind(t.type);
     render();renderPane();buildToolList();renderToolPrev(t.n);
@@ -3883,6 +3904,17 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
   function closeQuick(){var q=$('cncQuick');if(q)q.classList.remove('on');}
 
   function initExtras(){
+    var clampBtn=$('cncClampBtn');
+    if(clampBtn&&!clampBtn.getAttribute('data-bind')){
+      clampBtn.setAttribute('data-bind','1');
+      clampBtn.addEventListener('click',function(){
+        S.clamped=!S.clamped;
+        clampBtn.textContent=S.clamped?'松开工件':'夹紧工件';
+        clampBtn.classList.toggle('active',S.clamped);
+        if(S.clamped)emitTrainingEvidence('clamping','workpiece_clamp',true,'学生在仿真操作台执行工件夹紧动作；尚未连接实体夹具传感器');
+        render();toast2(S.clamped?'工件已夹紧（仿真状态）':'工件已松开（仿真状态）');
+      });
+    }
     var sb=$('cncSndBtn');
     if(sb&&!sb.getAttribute('data-bind')){
       sb.setAttribute('data-bind','1');
@@ -3976,7 +4008,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     var fo2=$('cncFovr2');if(fo2)fo2.textContent=S.feedOvr+'%';
     var so2=$('cncSovr2');if(so2)so2.textContent=S.spOvr+'%';
     var chip=$('cncModeChip');if(chip)chip.textContent=modeChip();
-    $('cncStageState').textContent='防护门：'+(S.door?'打开':'关闭')+'　主轴：'+(S.spindle?('正转 '+S.rpm+' rpm'):'停止')+'　冷却：'+(S.coolant?'开':'关')+'　刀具：'+(S.tool||'未装刀');
+    $('cncStageState').textContent='工件：'+(S.clamped?'已夹紧':'未夹紧')+'　防护门：'+(S.door?'打开':'关闭')+'　主轴：'+(S.spindle?('正转 '+S.rpm+' rpm'):'停止')+'　冷却：'+(S.coolant?'开':'关')+'　刀具：'+(S.tool||'未装刀');
     var bar=$('cncAlarmBar');
     var bad=!!(S.emg||S.alarm);
     bar.textContent=S.emg?'急停 EMG 已按下':(S.alarm?'报警：'+S.alarm:'状态：'+(S.running?(S.paused?'进给保持':'循环运行中'):'待机'));
@@ -4178,6 +4210,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     if(S.line>=PROG.length){
       S.running=false;S.paused=false;S.line=0;
       render();renderPane();
+      emitTrainingEvidence('machining_check','cycle_complete',!S.emg&&!S.alarm,'程序执行至 M30 并正常结束；仿真加工完成检查');
       toast2('程序结束 M30，已回到程序头');
       return;
     }
@@ -4203,7 +4236,10 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       setMode('auto');toast2('已切到自动方式并启动循环');
     }
     if(S.door){alarmSet('安全门未关闭（门锁保护），无法启动循环');return;}
+    if(!S.clamped){toast2('工件尚未夹紧，请先执行“夹紧工件”');return;}
     if(!S.running){
+      emitTrainingEvidence('safety_check','cycle_precheck',!S.door&&!S.emg&&!S.alarm,'循环启动前检查：急停未按下、防护门关闭且无报警；仿真联锁状态');
+      emitTrainingEvidence('program_setup','program_precheck',PROG.length>0&&PROG.some(function(x){return /M30/i.test(x.t);})&&PROG.some(function(x){return /G54/i.test(x.t);}),'已检查当前程序包含工件坐标系及程序结束指令；仿真程序校验');
       S.running=true;S.paused=false;S.alarm='';
       if(window.toolFocusCut)window.toolFocusCut();
       if(S.line>=PROG.length)S.line=0;
@@ -4270,7 +4306,8 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
   }
 
   function toggleDoor(){
-    S.door=!S.door;
+    var wasOpen=S.door;S.door=!S.door;
+    if(wasOpen&&!S.door&&!S.emg&&!S.alarm)emitTrainingEvidence('safety_check','door_interlock_test',true,'已完成防护门开闭及门锁复位检查；仿真联锁证据');
     if(window.toolSetDoor)window.toolSetDoor(S.door);
     if(S.door&&S.running&&!S.paused){
       S.paused=true;
