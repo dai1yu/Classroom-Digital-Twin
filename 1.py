@@ -2186,7 +2186,7 @@ function startStudentPracticalTraining(){
  if(!window.digitalTwinUser||window.digitalTwinUser.role!=='学生'){toast('该入口仅供学生账号使用');return;}
  if(!studentTaskActive){toast('等待老师下发实训任务，请老师先点击“实训任务下发”');return;}
  if(!window.openCncSim){toast('数控加工操作台尚未加载，请刷新页面后重试');return;}
- // 复用原有数控加工三维仿真与CNC操作面板，不创建替代页面。
+ publishSharedRuntimeState({taskActive:true,taskId:studentTaskId,studentInCnc:true,studentStatus:'学生已进入数控加工实操台',systemState:'学生实操中',systemHint:'学生已进入数控加工操作台，正在进行实操'});
  window.openCncSim();
  toast('已进入数控加工实操台，请按教师下发的任务进行操作');
 }
@@ -2621,12 +2621,16 @@ function updateEquipmentCounters(){
 }
 let applyingSharedDeviceState=false;
 const classroomSyncKey='dt_classroom_shared_state_v1';
+const classroomDeviceSyncKey=classroomSyncKey+'_devices';
+const classroomStudentSyncKey=classroomSyncKey+'_students';
+const classroomRuntimeSyncKey=classroomSyncKey+'_runtime';
 let classroomChannel=null;
 try{if('BroadcastChannel' in window)classroomChannel=new BroadcastChannel('dt-classroom-sync-v1');}catch(e){}
 function publishSharedDeviceStates(){
  if(applyingSharedDeviceState)return;
  const states=[...document.querySelectorAll('#equipmentList .device')].map(el=>({id:el.dataset.device,state:el.classList.contains('running')?'running':el.classList.contains('inspect')?'inspect':'ready'}));
- try{localStorage.setItem(classroomSyncKey,JSON.stringify({type:'devices',states:states,at:Date.now()}));}catch(e){}
+ const payload={type:'devices',states:states,at:Date.now()};
+ try{localStorage.setItem(classroomDeviceSyncKey,JSON.stringify(payload));}catch(e){}
  if(classroomChannel)try{classroomChannel.postMessage({type:'devices',states:states,at:Date.now()});}catch(e){}
 }
 function applySharedDeviceStates(states){
@@ -2969,6 +2973,7 @@ function dispatchTask(){
       if(state)state.textContent='运行中';
       const stateHint=document.getElementById('systemStateHint');
       if(stateHint)stateHint.textContent='实训设备已全部启动';
+      publishSharedRuntimeState({taskActive:true,taskId:studentTaskId,systemState:'实训进行中',systemHint:'设备已启动，等待学生进行数控加工实操'});
       return;
     }
     const device=available[index++];
@@ -2998,7 +3003,7 @@ const studentStepDefs=[
 ];
 function publishSharedStudentState(){
  const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,records:Array.from(studentRecords.values()),pending:Array.from(pendingPracticalRecords.entries()),at:Date.now()};
- try{localStorage.setItem(classroomSyncKey,JSON.stringify(payload));}catch(e){}
+ try{localStorage.setItem(classroomStudentSyncKey,JSON.stringify(payload));}catch(e){}
  if(classroomChannel)try{classroomChannel.postMessage(payload);}catch(e){}
 }
 function applySharedStudentState(payload){
@@ -3012,6 +3017,7 @@ function applySharedStudentState(payload){
  }
  const taskLabel=document.getElementById('task');
  if(taskLabel&&studentTaskActive)taskLabel.textContent='实训任务 #'+studentTaskId;
+ if(studentTaskActive)publishSharedRuntimeState({taskActive:true,taskId:studentTaskId});
  renderStudentOverview();
  const subtitle=document.getElementById('studentReportSubtitle');
  if(subtitle)subtitle.textContent=studentTaskActive?'当前任务 #'+studentTaskId+' · 教师已开启检测数据接入':'等待教师下发实训任务';
@@ -3022,9 +3028,37 @@ function handleClassroomSyncMessage(payload){
  if(!payload)return;
  if(payload.type==='devices')applySharedDeviceStates(payload.states);
  if(payload.type==='student-data')applySharedStudentState(payload);
+ if(payload.type==='runtime-state')applySharedRuntimeState(payload);
+}
+let sharedRuntimeState={taskActive:false,taskId:'',systemState:'待启动',systemHint:'等待实训任务下发',studentInCnc:false,studentStatus:'未进入实操'};
+function publishSharedRuntimeState(patch){
+ if(patch)Object.assign(sharedRuntimeState,patch);
+ sharedRuntimeState.at=Date.now();
+ const payload=Object.assign({type:'runtime-state'},sharedRuntimeState);
+ try{localStorage.setItem(classroomRuntimeSyncKey,JSON.stringify(payload));}catch(e){}
+ if(classroomChannel)try{classroomChannel.postMessage(payload);}catch(e){}
+ applySharedRuntimeState(payload);
+}
+function applySharedRuntimeState(payload){
+ if(!payload||payload.type!=='runtime-state')return;
+ sharedRuntimeState=Object.assign({},sharedRuntimeState,payload);
+ const state=document.getElementById('systemState'),hint=document.getElementById('systemStateHint');
+ if(state)state.textContent=String(payload.systemState||'待启动');
+ if(hint)hint.textContent=String(payload.systemHint||'等待实训任务下发');
+ const task=document.getElementById('task');
+ if(task&&payload.taskActive&&payload.taskId)task.textContent='实训任务 #'+String(payload.taskId);
+ const cncStatus=document.getElementById('studentCncStatus');
+ if(cncStatus)cncStatus.textContent=String(payload.studentStatus||'未进入实操');
+}
+
+
+function loadClassroomSharedState(){
+ [classroomDeviceSyncKey,classroomStudentSyncKey,classroomRuntimeSyncKey,classroomSyncKey].forEach(function(key){
+  try{var raw=localStorage.getItem(key);if(raw)handleClassroomSyncMessage(JSON.parse(raw));}catch(e){}
+ });
 }
 window.addEventListener('storage',function(event){
- if(event.key!==classroomSyncKey||!event.newValue)return;
+ if(!event.newValue||![classroomDeviceSyncKey,classroomStudentSyncKey,classroomRuntimeSyncKey,classroomSyncKey].includes(event.key))return;
  try{handleClassroomSyncMessage(JSON.parse(event.newValue));}catch(e){}
 });
 if(classroomChannel)classroomChannel.onmessage=function(event){handleClassroomSyncMessage(event.data);};
@@ -3038,6 +3072,7 @@ function setStudentFeedStatus(message,state){
 }
 function startStudentAssessmentTask(){
  studentTaskActive=true;studentTaskId=String(taskNo).padStart(4,'0');studentRecords=new Map();pendingPracticalRecords=new Map();studentIdSubmitKey='';
+ publishSharedRuntimeState({taskActive:true,taskId:studentTaskId,systemState:'任务下发中',systemHint:'教师已下发任务，设备正在启动',studentInCnc:false,studentStatus:'等待学生进入实操'});
  publishSharedStudentState();
  renderStudentOverview();
  const subtitle=document.getElementById('studentReportSubtitle');
@@ -3155,7 +3190,7 @@ function receiveStudentOperation(payload){
  if(studentStepDefs.every(st=>!!record.steps[st.key])&&!record.completedAt)record.completedAt=now;
  renderStudentOverview();
  publishSharedStudentState();
- if(document.getElementById('studentReportMask').classList.contains('show'))refreshStudentReportLive(record);
+ const reportMask=document.getElementById('studentReportMask');if(reportMask&&reportMask.classList.contains('show'))refreshStudentReportLive(record);
 }
 function handleStudentSocketMessage(raw){
  let data;
@@ -4424,6 +4459,9 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       stage.appendChild(scene);
     }
     el.classList.add('show');el.setAttribute('aria-hidden','false');
+    if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生'&&typeof publishSharedRuntimeState==='function'){
+      publishSharedRuntimeState({studentInCnc:true,studentStatus:'学生正在数控加工实操台操作',systemState:'学生实操中',systemHint:'学生正在进行数控加工实操'});
+    }
     // 标题条（CNO / 页签 / 日期）并入数控窗口，做成照片里那种“窗口自带标题栏”的样子
     var tb=el.querySelector('.cnc-titlebar'),cons=el.querySelector('.cnc-console');
     if(tb&&cons&&tb.parentElement!==cons){cons.insertBefore(tb,cons.firstChild);}
@@ -4457,6 +4495,9 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     var el=$('cncSim');if(!el)return;
     S.running=false;S.paused=false;motion=null;
     el.classList.remove('show');el.setAttribute('aria-hidden','true');
+    if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生'&&typeof publishSharedRuntimeState==='function'){
+      publishSharedRuntimeState({studentInCnc:false,studentStatus:'学生已退出数控加工操作台',systemState:studentTaskActive?'实训进行中':'待启动',systemHint:studentTaskActive?'学生已退出操作台，实训任务仍保持开启':'等待实训任务下发'});
+    }
     var scene=document.getElementById('toolMachineScene');
     if(scene&&window.__cncHomeParent){window.__cncHomeParent.appendChild(scene);}
     if(window.stopToolSetter3D)window.stopToolSetter3D();
@@ -4667,7 +4708,7 @@ window.applyDigitalTwinRole=function(role){
   // 教师每次登录都将设备面板恢复到页面原始演示状态，并同步给学生端。
   resetDevicesToOriginalState();
  }else{
-  try{var saved=localStorage.getItem(classroomSyncKey);if(saved)handleClassroomSyncMessage(JSON.parse(saved));}catch(e){}
+  loadClassroomSharedState();
  }
  if(window.renderTeacherResources)window.renderTeacherResources();
 };
