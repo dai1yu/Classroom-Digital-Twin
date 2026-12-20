@@ -821,6 +821,20 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 .teacher-resource-item{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding:8px 9px;border:1px solid rgba(40,190,205,.25);background:rgba(3,35,48,.5);color:#bdebf0;font-size:10px}
 .teacher-resource-item small{color:#6eb6c2;font-size:8px}
 </style>
+
+<style>
+#studentIdSubmitMask{position:fixed;inset:0;z-index:14020;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(1,9,18,.82);backdrop-filter:blur(9px)}
+#studentIdSubmitMask.show{display:flex}
+#studentIdSubmitWindow{width:min(440px,94vw);padding:24px;border:1px solid rgba(38,211,221,.55);border-radius:14px;background:linear-gradient(145deg,#0b2637,#061722);box-shadow:0 20px 70px #000a;color:#e8fbff}
+#studentIdSubmitWindow h2{margin:0 0 8px;font-size:20px;color:#dffcff}
+#studentIdSubmitWindow p{margin:5px 0 15px;color:#8fbac5;font-size:12px;line-height:1.7}
+#studentIdSubmitWindow label{display:block;margin:12px 0 7px;color:#8dd6df;font-size:12px}
+#studentIdInput{width:100%;padding:12px;border:1px solid rgba(39,194,208,.45);border-radius:7px;background:#061b29;color:#efffff;font-size:16px;outline:none}
+#studentIdError{min-height:18px;margin-top:7px;color:#ff8790;font-size:11px}
+.student-id-submit-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:14px}
+.student-id-submit-actions button{padding:9px 16px;border:1px solid #287d8c;border-radius:6px;background:#12394a;color:#dffcff;cursor:pointer}
+.student-id-submit-actions button.primary{background:linear-gradient(135deg,#087e91,#0a596c);border-color:#28c7d2;font-weight:700}
+</style>
 </head>
 <body>
 <div id="dt-login-mask">
@@ -1113,6 +1127,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
       </div>
     </div>
   </section>
+</div>
+
+
+<div id="studentIdSubmitMask" onclick="if(event.target===this)closeStudentIdSubmit()">
+ <section id="studentIdSubmitWindow" onclick="event.stopPropagation()">
+  <h2>实操完成 · 提交学号</h2>
+  <p>设备已上报本次实操的完整操作记录。请输入你的学号，将本次真实实操过程绑定到个人成绩。</p>
+  <p>实训任务：<b id="studentIdTask">--</b>　设备：<b id="studentIdDevice">--</b></p>
+  <label for="studentIdInput">学生学号</label>
+  <input id="studentIdInput" type="text" maxlength="32" autocomplete="off" placeholder="请输入本人学号" onkeydown="if(event.key==='Enter')submitPracticalStudentId()">
+  <div id="studentIdError"></div>
+  <div class="student-id-submit-actions"><button type="button" onclick="closeStudentIdSubmit()">稍后提交</button><button type="button" class="primary" onclick="submitPracticalStudentId()">确认提交并评分</button></div>
+ </section>
 </div>
 
 <div id="resourceUpdateMask" onclick="closeResourceUpdate(event)">
@@ -2949,6 +2976,8 @@ function dispatchTask(){
 
 /* ===== 学生真实操作检测逻辑：只接收真实网关推送，不生成演示成绩 ===== */
 let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='',selectedStudentId='';
+// 未绑定学号的实操过程：按任务号+设备号暂存，学生完成实操后再输入学号认领。
+let pendingPracticalRecords=new Map(),studentIdSubmitKey='';
 const studentStepDefs=[
   {key:'safety_check',label:'安全检查',aliases:['安全检查','安全确认','safety','safety_check'],score:20},
   {key:'clamping',label:'工件装夹',aliases:['工件装夹','装夹','clamping','workpiece_clamping'],score:20},
@@ -2957,7 +2986,7 @@ const studentStepDefs=[
   {key:'machining_check',label:'加工检查',aliases:['加工检查','加工确认','machining_check','inspection'],score:20}
 ];
 function publishSharedStudentState(){
- const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,records:Array.from(studentRecords.values()),at:Date.now()};
+ const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,records:Array.from(studentRecords.values()),pending:Array.from(pendingPracticalRecords.entries()),at:Date.now()};
  try{localStorage.setItem(classroomSyncKey,JSON.stringify(payload));}catch(e){}
  if(classroomChannel)try{classroomChannel.postMessage(payload);}catch(e){}
 }
@@ -2967,12 +2996,16 @@ function applySharedStudentState(payload){
  if(Array.isArray(payload.records)){
   studentRecords=new Map(payload.records.filter(r=>r&&r.studentId).map(r=>[String(r.studentId),r]));
  }
+ if(Array.isArray(payload.pending)){
+  pendingPracticalRecords=new Map(payload.pending.filter(x=>Array.isArray(x)&&x.length===2&&x[1]).map(x=>[String(x[0]),x[1]]));
+ }
  const taskLabel=document.getElementById('task');
  if(taskLabel&&studentTaskActive)taskLabel.textContent='实训任务 #'+studentTaskId;
  renderStudentOverview();
  const subtitle=document.getElementById('studentReportSubtitle');
  if(subtitle)subtitle.textContent=studentTaskActive?'当前任务 #'+studentTaskId+' · 教师已开启检测数据接入':'等待教师下发实训任务';
  if(document.getElementById('studentReportMask')&&document.getElementById('studentReportMask').classList.contains('show'))refreshStudentReportLive();
+ if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生')maybePromptStudentId();
 }
 function handleClassroomSyncMessage(payload){
  if(!payload)return;
@@ -2993,7 +3026,7 @@ function setStudentFeedStatus(message,state){
  const span=el.querySelector('span');if(span)span.textContent=message;
 }
 function startStudentAssessmentTask(){
- studentTaskActive=true;studentTaskId=String(taskNo).padStart(4,'0');studentRecords=new Map();
+ studentTaskActive=true;studentTaskId=String(taskNo).padStart(4,'0');studentRecords=new Map();pendingPracticalRecords=new Map();studentIdSubmitKey='';
  publishSharedStudentState();
  renderStudentOverview();
  const subtitle=document.getElementById('studentReportSubtitle');
@@ -3025,6 +3058,52 @@ function studentScore(record){
  const steps=record&&record.steps&&typeof record.steps==='object'?record.steps:{};
  return studentStepDefs.reduce((sum,st)=>sum+(steps[st.key]&&steps[st.key].passed?st.score:0),0);
 }
+function getPracticalRecordKey(taskId,deviceId){return String(taskId||studentTaskId)+'::'+String(deviceId||'').trim();}
+function practicalRecordComplete(record){return !!record&&studentStepDefs.every(st=>!!(record.steps&&record.steps[st.key]));}
+function maybePromptStudentId(){
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='学生')return;
+ const completed=Array.from(pendingPracticalRecords.entries()).filter(([key,record])=>practicalRecordComplete(record)&&!record.claimedBy);
+ if(!completed.length)return;
+ completed.sort((a,b)=>String(b[1].lastAt||'').localeCompare(String(a[1].lastAt||'')));
+ const entry=completed[0];
+ if(studentIdSubmitKey===entry[0])return;
+ studentIdSubmitKey=entry[0];
+ openStudentIdSubmit(entry[0],entry[1]);
+}
+function openStudentIdSubmit(key,record){
+ const mask=document.getElementById('studentIdSubmitMask');
+ const device=document.getElementById('studentIdDevice');
+ const task=document.getElementById('studentIdTask');
+ const input=document.getElementById('studentIdInput');
+ const error=document.getElementById('studentIdError');
+ if(!mask||!record)return;
+ mask.dataset.recordKey=key;
+ if(device)device.textContent=record.device||'设备信息未提供';
+ if(task)task.textContent=record.taskId||studentTaskId;
+ if(input)input.value='';
+ if(error)error.textContent='';
+ mask.classList.add('show');
+}
+function closeStudentIdSubmit(){const mask=document.getElementById('studentIdSubmitMask');if(mask)mask.classList.remove('show');}
+function submitPracticalStudentId(){
+ const mask=document.getElementById('studentIdSubmitMask');
+ const input=document.getElementById('studentIdInput');
+ const error=document.getElementById('studentIdError');
+ if(!mask||!input)return;
+ const studentId=String(input.value||'').trim();
+ if(!/^[A-Za-z0-9_-]{3,32}$/.test(studentId)){if(error)error.textContent='请输入正确的学号（3–32位字母、数字、下划线或短横线）。';return;}
+ const key=mask.dataset.recordKey||'',record=pendingPracticalRecords.get(key);
+ if(!record||!practicalRecordComplete(record)){if(error)error.textContent='没有找到已完成的实操记录，请确认设备操作已完成。';return;}
+ if(studentRecords.has(studentId)){if(error)error.textContent='该学号本次任务已有成绩记录，请勿重复提交。';return;}
+ record.studentId=studentId;record.name='学生'+studentId;record.claimedBy=studentId;record.submittedAt=new Date().toISOString();
+ studentRecords.set(studentId,record);
+ pendingPracticalRecords.delete(key);
+ studentIdSubmitKey='';
+ publishSharedStudentState();renderStudentOverview();
+ if(document.getElementById('studentReportMask')&&document.getElementById('studentReportMask').classList.contains('show'))renderStudentReport();
+ closeStudentIdSubmit();
+ toast('学号绑定成功，实操成绩已提交');
+}
 function receiveStudentOperation(payload){
  if(!studentTaskActive)return;
  if(!payload||typeof payload!=='object')return;
@@ -3037,9 +3116,22 @@ function receiveStudentOperation(payload){
  const studentName=String(payload.student_name||payload.studentName||payload.name||'').trim();
  const deviceId=String(payload.device_id||payload.deviceId||payload.device||'').trim();
  const stepKey=normalizeStudentStep(payload.operation||payload.operation_type||payload.action||payload.step);
- if(!studentId||!stepKey)return;
+ if(!stepKey)return;
  const passed=isStudentOperationPassed(payload.status===undefined?payload.result:payload.status);
  const now=payload.timestamp||new Date().toISOString();
+ // 新流程：设备事件不带学号时，先按设备暂存真实操作过程；五个实操环节齐全后由学生输入学号。
+ if(!studentId){
+   if(!deviceId)return; // 没有设备标识无法安全区分不同学生的实操记录，不混合计分。
+   const pendingKey=getPracticalRecordKey(studentTaskId,deviceId);
+   let pending=pendingPracticalRecords.get(pendingKey);
+   if(!pending){pending={studentId:'',name:'待学生绑定学号',device:deviceId,taskId:studentTaskId,steps:{},firstAt:now,lastAt:now};pendingPracticalRecords.set(pendingKey,pending);}
+   pending.steps[stepKey]={passed:passed,detail:String(payload.detail||payload.message||(passed?'设备检测通过':'设备检测未通过')),timestamp:now};
+   pending.lastAt=now;
+   if(practicalRecordComplete(pending)&&!pending.completedAt)pending.completedAt=now;
+   publishSharedStudentState();
+   if(window.digitalTwinUser&&window.digitalTwinUser.role==='学生')maybePromptStudentId();
+   return;
+ }
  let record=studentRecords.get(studentId);
  if(!record){
    record={studentId:studentId,name:studentName||('学生'+studentId),device:deviceId||'--',steps:{},firstAt:now,lastAt:now};
