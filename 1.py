@@ -1115,10 +1115,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
       <label for="studentWsUrl">设备数据网关 WebSocket 地址</label>
       <input id="studentWsUrl" type="url" placeholder="例如：wss://你的设备网关/ws/student-operations" autocomplete="off">
       <div class="student-connect-help">
-        <b>真实操作数据格式（每完成一个实训环节，由真实设备网关推送一条 JSON）：</b><br>
-        {"student_id":"2026001","student_name":"张三","device_id":"01","operation":"safety_check","status":"pass","detail":"急停与安全互锁检查通过","timestamp":"2026-12-14T10:30:00+08:00","task_id":"0827"}<br>
+        <b>真实操作数据格式（每完成一个实操环节，由设备网关推送一条 JSON；学生完成整套实操后再输入学号）：</b><br>
+        {"device_id":"01","operation":"safety_check","status":"pass","detail":"急停与安全互锁检查通过","timestamp":"2026-12-20T10:30:00+08:00","task_id":"0827"}<br>
         <b>operation 可用值：</b> safety_check（安全检查）、clamping（工件装夹）、tool_setting（对刀操作）、program_setup（程序设置）、machining_check（加工检查）。<br>
-        <b>评分规则：</b>安全检查、工件装夹、对刀操作、程序设置、加工检查共 5 个环节，每项 20 分，按设备上报的通过/未通过结果计分。必须连接真实设备控制器、PLC/边缘网关或教学平台；未收到真实操作记录时不生成成绩，不使用模拟数据。建议使用 HTTPS 页面对应的 wss:// 地址。
+        <b>评分规则：</b>安全检查、工件装夹、对刀操作、程序设置、加工检查共 5 个实操环节，每项 20 分，按设备上报的通过/未通过结果计分。新流程事件必须包含 device_id、operation、status；同一任务和设备的五项实操记录齐全后，学生再输入学号提交。也兼容设备直接上报 student_id 的旧格式。必须连接真实设备控制器、PLC/边缘网关或教学平台；未收到真实操作记录时不生成成绩，不使用模拟数据。建议使用 HTTPS 页面对应的 wss:// 地址。
       </div>
       <div class="student-feed-status" id="studentFeedStatus"><i></i><span>尚未连接真实操作数据源</span></div>
       <div class="student-connect-actions">
@@ -3084,7 +3084,7 @@ function openStudentIdSubmit(key,record){
  if(error)error.textContent='';
  mask.classList.add('show');
 }
-function closeStudentIdSubmit(){const mask=document.getElementById('studentIdSubmitMask');if(mask)mask.classList.remove('show');}
+function closeStudentIdSubmit(){const mask=document.getElementById('studentIdSubmitMask');if(mask)mask.classList.remove('show');studentIdSubmitKey='';}
 function submitPracticalStudentId(){
  const mask=document.getElementById('studentIdSubmitMask');
  const input=document.getElementById('studentIdInput');
