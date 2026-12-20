@@ -3169,14 +3169,25 @@ function refreshStudentPracticalPanel(){
   html+='<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #dce7ed"><div style="flex:1"><b>'+(i+1)+'. '+st.label+'（20分）</b><div style="font-size:11px;color:#607887;margin-top:4px">'+tips[i]+'</div>'+(r?'<small>'+escapeStudentHtml(r.detail||'设备已上报')+'</small>':'')+'</div><b style="color:'+color+'">'+status+'</b></div>';
  });
  const n=cur?studentStepDefs.filter(st=>cur.record.steps&&cur.record.steps[st.key]).length:0;
- html+='<b style="display:block;padding-top:10px;font-size:12px">设备已检测：'+n+'/5 项'+(cur&&practicalRecordComplete(cur.record)?' · 可以提交':' · 尚未完成')+'</b>';
+ html+='<b style="display:block;padding-top:10px;font-size:12px">设备已检测：'+n+'/5 项'+(cur?' · 可提交记录并绑定学号':' · 尚未开始记录')+'</b>';
  body.innerHTML=html;
 }
 function submitStudentPracticalNow(){
- const cur=getCurrentStudentPracticalRecord();
- if(!cur){toast('尚未收到实操记录，请先完成操作并确认教师端已连接设备网关');return;}
- if(!practicalRecordComplete(cur.record)){toast('还缺少：'+studentStepDefs.filter(st=>!cur.record.steps||!cur.record.steps[st.key]).map(st=>st.label).join('、'));return;}
- studentIdSubmitKey=cur.key;openStudentIdSubmit(cur.key,cur.record);
+ if(!studentTaskActive){toast('等待老师下发实训任务');return;}
+ if(!window.digitalTwinUser||window.digitalTwinUser.role!=='学生'){toast('请使用学生账号提交实操记录');return;}
+ let cur=getCurrentStudentPracticalRecord();
+ if(!cur){
+  const u=window.digitalTwinUser||{};
+  const identity=String(u.studentId||u.student_id||u.studentNo||u.student_no||u.username||u.account||'').trim();
+  const deviceId='CNC-SIM-'+(identity||'STUDENT-SESSION');
+  const key=getPracticalRecordKey(studentTaskId,deviceId),now=new Date().toISOString();
+  const record={studentId:'',name:'待学生绑定学号',device:deviceId,taskId:studentTaskId,source:'simulation',steps:{},evidence:[],firstAt:now,lastAt:now,submittedAsDraft:true};
+  pendingPracticalRecords.set(key,record);
+  publishSharedStudentState();
+  cur={key:key,record:record};
+ }
+ studentIdSubmitKey=cur.key;
+ openStudentIdSubmit(cur.key,cur.record);
 }
 function studentScore(record){
  const steps=record&&record.steps&&typeof record.steps==='object'?record.steps:{};
