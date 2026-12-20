@@ -3706,7 +3706,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       <div id="studentPracticalTaskMeta" style="margin:12px 0;padding:9px;background:#eaf3f8">读取当前任务…</div>
       <div id="studentPracticalSteps"></div>
       <div style="display:flex;gap:8px;margin-top:12px"><button onclick="refreshStudentPracticalPanel()">刷新自检状态</button><button onclick="submitStudentPracticalNow()">提交实操记录</button></div>
-      <p style="font-size:11px;line-height:1.7;color:#526b7a">按提示在数控面板中完成操作。检测结果以真实设备网关上报为准，不可手动勾选代替设备记录。教师端必须先连接设备 WebSocket 网关；五项记录齐全后才能输入学号并计分。</p>
+      <p style="font-size:11px;line-height:1.7;color:#526b7a">按流程在数控操作台完成夹紧工件、装刀、门锁检查和程序加工。当前数控操作台自动采集的是仿真操作证据，会明确标记“仿真”，不等同于真实机床传感器数据；接入真实设备网关后，教师端可同时接收真实设备事件。五项证据齐全后自动弹出学号提交窗口。</p>
     </div>
     <!-- 点击机床操作面板后出现的快捷操作卡 -->
     <div class="cnc-quick" id="cncQuick">
