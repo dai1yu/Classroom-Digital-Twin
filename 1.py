@@ -2930,16 +2930,24 @@ function closeVideoDemo(e){
 function closePanel(e){if(!e||e.target.id==='modalMask')document.getElementById('modalMask').classList.remove('show');}
 function resetCameraView(){window.dispatchEvent(new Event('reset-twin-camera'));toast('三维视角已复位');}
 function toggleAlarm(){
- alarmOn=!alarmOn;
  const button=document.getElementById('alarmBtn');
- if(button)button.classList.toggle('active',alarmOn);
- const device=document.getElementById('device04');
- const needsCheck=!!(device&&device.classList.contains('inspect'));
- if(!alarmOn){toast('设备告警提示已收起');return;}
- if(needsCheck){
-  toast('设备告警：04号实训台待检查，请点击设备04完成自检');
+ const pending=[...document.querySelectorAll('#equipmentList .device.inspect')];
+ alarmOn=true;
+ if(button)button.classList.add('active');
+ if(pending.length){
+  const rows=pending.map(el=>{
+   const id=el.getAttribute('data-device')||'';
+   const name=(el.querySelector('span')?.textContent||('实训台 '+id)).trim();
+   return '<div class="diagnostic-step"><span>'+name+'</span><b class="warn">待检查</b></div>';
+  }).join('');
+  openDeviceModal('设备告警 · 待检查设备',
+   '<div class="diagnostic-box"><div class="diagnostic-head"><i class="diagnostic-pulse"></i>发现 '+pending.length+' 台设备需要检查</div>'+
+   '<div class="diagnostic-steps">'+rows+'</div>'+
+   '<div class="diagnostic-result">请点击左侧设备列表中的对应机床，完成设备自检。检查通过后，该设备会自动从待检查列表中移除。</div></div>');
  }else{
-  toast('设备状态正常，没有设备异常');
+  openDeviceModal('设备告警 · 状态检查',
+   '<div class="diagnostic-box"><div class="diagnostic-head"><i class="diagnostic-pulse done"></i>设备状态正常</div>'+
+   '<div class="diagnostic-result">没有设备异常，当前所有机床均无需检查。</div></div>');
  }
 }
 function runPatrol(){patrolOn=!patrolOn;document.getElementById('patrolBtn').classList.toggle('active',patrolOn);window.dispatchEvent(new CustomEvent('twin-patrol',{detail:patrolOn}));toast(patrolOn?'一键巡检已启动，巡检人员开始移动':'巡检结束，人员返回待命位置');}
