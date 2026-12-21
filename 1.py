@@ -5084,17 +5084,17 @@ window.renderTeacherResources();
 .personnel-table th{position:sticky;top:0;z-index:1;padding:10px 12px;text-align:left;background:#0b3544;color:#8bdde3;font-weight:600;white-space:nowrap}
 .personnel-table td{padding:9px 12px;border-top:1px solid rgba(44,139,153,.15);color:#b9dce1;white-space:nowrap}
 .personnel-table tbody tr{cursor:pointer;background:rgba(5,27,39,.42);transition:background .15s}
-.personnel-table tbody tr.person-teacher{background:rgba(0,137,190,.09)}
-.personnel-table tbody tr.person-student{background:rgba(112,82,190,.10)}
-.personnel-table tbody tr.person-teacher:hover,.personnel-table tbody tr.person-teacher.selected{background:rgba(0,154,211,.24)}
-.personnel-table tbody tr.person-student:hover,.personnel-table tbody tr.person-student.selected{background:rgba(133,99,220,.24)}
-.personnel-table tbody tr.person-teacher.selected td:first-child{box-shadow:inset 3px 0 #35c9f4;color:#bcefff}
-.personnel-table tbody tr.person-student.selected td:first-child{box-shadow:inset 3px 0 #ad91ff;color:#e0d5ff}
+.personnel-table tbody tr.person-teacher{background:rgba(214,126,43,.10)}
+.personnel-table tbody tr.person-student{background:rgba(35,112,210,.10)}
+.personnel-table tbody tr.person-teacher:hover,.personnel-table tbody tr.person-teacher.selected{background:rgba(220,125,39,.25)}
+.personnel-table tbody tr.person-student:hover,.personnel-table tbody tr.person-student.selected{background:rgba(45,125,225,.25)}
+.personnel-table tbody tr.person-teacher.selected td:first-child{box-shadow:inset 3px 0 #ffad55;color:#ffe0bd}
+.personnel-table tbody tr.person-student.selected td:first-child{box-shadow:inset 3px 0 #55aaff;color:#d5eaff}
 .personnel-type-tag{display:inline-block;min-width:42px;padding:3px 7px;border-radius:3px;text-align:center;font-size:10px;font-weight:600}
-.personnel-type-tag.teacher{color:#83ddff;border:1px solid rgba(53,201,244,.42);background:rgba(0,137,190,.18)}
-.personnel-type-tag.student{color:#c5b1ff;border:1px solid rgba(173,145,255,.42);background:rgba(112,82,190,.20)}
-.personnel-detail-head.teacher-profile h3{color:#83ddff}
-.personnel-detail-head.student-profile h3{color:#c5b1ff}
+.personnel-type-tag.teacher{color:#ffc078;border:1px solid rgba(255,173,85,.48);background:rgba(214,126,43,.20)}
+.personnel-type-tag.student{color:#9bcaff;border:1px solid rgba(85,170,255,.48);background:rgba(35,112,210,.20)}
+.personnel-detail-head.teacher-profile h3{color:#ffc078}
+.personnel-detail-head.student-profile h3{color:#9bcaff}
 .personnel-status{display:inline-flex;align-items:center;gap:6px;color:#a6b9bf}.personnel-status:before{content:"";width:6px;height:6px;border-radius:50%;background:#70848a}
 .personnel-status.online{color:#54e3b8}.personnel-status.online:before{background:#34e5aa;box-shadow:0 0 7px #34e5aa}
 .personnel-detail-area{padding:13px 20px 18px;overflow:auto;min-height:180px;max-height:40%;border-top:1px solid rgba(36,178,193,.24);background:rgba(1,14,24,.28)}
