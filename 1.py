@@ -791,6 +791,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
 #dt-login-error{min-height:19px;margin:11px 0 0;text-align:center;color:#ff8e8e;font-size:12px}
 #dt-login-foot{margin:16px 0 0;text-align:center;color:#668b99;font-size:11px}
 #dt-current-role{display:inline-block;margin-left:12px;padding:3px 9px;border:1px solid rgba(39,219,231,.45);border-radius:12px;color:#7cebf0;font-size:11px;vertical-align:middle}
+#dt-logout-btn{display:inline-block;margin-left:7px;padding:4px 9px;border:1px solid rgba(255,173,85,.42);border-radius:12px;background:rgba(255,145,55,.1);color:#ffc078;font-size:10px;cursor:pointer;vertical-align:middle}#dt-logout-btn:hover{background:rgba(255,145,55,.22)}
 @media(max-width:520px){#dt-login-card{padding:27px 22px}}
 
 #teacherResourceUpdateBtn{float:right;margin-top:-5px;padding:5px 9px;border:1px solid rgba(35,218,226,.55);border-radius:5px;background:rgba(0,135,150,.22);color:#8ffaff;font-size:9px;cursor:pointer}
@@ -4844,6 +4845,10 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       document.getElementById('dt-login-password').value = '';
       return;
     }
+    if(window.registerPersonnelLogin && !window.registerPersonnelLogin(account.role)){
+      error.textContent = account.role + '在线演示席位已满，请先退出其他登录窗口。';
+      return;
+    }
     window.digitalTwinUser = {username:username, role:account.role};
     window.__dtPersonnelLoginAt = new Date().toISOString();
     window.__dtPersonnelLoginName = username;
@@ -4855,6 +4860,23 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       role.id = 'dt-current-role';
       role.textContent = account.role + '已登录';
       brand.appendChild(role);
+    }
+    if(brand && !document.getElementById('dt-logout-btn')){
+      const logout = document.createElement('button');
+      logout.id = 'dt-logout-btn';
+      logout.type = 'button';
+      logout.textContent = '退出登录';
+      logout.addEventListener('click',function(){
+        if(window.logoutPersonnelSession)window.logoutPersonnelSession();
+        window.digitalTwinUser = null;
+        document.body.removeAttribute('data-login-role');
+        const roleTag=document.getElementById('dt-current-role');if(roleTag)roleTag.remove();
+        logout.remove();
+        mask.style.display='flex';
+        document.getElementById('dt-login-password').value='';
+        error.textContent='已退出登录，请重新登录。';
+      });
+      brand.appendChild(logout);
     }
   });
 })();
@@ -5165,19 +5187,21 @@ window.renderTeacherResources();
   people.push({id:'student-'+String(i+1).padStart(2,'0'),type:'学生',name:studentNames[i],code:'2026'+String(i+1).padStart(3,'0'),className:classes[Math.floor(i/10)],device:'CNC-SIM-student-'+String(i+1).padStart(2,'0'),station:stations[i%7],project:projects[i%projects.length],login:'暂无登录记录',strength:strengths[i%strengths.length],weakness:weaknesses[i%weaknesses.length]});
  }
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
- var presenceKey='dt_classroom_shared_state_v1_personnel_presence',presence={},presenceAt=0;
- var presenceChannel=null,presenceTimer=null,lastPresenceUpdate=0;
- var presenceOwner='presence-'+Date.now()+'-'+Math.random().toString(36).slice(2);
- var presenceLeaseKey=presenceKey+'_leader';
+ var presenceKey='dt_classroom_shared_state_v1_personnel_presence',sessionsKey=presenceKey+'_sessions',presence={},presenceAt=0;
+ var presenceChannel=null,presenceTimer=null;
+ var tabId='';
+ try{tabId=sessionStorage.getItem('dt_personnel_tab_session_v1')||'';if(!tabId){tabId='tab-'+Date.now()+'-'+Math.random().toString(36).slice(2);sessionStorage.setItem('dt_personnel_tab_session_v1',tabId);}}catch(e){tabId='tab-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
  try{if('BroadcastChannel' in window)presenceChannel=new BroadcastChannel('dt-classroom-personnel-presence-v1');}catch(e){}
- function makePresenceSeed(){
-  var seed={};
-  people.forEach(function(p){seed[p.id]={online:false,lastLogin:''};});
-  var t=Math.floor(Math.random()*5),student=Math.floor(Math.random()*40),now=new Date().toISOString();
-  var teacherPerson=people[t],studentPerson=people[5+student];
-  seed[teacherPerson.id]={online:true,lastLogin:now};
-  seed[studentPerson.id]={online:true,lastLogin:now};
-  return seed;
+ function readSessions(){
+  try{var data=JSON.parse(localStorage.getItem(sessionsKey)||'[]');return Array.isArray(data)?data:[];}catch(e){return [];}
+ }
+ function cleanSessions(list,now){
+  return (list||[]).filter(function(x){return x&&x.id&&['教师','学生'].indexOf(x.role)>=0&&people.some(function(p){return p.id===x.personId&&p.type===x.role;})&&now-Number(x.lastSeen||0)<60000;});
+ }
+ function buildPresence(list){
+  var next={};people.forEach(function(p){next[p.id]={online:false,lastLogin:''};});
+  list.forEach(function(x){next[x.personId]={online:true,lastLogin:x.loginAt||''};});
+  presence=next;
  }
  function applyPresence(payload){
   if(!payload||!payload.presence||Number(payload.at||0)<presenceAt)return;
@@ -5191,47 +5215,51 @@ window.renderTeacherResources();
   if(presenceChannel)try{presenceChannel.postMessage(payload);}catch(e){}
   renderList();renderDetail();
  }
+ function saveSessions(list){
+  var now=Date.now(),valid=cleanSessions(list,now);
+  buildPresence(valid);
+  try{localStorage.setItem(sessionsKey,JSON.stringify(valid));}catch(e){}
+  publishPresence();
+  return valid;
+ }
  function loadPresence(){
-  var loaded=false;
-  try{var raw=localStorage.getItem(presenceKey);if(raw){var data=JSON.parse(raw);if(data&&data.presence){presence=data.presence;presenceAt=Number(data.at||0);loaded=true;}}}catch(e){}
-  if(!loaded)presence=makePresenceSeed();
-  // 清理旧版本可能累积的多个在线人员：每种角色只保留一位在线人员。
-  ['教师','学生'].forEach(function(type){
-   var group=people.filter(function(p){return p.type===type;});
-   var active=group.filter(function(p){return presence[p.id]&&presence[p.id].online;});
-   var keep=active.length?active[Math.floor(Math.random()*active.length)]:group[Math.floor(Math.random()*group.length)];
-   group.forEach(function(p){
-    var old=presence[p.id]||{lastLogin:''};
-    presence[p.id]={online:p.id===keep.id,lastLogin:old.lastLogin||''};
-   });
-  });
-  publishPresence();
+  var now=Date.now(),valid=cleanSessions(readSessions(),now);
+  saveSessions(valid);
  }
- function updateRandomPresence(){
-  // 演示在线人数固定：教师最多1人、学生最多1人；每轮随机轮换，不再逐个翻转造成在线人数累积。
-  var teacher=people[Math.floor(Math.random()*5)];
-  var student=people[5+Math.floor(Math.random()*40)];
-  var now=new Date().toISOString();
-  people.forEach(function(p){
-   if(p.type==='教师')presence[p.id]={online:p.id===teacher.id,lastLogin:(p.id===teacher.id)?now:((presence[p.id]&&presence[p.id].lastLogin)||'')};
-   else presence[p.id]={online:p.id===student.id,lastLogin:(p.id===student.id)?now:((presence[p.id]&&presence[p.id].lastLogin)||'')};
-  });
-  publishPresence();
- }
- function presenceHeartbeat(){
-  var now=Date.now(),lease=null;
-  try{lease=JSON.parse(localStorage.getItem(presenceLeaseKey)||'null');}catch(e){}
-  if(!lease||Number(lease.until||0)<now||lease.owner===presenceOwner){
-   try{localStorage.setItem(presenceLeaseKey,JSON.stringify({owner:presenceOwner,until:now+16000}));}catch(e){}
-   if(now-lastPresenceUpdate>12000){lastPresenceUpdate=now;updateRandomPresence();}
+ window.registerPersonnelLogin=function(role){
+  if(role!=='教师'&&role!=='学生')return false;
+  var now=Date.now(),list=cleanSessions(readSessions(),now),existing=list.find(function(x){return x.id===tabId;});
+  var person=existing&&existing.role===role?people.find(function(p){return p.id===existing.personId;}):null;
+  if(!person){
+   list=list.filter(function(x){return x.id!==tabId;});
+   var used=list.filter(function(x){return x.role===role;}).map(function(x){return x.personId;});
+   var candidates=people.filter(function(p){return p.type===role&&used.indexOf(p.id)<0;});
+   if(!candidates.length)return false;
+   person=candidates[Math.floor(Math.random()*candidates.length)];
   }
+  list=list.filter(function(x){return x.id!==tabId;});
+  list.push({id:tabId,role:role,personId:person.id,loginAt:existing&&existing.role===role?existing.loginAt:new Date().toISOString(),lastSeen:now});
+  saveSessions(list);
+  return true;
+ };
+ window.logoutPersonnelSession=function(){
+  var list=readSessions().filter(function(x){return x.id!==tabId;});
+  saveSessions(list);
+ };
+ function presenceHeartbeat(){
+  var now=Date.now(),list=cleanSessions(readSessions(),now),own=list.find(function(x){return x.id===tabId;});
+  if(own){own.lastSeen=now;saveSessions(list);}
+  else if(list.length!==readSessions().length){saveSessions(list);}
  }
  window.addEventListener('storage',function(e){
-  if(e.key===presenceKey&&e.newValue){try{applyPresence(JSON.parse(e.newValue));}catch(err){}}
+  if(e.key===sessionsKey){var list=cleanSessions(readSessions(),Date.now());buildPresence(list);publishPresence();}
+  else if(e.key===presenceKey&&e.newValue){try{applyPresence(JSON.parse(e.newValue));}catch(err){}}
  });
  if(presenceChannel)presenceChannel.onmessage=function(e){applyPresence(e.data);};
  loadPresence();
- presenceTimer=setInterval(presenceHeartbeat,5000);
+ presenceTimer=setInterval(presenceHeartbeat,10000);
+ window.addEventListener('pagehide',function(){try{window.logoutPersonnelSession();}catch(e){}});
+ window.addEventListener('beforeunload',function(){try{window.logoutPersonnelSession();}catch(e){}});
  function isOnline(person){return !!(presence[person.id]&&presence[person.id].online);}
  function loginText(person){
   var item=presence[person.id];
