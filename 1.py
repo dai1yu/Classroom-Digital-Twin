@@ -5084,8 +5084,17 @@ window.renderTeacherResources();
 .personnel-table th{position:sticky;top:0;z-index:1;padding:10px 12px;text-align:left;background:#0b3544;color:#8bdde3;font-weight:600;white-space:nowrap}
 .personnel-table td{padding:9px 12px;border-top:1px solid rgba(44,139,153,.15);color:#b9dce1;white-space:nowrap}
 .personnel-table tbody tr{cursor:pointer;background:rgba(5,27,39,.42);transition:background .15s}
-.personnel-table tbody tr:hover,.personnel-table tbody tr.selected{background:rgba(0,151,166,.22)}
-.personnel-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 #32e2df;color:#e7ffff}
+.personnel-table tbody tr.person-teacher{background:rgba(0,137,190,.09)}
+.personnel-table tbody tr.person-student{background:rgba(112,82,190,.10)}
+.personnel-table tbody tr.person-teacher:hover,.personnel-table tbody tr.person-teacher.selected{background:rgba(0,154,211,.24)}
+.personnel-table tbody tr.person-student:hover,.personnel-table tbody tr.person-student.selected{background:rgba(133,99,220,.24)}
+.personnel-table tbody tr.person-teacher.selected td:first-child{box-shadow:inset 3px 0 #35c9f4;color:#bcefff}
+.personnel-table tbody tr.person-student.selected td:first-child{box-shadow:inset 3px 0 #ad91ff;color:#e0d5ff}
+.personnel-type-tag{display:inline-block;min-width:42px;padding:3px 7px;border-radius:3px;text-align:center;font-size:10px;font-weight:600}
+.personnel-type-tag.teacher{color:#83ddff;border:1px solid rgba(53,201,244,.42);background:rgba(0,137,190,.18)}
+.personnel-type-tag.student{color:#c5b1ff;border:1px solid rgba(173,145,255,.42);background:rgba(112,82,190,.20)}
+.personnel-detail-head.teacher-profile h3{color:#83ddff}
+.personnel-detail-head.student-profile h3{color:#c5b1ff}
 .personnel-status{display:inline-flex;align-items:center;gap:6px;color:#a6b9bf}.personnel-status:before{content:"";width:6px;height:6px;border-radius:50%;background:#70848a}
 .personnel-status.online{color:#54e3b8}.personnel-status.online:before{background:#34e5aa;box-shadow:0 0 7px #34e5aa}
 .personnel-detail-area{padding:13px 20px 18px;overflow:auto;min-height:180px;max-height:40%;border-top:1px solid rgba(36,178,193,.24);background:rgba(1,14,24,.28)}
@@ -5229,11 +5238,12 @@ window.renderTeacherResources();
   return item&&item.lastLogin?new Date(item.lastLogin).toLocaleString('zh-CN',{hour12:false}):'暂无登录记录';
  }
  function filtered(){return people.filter(function(p){return currentFilter==='all'||(currentFilter==='teacher'&&p.type==='教师')||(currentFilter==='student'&&p.type==='学生');});}
+ function displayPersonName(p){return p.type==='学生'?(String(p.name||'同学').slice(0,1)+'同学'):p.name;}
  function renderList(){
   var body=document.getElementById('personnelTableBody');if(!body)return;
   body.innerHTML=filtered().map(function(p){
-   var online=isOnline(p);
-   return '<tr data-person-id="'+esc(p.id)+'" class="'+(p.id===selectedId?'selected':'')+'" onclick="selectPersonnel(\''+esc(p.id)+'\')"><td>'+p.type+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.code)+'</td><td>'+esc(p.className)+'</td><td><span class="personnel-status '+(online?'online':'')+'">'+(online?'在线':'离线')+'</span></td></tr>';
+   var online=isOnline(p),kind=p.type==='教师'?'teacher':'student';
+   return '<tr data-person-id="'+esc(p.id)+'" class="person-'+kind+' '+(p.id===selectedId?'selected':'')+'" onclick="selectPersonnel(\''+esc(p.id)+'\')"><td><span class="personnel-type-tag '+kind+'">'+p.type+'</span></td><td>'+esc(displayPersonName(p))+'</td><td>'+esc(p.code)+'</td><td>'+esc(p.className)+'</td><td><span class="personnel-status '+(online?'online':'')+'">'+(online?'在线':'离线')+'</span></td></tr>';
   }).join('');
  }
  function field(label,value){return '<div class="personnel-field"><label>'+esc(label)+'</label><strong>'+esc(value||'--')+'</strong></div>';}
@@ -5243,7 +5253,7 @@ window.renderTeacherResources();
   var online=isOnline(p),html='';
   if(p.type==='学生'){
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>STUDENT PROFILE</small></div><div class="personnel-detail-grid">'+
-    field('姓名',p.name)+field('学号',p.code)+field('绑定实训设备',p.device)+field('所属班级',p.className)+field('当前工位',p.station)+field('在线状态',online?'在线':'离线')+field('正在进行的实训项目',p.project)+field('登录时间',loginText(p))+
+    field('姓名',displayPersonName(p))+field('学号',p.code)+field('绑定实训设备',p.device)+field('所属班级',p.className)+field('当前工位',p.station)+field('在线状态',online?'在线':'离线')+field('正在进行的实训项目',p.project)+field('登录时间',loginText(p))+
     '</div><div class="personnel-ability"><h4>能力评估 / CAPABILITY OBSERVATION</h4><div class="personnel-ability-grid"><div class="personnel-ability-item"><b>擅长的地方</b><p>'+esc(p.strength)+'</p></div><div class="personnel-ability-item weak"><b>薄弱 / 做得不到位的地方</b><p>'+esc(p.weakness)+'</p></div></div><div class="personnel-demo-note">说明：当前在线状态由演示心跳随机更新，并在教师端与学生端之间同步；接入真实账号心跳后可切换为真实在线状态。能力描述为演示档案，不展示考核分数。</div></div>';
   }else{
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>TEACHER PROFILE</small></div><div class="personnel-detail-grid">'+
