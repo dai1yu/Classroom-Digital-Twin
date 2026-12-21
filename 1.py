@@ -3150,7 +3150,44 @@ function renderStudentOverview(){
  set('studentAverage',avg===null?'--':String(avg));
  set('studentPassRate',completed.length?String(Math.round(passed.length/completed.length*100)):'--');
 }
-function openStudentPracticalPanel(){const p=document.getElementById('studentPracticalPanel');if(p)p.style.display='block';refreshStudentPracticalPanel();}
+function enableStudentPracticalPanelDrag(){
+ const panel=document.getElementById('studentPracticalPanel');
+ const handle=document.getElementById('studentPracticalPanelDrag');
+ if(!panel||!handle||handle.dataset.dragReady==='1')return;
+ handle.dataset.dragReady='1';
+ let dragging=false,pointerId=null,offsetX=0,offsetY=0;
+ handle.addEventListener('pointerdown',function(e){
+  if(e.target.closest('button'))return;
+  const rect=panel.getBoundingClientRect();
+  dragging=true;pointerId=e.pointerId;
+  offsetX=e.clientX-rect.left;offsetY=e.clientY-rect.top;
+  panel.style.left=rect.left+'px';panel.style.top=rect.top+'px';
+  panel.style.right='auto';panel.style.bottom='auto';panel.style.transform='none';
+  handle.setPointerCapture(pointerId);
+  e.preventDefault();
+ });
+ handle.addEventListener('pointermove',function(e){
+  if(!dragging||e.pointerId!==pointerId)return;
+  const maxLeft=Math.max(0,window.innerWidth-panel.offsetWidth);
+  const maxTop=Math.max(0,window.innerHeight-panel.offsetHeight);
+  const left=Math.min(maxLeft,Math.max(0,e.clientX-offsetX));
+  const top=Math.min(maxTop,Math.max(0,e.clientY-offsetY));
+  panel.style.left=left+'px';panel.style.top=top+'px';
+ });
+ function stopDrag(e){
+  if(!dragging|| (e&&pointerId!==null&&e.pointerId!==pointerId))return;
+  dragging=false;pointerId=null;
+ }
+ handle.addEventListener('pointerup',stopDrag);
+ handle.addEventListener('pointercancel',stopDrag);
+ window.addEventListener('resize',function(){
+  if(panel.style.display==='none')return;
+  const rect=panel.getBoundingClientRect();
+  panel.style.left=Math.max(0,Math.min(window.innerWidth-panel.offsetWidth,rect.left))+'px';
+  panel.style.top=Math.max(0,Math.min(window.innerHeight-panel.offsetHeight,rect.top))+'px';
+ });
+}
+function openStudentPracticalPanel(){const p=document.getElementById('studentPracticalPanel');if(p){p.style.display='block';enableStudentPracticalPanelDrag();}refreshStudentPracticalPanel();}
 function closeStudentPracticalPanel(){const p=document.getElementById('studentPracticalPanel');if(p)p.style.display='none';}
 function getCurrentStudentPracticalRecord(){
  const list=Array.from(pendingPracticalRecords.entries()).filter(([k,r])=>String(r.taskId||studentTaskId)===String(studentTaskId));
@@ -3713,7 +3750,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       </div>
     </div>
     <div id="studentPracticalPanel" style="display:none;position:absolute;z-index:30;top:38px;left:12px;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow:auto;background:#f7fbff;border:1px solid #6b9fba;border-radius:10px;box-shadow:0 12px 40px #17384c55;padding:16px;color:#18384b">
-      <div style="display:flex;justify-content:space-between"><b>学生实操任务与自我检测</b><button onclick="closeStudentPracticalPanel()">关闭</button></div>
+      <div id="studentPracticalPanelDrag" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px -4px 8px;padding:8px 6px;border-bottom:1px solid #c7dce8;cursor:move;touch-action:none;user-select:none"><b>学生实操任务与自我检测 <span style="font-size:10px;font-weight:400;color:#668092">· 按住此处拖动</span></b><button type="button" onclick="closeStudentPracticalPanel()" style="cursor:pointer;touch-action:manipulation">关闭</button></div>
       <div id="studentPracticalTaskMeta" style="margin:12px 0;padding:9px;background:#eaf3f8">读取当前任务…</div>
       <div id="studentPracticalSteps"></div>
       <div style="display:flex;gap:8px;margin-top:12px"><button onclick="refreshStudentPracticalPanel()">刷新自检状态</button><button onclick="submitStudentPracticalNow()">提交实操记录</button></div>
