@@ -5156,11 +5156,66 @@ window.renderTeacherResources();
   people.push({id:'student-'+String(i+1).padStart(2,'0'),type:'学生',name:studentNames[i],code:'2026'+String(i+1).padStart(3,'0'),className:classes[Math.floor(i/10)],device:'CNC-SIM-student-'+String(i+1).padStart(2,'0'),station:stations[i%7],project:projects[i%projects.length],login:'暂无登录记录',strength:strengths[i%strengths.length],weakness:weaknesses[i%weaknesses.length]});
  }
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
- function isOnline(person){
-  var u=window.digitalTwinUser||{},isCurrent=(person.type==='教师'&&u.role==='教师'&&person.id==='teacher-01')||(person.type==='学生'&&u.role==='学生'&&person.id==='student-01');
-  return !!isCurrent;
+ var presenceKey='dt_classroom_shared_state_v1_personnel_presence',presence={},presenceAt=0;
+ var presenceChannel=null,presenceTimer=null,lastPresenceUpdate=0;
+ var presenceOwner='presence-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+ var presenceLeaseKey=presenceKey+'_leader';
+ try{if('BroadcastChannel' in window)presenceChannel=new BroadcastChannel('dt-classroom-personnel-presence-v1');}catch(e){}
+ function makePresenceSeed(){
+  var seed={};
+  people.forEach(function(p){seed[p.id]={online:false,lastLogin:''};});
+  var t=Math.floor(Math.random()*5),students=[];
+  while(students.length<3){var n=Math.floor(Math.random()*40);if(students.indexOf(n)<0)students.push(n);}
+  [t].forEach(function(n){var p=people[n];seed[p.id]={online:true,lastLogin:new Date().toISOString()};});
+  students.forEach(function(n){var p=people[5+n];seed[p.id]={online:true,lastLogin:new Date().toISOString()};});
+  return seed;
  }
- function loginText(person){return isOnline(person)&&window.__dtPersonnelLoginAt?new Date(window.__dtPersonnelLoginAt).toLocaleString('zh-CN',{hour12:false}):'暂无登录记录';}
+ function applyPresence(payload){
+  if(!payload||!payload.presence||Number(payload.at||0)<presenceAt)return;
+  presenceAt=Number(payload.at||Date.now());presence=payload.presence;
+  renderList();renderDetail();
+ }
+ function publishPresence(){
+  var payload={type:'personnel-presence',presence:presence,at:Date.now()};
+  presenceAt=payload.at;
+  try{localStorage.setItem(presenceKey,JSON.stringify(payload));}catch(e){}
+  if(presenceChannel)try{presenceChannel.postMessage(payload);}catch(e){}
+  renderList();renderDetail();
+ }
+ function loadPresence(){
+  try{var raw=localStorage.getItem(presenceKey);if(raw){var data=JSON.parse(raw);if(data&&data.presence){presence=data.presence;presenceAt=Number(data.at||0);return;}}}catch(e){}
+  presence=makePresenceSeed();publishPresence();
+ }
+ function updateRandomPresence(){
+  var teacher=people[Math.floor(Math.random()*5)];
+  var student=people[5+Math.floor(Math.random()*40)];
+  [teacher,student].forEach(function(p){
+   var item=presence[p.id]||{online:false,lastLogin:''};
+   item.online=!item.online;
+   if(item.online)item.lastLogin=new Date().toISOString();
+   presence[p.id]=item;
+  });
+  publishPresence();
+ }
+ function presenceHeartbeat(){
+  var now=Date.now(),lease=null;
+  try{lease=JSON.parse(localStorage.getItem(presenceLeaseKey)||'null');}catch(e){}
+  if(!lease||Number(lease.until||0)<now||lease.owner===presenceOwner){
+   try{localStorage.setItem(presenceLeaseKey,JSON.stringify({owner:presenceOwner,until:now+16000}));}catch(e){}
+   if(now-lastPresenceUpdate>12000){lastPresenceUpdate=now;updateRandomPresence();}
+  }
+ }
+ window.addEventListener('storage',function(e){
+  if(e.key===presenceKey&&e.newValue){try{applyPresence(JSON.parse(e.newValue));}catch(err){}}
+ });
+ if(presenceChannel)presenceChannel.onmessage=function(e){applyPresence(e.data);};
+ loadPresence();
+ presenceTimer=setInterval(presenceHeartbeat,5000);
+ function isOnline(person){return !!(presence[person.id]&&presence[person.id].online);}
+ function loginText(person){
+  var item=presence[person.id];
+  return item&&item.lastLogin?new Date(item.lastLogin).toLocaleString('zh-CN',{hour12:false}):'暂无登录记录';
+ }
  function filtered(){return people.filter(function(p){return currentFilter==='all'||(currentFilter==='teacher'&&p.type==='教师')||(currentFilter==='student'&&p.type==='学生');});}
  function renderList(){
   var body=document.getElementById('personnelTableBody');if(!body)return;
@@ -5177,11 +5232,11 @@ window.renderTeacherResources();
   if(p.type==='学生'){
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>STUDENT PROFILE</small></div><div class="personnel-detail-grid">'+
     field('姓名',p.name)+field('学号',p.code)+field('绑定实训设备',p.device)+field('所属班级',p.className)+field('当前工位',p.station)+field('在线状态',online?'在线':'离线')+field('正在进行的实训项目',p.project)+field('登录时间',loginText(p))+
-    '</div><div class="personnel-ability"><h4>能力评估 / CAPABILITY OBSERVATION</h4><div class="personnel-ability-grid"><div class="personnel-ability-item"><b>擅长的地方</b><p>'+esc(p.strength)+'</p></div><div class="personnel-ability-item weak"><b>薄弱 / 做得不到位的地方</b><p>'+esc(p.weakness)+'</p></div></div><div class="personnel-demo-note">说明：当前为人员档案演示内容；接入真实学生名单及实操过程数据后，可替换为对应学生的实际能力观察。此处不展示考核分数。</div></div>';
+    '</div><div class="personnel-ability"><h4>能力评估 / CAPABILITY OBSERVATION</h4><div class="personnel-ability-grid"><div class="personnel-ability-item"><b>擅长的地方</b><p>'+esc(p.strength)+'</p></div><div class="personnel-ability-item weak"><b>薄弱 / 做得不到位的地方</b><p>'+esc(p.weakness)+'</p></div></div><div class="personnel-demo-note">说明：当前在线状态由演示心跳随机更新，并在教师端与学生端之间同步；接入真实账号心跳后可切换为真实在线状态。能力描述为演示档案，不展示考核分数。</div></div>';
   }else{
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>TEACHER PROFILE</small></div><div class="personnel-detail-grid">'+
     field('姓名',p.name)+field('工号',p.code)+field('负责班级',p.className)+field('管辖工位范围',p.range)+field('在线状态',online?'在线':'离线')+field('待处理事项',p.todo)+field('登录时间',loginText(p))+
-    '</div><div class="personnel-demo-note">教师档案为演示名单；实际在线状态与登录时间需接入各教师独立账号及会话心跳。</div>';
+    '</div><div class="personnel-demo-note">教师在线状态由演示心跳随机更新，并与学生端共享；接入教师独立账号心跳后可切换为真实在线状态。</div>';
   }
   box.innerHTML=html;
  }
