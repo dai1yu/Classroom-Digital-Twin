@@ -5282,11 +5282,11 @@ window.renderTeacherResources();
   if(p.type==='学生'){
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>STUDENT PROFILE</small></div><div class="personnel-detail-grid">'+
     field('姓名',displayPersonName(p))+field('学号',p.code)+field('绑定实训设备',p.device)+field('所属班级',p.className)+field('当前工位',p.station)+field('在线状态',online?'在线':'离线')+field('正在进行的实训项目',p.project)+field('登录时间',loginText(p))+
-    '</div><div class="personnel-ability"><h4>能力评估 / CAPABILITY OBSERVATION</h4><div class="personnel-ability-grid"><div class="personnel-ability-item"><b>擅长的地方</b><p>'+esc(p.strength)+'</p></div><div class="personnel-ability-item weak"><b>薄弱 / 做得不到位的地方</b><p>'+esc(p.weakness)+'</p></div></div><div class="personnel-demo-note">说明：当前在线状态由演示心跳随机更新，并在教师端与学生端之间同步；接入真实账号心跳后可切换为真实在线状态。能力描述为演示档案，不展示考核分数。</div></div>';
+    '</div><div class="personnel-ability"><h4>能力评估 / CAPABILITY OBSERVATION</h4><div class="personnel-ability-grid"><div class="personnel-ability-item"><b>擅长的地方</b><p>'+esc(p.strength)+'</p></div><div class="personnel-ability-item weak"><b>薄弱 / 做得不到位的地方</b><p>'+esc(p.weakness)+'</p></div></div><div class="personnel-demo-note">说明：在线状态按当前浏览器内的模拟登录会话数量分配随机人员，退出登录后对应人员离线；跨电脑共享需接入统一服务端。能力描述为演示档案，不展示考核分数。</div></div>';
   }else{
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>TEACHER PROFILE</small></div><div class="personnel-detail-grid">'+
     field('姓名',p.name)+field('工号',p.code)+field('负责班级',p.className)+field('管辖工位范围',p.range)+field('在线状态',online?'在线':'离线')+field('待处理事项',p.todo)+field('登录时间',loginText(p))+
-    '</div><div class="personnel-demo-note">教师在线状态由演示心跳随机更新，并与学生端共享；接入教师独立账号心跳后可切换为真实在线状态。</div>';
+    '</div><div class="personnel-demo-note">教师在线状态按当前浏览器内的模拟登录会话数量分配随机人员，退出登录后对应人员离线；跨电脑共享需接入统一服务端。</div>';
   }
   box.innerHTML=html;
  }
