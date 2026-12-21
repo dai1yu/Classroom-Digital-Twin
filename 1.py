@@ -3019,7 +3019,7 @@ function dispatchTask(){
 }
 
 /* ===== 学生真实操作检测逻辑：只接收真实网关推送，不生成演示成绩 ===== */
-let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='',selectedStudentId='';
+let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='',studentTaskStartedAt=0,selectedStudentId='';
 // 未绑定学号的实操过程：按任务号+设备号暂存，学生完成实操后再输入学号认领。
 let pendingPracticalRecords=new Map(),studentIdSubmitKey='';
 const studentStepDefs=[
@@ -3030,13 +3030,20 @@ const studentStepDefs=[
   {key:'machining_check',label:'加工检查',aliases:['加工检查','加工确认','machining_check','inspection'],score:20}
 ];
 function publishSharedStudentState(){
- const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,records:Array.from(studentRecords.values()),pending:Array.from(pendingPracticalRecords.entries()),at:Date.now()};
+ const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,taskStartedAt:studentTaskStartedAt,records:Array.from(studentRecords.values()),pending:Array.from(pendingPracticalRecords.entries()),at:Date.now()};
  try{localStorage.setItem(classroomStudentSyncKey,JSON.stringify(payload));}catch(e){}
  if(classroomChannel)try{classroomChannel.postMessage(payload);}catch(e){}
 }
 function applySharedStudentState(payload){
  if(!payload||payload.type!=='student-data')return;
- studentTaskActive=!!payload.active;studentTaskId=String(payload.taskId||'');
+ const incomingTaskId=String(payload.taskId||''),incomingStartedAt=Number(payload.taskStartedAt||0);
+ // 新任务已开始后，拒绝旧标签页迟到的上一轮成绩广播，避免旧记录重新覆盖空表。
+ if(studentTaskId&&incomingTaskId===studentTaskId&&studentTaskStartedAt&&incomingStartedAt<studentTaskStartedAt)return;
+ if(studentTaskId&&incomingTaskId!==studentTaskId){
+  const currentNo=Number(String(studentTaskId).split('-')[0]),incomingNo=Number(incomingTaskId.split('-')[0]);
+  if(Number.isFinite(currentNo)&&Number.isFinite(incomingNo)&&incomingNo<currentNo)return;
+ }
+ studentTaskActive=!!payload.active;studentTaskId=incomingTaskId;studentTaskStartedAt=incomingStartedAt;
  if(Array.isArray(payload.records)){
   studentRecords=new Map(payload.records.filter(r=>r&&r.studentId).map(r=>[String(r.studentId),r]));
  }
@@ -3105,7 +3112,11 @@ function setStudentFeedStatus(message,state){
  const span=el.querySelector('span');if(span)span.textContent=message;
 }
 function startStudentAssessmentTask(){
- studentTaskActive=true;studentTaskId=String(taskNo).padStart(4,'0');studentRecords=new Map();pendingPracticalRecords=new Map();studentIdSubmitKey='';
+ // 教师每次下发新任务，都开启独立成绩批次；上一轮记录不带入本轮。
+ studentTaskActive=true;studentTaskId=String(taskNo).padStart(4,'0');studentTaskStartedAt=Date.now();
+ studentRecords=new Map();pendingPracticalRecords=new Map();studentIdSubmitKey='';
+ try{localStorage.removeItem(classroomStudentSyncKey);}catch(e){}
+ selectedStudentId='';
  publishSharedRuntimeState({taskActive:true,taskId:studentTaskId,systemState:'任务下发中',systemHint:'教师已下发任务，设备正在启动',studentInCnc:false,studentStatus:'等待学生进入实操'});
  publishSharedStudentState();
  renderStudentOverview();
