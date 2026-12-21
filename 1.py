@@ -5164,10 +5164,10 @@ window.renderTeacherResources();
  function makePresenceSeed(){
   var seed={};
   people.forEach(function(p){seed[p.id]={online:false,lastLogin:''};});
-  var t=Math.floor(Math.random()*5),students=[];
-  while(students.length<3){var n=Math.floor(Math.random()*40);if(students.indexOf(n)<0)students.push(n);}
-  [t].forEach(function(n){var p=people[n];seed[p.id]={online:true,lastLogin:new Date().toISOString()};});
-  students.forEach(function(n){var p=people[5+n];seed[p.id]={online:true,lastLogin:new Date().toISOString()};});
+  var t=Math.floor(Math.random()*5),student=Math.floor(Math.random()*40),now=new Date().toISOString();
+  var teacherPerson=people[t],studentPerson=people[5+student];
+  seed[teacherPerson.id]={online:true,lastLogin:now};
+  seed[studentPerson.id]={online:true,lastLogin:now};
   return seed;
  }
  function applyPresence(payload){
@@ -5187,13 +5187,13 @@ window.renderTeacherResources();
   presence=makePresenceSeed();publishPresence();
  }
  function updateRandomPresence(){
+  // 演示在线人数固定：教师最多1人、学生最多1人；每轮随机轮换，不再逐个翻转造成在线人数累积。
   var teacher=people[Math.floor(Math.random()*5)];
   var student=people[5+Math.floor(Math.random()*40)];
-  [teacher,student].forEach(function(p){
-   var item=presence[p.id]||{online:false,lastLogin:''};
-   item.online=!item.online;
-   if(item.online)item.lastLogin=new Date().toISOString();
-   presence[p.id]=item;
+  var now=new Date().toISOString();
+  people.forEach(function(p){
+   if(p.type==='教师')presence[p.id]={online:p.id===teacher.id,lastLogin:(p.id===teacher.id)?now:((presence[p.id]&&presence[p.id].lastLogin)||'')};
+   else presence[p.id]={online:p.id===student.id,lastLogin:(p.id===student.id)?now:((presence[p.id]&&presence[p.id].lastLogin)||'')};
   });
   publishPresence();
  }
