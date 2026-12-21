@@ -863,6 +863,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;col
     <button class="top-btn" onclick="showPanel('devices')">设备管理</button>
     <button class="top-btn" onclick="showPanel('data')">数据分析</button>
     <button class="top-btn" onclick="showPanel('camera')">视频监控</button>
+    <button class="top-btn" onclick="openPersonnelPanel()">人员属性</button>
     <button class="top-btn student-top-btn" onclick="openStudentReport()">真实操作成绩总览</button>
     <button class="top-btn" onclick="resetCameraView()">视角复位</button>
     <div class="clock" id="clock"></div>
@@ -4844,6 +4845,8 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
       return;
     }
     window.digitalTwinUser = {username:username, role:account.role};
+    window.__dtPersonnelLoginAt = new Date().toISOString();
+    window.__dtPersonnelLoginName = username;
     applyDigitalTwinRole(account.role);
     mask.style.display = 'none';
     const brand = document.querySelector('.brand');
@@ -5060,6 +5063,140 @@ window.addEventListener('pageshow',function(){window.renderTeacherResources();})
 window.renderTeacherResources();
 })();
 </script>
+
+<style>
+#personnelPanelMask{display:none;position:absolute;z-index:120;inset:0;padding:76px 3vw 24px;background:rgba(0,8,16,.86);backdrop-filter:blur(8px);align-items:center;justify-content:center}
+#personnelPanelMask.show{display:flex}
+#personnelPanel{width:min(1280px,96vw);height:min(900px,92vh);min-height:540px;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(31,219,226,.58);background:linear-gradient(145deg,rgba(7,35,49,.98),rgba(3,17,28,.98));box-shadow:0 0 42px rgba(0,205,220,.18),inset 0 0 30px rgba(0,120,145,.08);color:#d9faff}
+.personnel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:17px 20px;border-bottom:1px solid rgba(38,211,221,.28);background:linear-gradient(90deg,rgba(0,118,137,.18),transparent)}
+.personnel-head h2{margin:0;font-size:17px;letter-spacing:1px;color:#dffcff}.personnel-head small{display:block;margin-top:5px;font-size:9px;color:#67b9c4;letter-spacing:1px}
+.personnel-close{width:34px;height:34px;border:1px solid rgba(31,219,226,.45);background:rgba(0,90,110,.22);color:#cfffff;font-size:19px;cursor:pointer}
+.personnel-meta{display:flex;gap:9px;flex-wrap:wrap;padding:12px 20px 0}
+.personnel-chip{padding:6px 10px;border:1px solid rgba(35,190,204,.25);background:rgba(6,54,68,.38);font-size:10px;color:#8edce3}
+.personnel-chip b{color:#d9ffff;font-size:13px;margin-right:4px}
+.personnel-list-area{padding:12px 20px 0;min-height:0;display:flex;flex-direction:column;flex:1}
+.personnel-list-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;color:#aeeef2;font-size:12px}
+.personnel-filters{display:flex;gap:6px;flex-wrap:wrap}
+.personnel-filters button{padding:6px 11px;border:1px solid rgba(31,190,205,.3);background:rgba(5,45,59,.5);color:#83cbd3;font-size:10px;cursor:pointer}
+.personnel-filters button.active{border-color:#24dce2;background:rgba(0,155,170,.25);color:#e3ffff;box-shadow:0 0 10px rgba(0,220,230,.12)}
+.personnel-table-wrap{min-height:130px;max-height:310px;overflow:auto;border:1px solid rgba(36,178,193,.24);scrollbar-width:thin;scrollbar-color:#176477 transparent}
+.personnel-table{width:100%;border-collapse:collapse;min-width:650px;font-size:11px}
+.personnel-table th{position:sticky;top:0;z-index:1;padding:10px 12px;text-align:left;background:#0b3544;color:#8bdde3;font-weight:600;white-space:nowrap}
+.personnel-table td{padding:9px 12px;border-top:1px solid rgba(44,139,153,.15);color:#b9dce1;white-space:nowrap}
+.personnel-table tbody tr{cursor:pointer;background:rgba(5,27,39,.42);transition:background .15s}
+.personnel-table tbody tr:hover,.personnel-table tbody tr.selected{background:rgba(0,151,166,.22)}
+.personnel-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 #32e2df;color:#e7ffff}
+.personnel-status{display:inline-flex;align-items:center;gap:6px;color:#a6b9bf}.personnel-status:before{content:"";width:6px;height:6px;border-radius:50%;background:#70848a}
+.personnel-status.online{color:#54e3b8}.personnel-status.online:before{background:#34e5aa;box-shadow:0 0 7px #34e5aa}
+.personnel-detail-area{padding:13px 20px 18px;overflow:auto;min-height:180px;max-height:40%;border-top:1px solid rgba(36,178,193,.24);background:rgba(1,14,24,.28)}
+.personnel-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.personnel-detail-head h3{margin:0;color:#d8fbff;font-size:14px}.personnel-detail-head small{color:#5ebac4;font-size:9px}
+.personnel-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.personnel-field{min-width:0;padding:9px 10px;border:1px solid rgba(37,169,185,.2);background:rgba(7,47,61,.35)}
+.personnel-field label{display:block;margin-bottom:6px;color:#67aeba;font-size:9px}.personnel-field strong{display:block;color:#d5f5f7;font-size:11px;font-weight:500;overflow-wrap:anywhere;line-height:1.6}
+.personnel-ability{margin-top:10px;padding:11px 12px;border:1px solid rgba(35,190,204,.25);background:linear-gradient(100deg,rgba(0,99,116,.17),rgba(4,31,44,.5))}
+.personnel-ability h4{margin:0 0 9px;color:#83e5e7;font-size:11px;letter-spacing:.5px}
+.personnel-ability-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.personnel-ability-item{padding:9px 10px;background:rgba(4,24,35,.5);border-left:2px solid #24d7bd}
+.personnel-ability-item.weak{border-left-color:#e9b65e}
+.personnel-ability-item b{display:block;margin-bottom:5px;color:#9fe9d8;font-size:10px}
+.personnel-ability-item.weak b{color:#f0c77e}
+.personnel-ability-item p{margin:0;color:#a9cbd0;font-size:10px;line-height:1.7}
+.personnel-demo-note{margin-top:8px;color:#648f99;font-size:9px;line-height:1.6}
+@media(max-width:850px){#personnelPanelMask{padding:48px 8px 10px}.personnel-head,.personnel-list-area,.personnel-detail-area{padding-left:12px;padding-right:12px}.personnel-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.personnel-detail-area{max-height:46%}.personnel-table-wrap{max-height:260px}}
+@media(max-width:520px){.personnel-ability-grid{grid-template-columns:1fr}.personnel-list-title{align-items:flex-start;flex-direction:column}}
+</style>
+<div id="personnelPanelMask" onclick="if(event.target===this)closePersonnelPanel()">
+ <section id="personnelPanel" role="dialog" aria-modal="true" aria-label="制作人员属性面板">
+  <header class="personnel-head">
+   <div><h2>制作人员属性面板</h2><small>PERSONNEL PROFILE · INTELLIGENT TRAINING CENTER</small></div>
+   <button class="personnel-close" type="button" onclick="closePersonnelPanel()">×</button>
+  </header>
+  <div class="personnel-meta">
+   <span class="personnel-chip"><b>05</b>位教师</span>
+   <span class="personnel-chip"><b>40</b>位学生</span>
+   <span class="personnel-chip">人员属性档案 · 不含考核打分</span>
+  </div>
+  <div class="personnel-list-area">
+   <div class="personnel-list-title"><span>人员列表 / 点击人员查看下方个人属性</span>
+    <div class="personnel-filters">
+     <button type="button" class="active" data-person-filter="all" onclick="filterPersonnel('all',this)">全部人员 45</button>
+     <button type="button" data-person-filter="teacher" onclick="filterPersonnel('teacher',this)">教师 05</button>
+     <button type="button" data-person-filter="student" onclick="filterPersonnel('student',this)">学生 40</button>
+    </div>
+   </div>
+   <div class="personnel-table-wrap">
+    <table class="personnel-table">
+     <thead><tr><th>人员类型</th><th>姓名</th><th>编号</th><th>所属班级 / 负责班级</th><th>在线状态</th></tr></thead>
+     <tbody id="personnelTableBody"></tbody>
+    </table>
+   </div>
+  </div>
+  <div class="personnel-detail-area" id="personnelDetailArea">
+   <div class="personnel-detail-head"><h3>个人属性详情</h3><small>PROFILE DETAILS</small></div>
+   <div id="personnelDetailContent"></div>
+  </div>
+ </section>
+</div>
+<script>
+(function(){
+ var currentFilter='all',selectedId='student-01';
+ var studentNames=['张晨','李昊','王宇','刘洋','陈浩','杨帆','赵磊','黄杰','周宁','吴越','徐凯','孙涛','马骏','朱琳','胡悦','郭鑫','何敏','高远','林峰','罗婷','郑凯','梁静','谢雨','宋阳','唐欣','许博','韩雪','冯超','邓佳','曹睿','彭程','曾妍','肖航','田甜','董浩','袁梦','潘越','于航','蒋宁','蔡文'];
+ var teacherNames=['陈老师','王老师','刘老师','赵老师','周老师'];
+ var classes=['数控技术一班','数控技术二班','智能制造一班','智能制造二班'];
+ var stations=['工位01','工位02','工位03','工位04','工位05','工位06','工位07'];
+ var projects=['数控铣削基础加工','工件装夹与定位实训','数控程序编制与仿真','刀具安装及对刀实训','零件加工质量检查'];
+ var strengths=['能够按步骤完成设备开机前检查，工件定位意识较好。','熟悉常用装夹流程，操作顺序清晰。','刀具选择与装入流程较熟练，能关注刀具状态。','能够识读基础加工程序，理解常用坐标指令。','加工过程观察较细致，能主动检查工件状态。'];
+ var weaknesses=['程序设置前的坐标系确认还不够稳定，需要加强复核。','装夹完成后对夹紧状态的二次确认还不够充分。','对刀后缺少复核步骤，建议加强刀长与坐标检查。','加工结束后的尺寸与表面质量检查还不够系统。','安全检查步骤偶有遗漏，需要形成固定检查顺序。'];
+ var people=[];
+ for(var t=0;t<5;t++){
+  people.push({id:'teacher-'+(t+1),type:'教师',name:teacherNames[t],code:'T'+String(t+1).padStart(3,'0'),className:classes[t%4]+'、'+classes[(t+1)%4],range:stations[t]+'—'+stations[Math.min(6,t+2)],todo:['待确认实训任务下发','待查看学生实训进度','待处理设备巡检事项','待复核教学资源发布','待跟进学生实操记录'][t],login:'暂无登录记录'});
+ }
+ for(var i=0;i<40;i++){
+  people.push({id:'student-'+String(i+1).padStart(2,'0'),type:'学生',name:studentNames[i],code:'2026'+String(i+1).padStart(3,'0'),className:classes[Math.floor(i/10)],device:'CNC-SIM-student-'+String(i+1).padStart(2,'0'),station:stations[i%7],project:projects[i%projects.length],login:'暂无登录记录',strength:strengths[i%strengths.length],weakness:weaknesses[i%weaknesses.length]});
+ }
+ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function isOnline(person){
+  var u=window.digitalTwinUser||{},isCurrent=(person.type==='教师'&&u.role==='教师'&&person.id==='teacher-01')||(person.type==='学生'&&u.role==='学生'&&person.id==='student-01');
+  return !!isCurrent;
+ }
+ function loginText(person){return isOnline(person)&&window.__dtPersonnelLoginAt?new Date(window.__dtPersonnelLoginAt).toLocaleString('zh-CN',{hour12:false}):'暂无登录记录';}
+ function filtered(){return people.filter(function(p){return currentFilter==='all'||(currentFilter==='teacher'&&p.type==='教师')||(currentFilter==='student'&&p.type==='学生');});}
+ function renderList(){
+  var body=document.getElementById('personnelTableBody');if(!body)return;
+  body.innerHTML=filtered().map(function(p){
+   var online=isOnline(p);
+   return '<tr data-person-id="'+esc(p.id)+'" class="'+(p.id===selectedId?'selected':'')+'" onclick="selectPersonnel(\''+esc(p.id)+'\')"><td>'+p.type+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.code)+'</td><td>'+esc(p.className)+'</td><td><span class="personnel-status '+(online?'online':'')+'">'+(online?'在线':'离线')+'</span></td></tr>';
+  }).join('');
+ }
+ function field(label,value){return '<div class="personnel-field"><label>'+esc(label)+'</label><strong>'+esc(value||'--')+'</strong></div>';}
+ function renderDetail(){
+  var p=people.find(function(x){return x.id===selectedId;});
+  var box=document.getElementById('personnelDetailContent');if(!p||!box)return;
+  var online=isOnline(p),html='';
+  if(p.type==='学生'){
+   html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>STUDENT PROFILE</small></div><div class="personnel-detail-grid">'+
+    field('姓名',p.name)+field('学号',p.code)+field('绑定实训设备',p.device)+field('所属班级',p.className)+field('当前工位',p.station)+field('在线状态',online?'在线':'离线')+field('正在进行的实训项目',p.project)+field('登录时间',loginText(p))+
+    '</div><div class="personnel-ability"><h4>能力评估 / CAPABILITY OBSERVATION</h4><div class="personnel-ability-grid"><div class="personnel-ability-item"><b>擅长的地方</b><p>'+esc(p.strength)+'</p></div><div class="personnel-ability-item weak"><b>薄弱 / 做得不到位的地方</b><p>'+esc(p.weakness)+'</p></div></div><div class="personnel-demo-note">说明：当前为人员档案演示内容；接入真实学生名单及实操过程数据后，可替换为对应学生的实际能力观察。此处不展示考核分数。</div></div>';
+  }else{
+   html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>TEACHER PROFILE</small></div><div class="personnel-detail-grid">'+
+    field('姓名',p.name)+field('工号',p.code)+field('负责班级',p.className)+field('管辖工位范围',p.range)+field('在线状态',online?'在线':'离线')+field('待处理事项',p.todo)+field('登录时间',loginText(p))+
+    '</div><div class="personnel-demo-note">教师档案为演示名单；实际在线状态与登录时间需接入各教师独立账号及会话心跳。</div>';
+  }
+  box.innerHTML=html;
+ }
+ window.filterPersonnel=function(filter,btn){currentFilter=filter;document.querySelectorAll('[data-person-filter]').forEach(function(b){b.classList.toggle('active',b===btn);});if(!filtered().some(function(p){return p.id===selectedId;}))selectedId=filtered().length?filtered()[0].id:'';renderList();renderDetail();};
+ window.selectPersonnel=function(id){selectedId=id;renderList();renderDetail();};
+ window.openPersonnelPanel=function(){
+  var mask=document.getElementById('personnelPanelMask');if(!mask)return;
+  currentFilter='all';document.querySelectorAll('[data-person-filter]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-person-filter')==='all');});
+  renderList();renderDetail();mask.classList.add('show');
+ };
+ window.closePersonnelPanel=function(){var mask=document.getElementById('personnelPanelMask');if(mask)mask.classList.remove('show');};
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.closePersonnelPanel();});
+})();
+</script>
+
 </body>
 </html>
 """
