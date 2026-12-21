@@ -5183,8 +5183,20 @@ window.renderTeacherResources();
   renderList();renderDetail();
  }
  function loadPresence(){
-  try{var raw=localStorage.getItem(presenceKey);if(raw){var data=JSON.parse(raw);if(data&&data.presence){presence=data.presence;presenceAt=Number(data.at||0);return;}}}catch(e){}
-  presence=makePresenceSeed();publishPresence();
+  var loaded=false;
+  try{var raw=localStorage.getItem(presenceKey);if(raw){var data=JSON.parse(raw);if(data&&data.presence){presence=data.presence;presenceAt=Number(data.at||0);loaded=true;}}}catch(e){}
+  if(!loaded)presence=makePresenceSeed();
+  // 清理旧版本可能累积的多个在线人员：每种角色只保留一位在线人员。
+  ['教师','学生'].forEach(function(type){
+   var group=people.filter(function(p){return p.type===type;});
+   var active=group.filter(function(p){return presence[p.id]&&presence[p.id].online;});
+   var keep=active.length?active[Math.floor(Math.random()*active.length)]:group[Math.floor(Math.random()*group.length)];
+   group.forEach(function(p){
+    var old=presence[p.id]||{lastLogin:''};
+    presence[p.id]={online:p.id===keep.id,lastLogin:old.lastLogin||''};
+   });
+  });
+  publishPresence();
  }
  function updateRandomPresence(){
   // 演示在线人数固定：教师最多1人、学生最多1人；每轮随机轮换，不再逐个翻转造成在线人数累积。
