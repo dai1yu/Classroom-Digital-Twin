@@ -3019,7 +3019,7 @@ function dispatchTask(){
 }
 
 /* ===== 学生真实操作检测逻辑：只接收真实网关推送，不生成演示成绩 ===== */
-let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='',studentTaskStartedAt=0,selectedStudentId='';
+let studentSocket=null,studentSocketUrl='',studentTaskActive=false,studentRecords=new Map(),studentTaskId='',studentTaskStartedAt=0,studentSessionResetAt=0,selectedStudentId='';
 // 未绑定学号的实操过程：按任务号+设备号暂存，学生完成实操后再输入学号认领。
 let pendingPracticalRecords=new Map(),studentIdSubmitKey='';
 const studentStepDefs=[
@@ -3030,13 +3030,16 @@ const studentStepDefs=[
   {key:'machining_check',label:'加工检查',aliases:['加工检查','加工确认','machining_check','inspection'],score:20}
 ];
 function publishSharedStudentState(){
- const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,taskStartedAt:studentTaskStartedAt,records:Array.from(studentRecords.values()),pending:Array.from(pendingPracticalRecords.entries()),at:Date.now()};
+ const payload={type:'student-data',active:studentTaskActive,taskId:studentTaskId,taskNo:taskNo,taskStartedAt:studentTaskStartedAt,sessionResetAt:studentSessionResetAt,records:Array.from(studentRecords.values()),pending:Array.from(pendingPracticalRecords.entries()),at:Date.now()};
  try{localStorage.setItem(classroomStudentSyncKey,JSON.stringify(payload));}catch(e){}
  if(classroomChannel)try{classroomChannel.postMessage(payload);}catch(e){}
 }
 function applySharedStudentState(payload){
  if(!payload||payload.type!=='student-data')return;
- const incomingTaskId=String(payload.taskId||''),incomingStartedAt=Number(payload.taskStartedAt||0);
+ const incomingTaskId=String(payload.taskId||''),incomingStartedAt=Number(payload.taskStartedAt||0),incomingResetAt=Number(payload.sessionResetAt||0),incomingAt=Number(payload.at||0);
+ // 当前登录会话已清空后，拒绝来自旧页面的迟到成绩广播。
+ if(studentSessionResetAt&&incomingAt<studentSessionResetAt)return;
+ if(incomingResetAt>studentSessionResetAt)studentSessionResetAt=incomingResetAt;
  // 新任务已开始后，拒绝旧标签页迟到的上一轮成绩广播，避免旧记录重新覆盖空表。
  if(studentTaskId&&incomingTaskId===studentTaskId&&studentTaskStartedAt&&incomingStartedAt<studentTaskStartedAt)return;
  if(studentTaskId&&incomingTaskId!==studentTaskId){
@@ -4872,7 +4875,17 @@ window.applyDigitalTwinRole=function(role){
  var connectBtn=document.getElementById('studentConnectBtn');
  if(connectBtn)connectBtn.style.display=teacher?'inline-flex':'none';
  document.body.setAttribute('data-login-role',teacher?'teacher':'student');
- // 教师和学生登录时都先恢复共享任务、成绩及运行状态；教师随后按原有要求重置设备初始演示状态。
+ // 本次应用页面首次登录时统一开启空白成绩会话，并通过共享状态广播给教师端和学生端。
+ // 同一页面内切换教师/学生身份时不重复清空，避免学生登录覆盖教师刚开始的本轮数据。
+ if(!window.__dtStudentSessionInitialized){
+  window.__dtStudentSessionInitialized=true;
+  studentSessionResetAt=Date.now();
+  studentTaskActive=false;studentTaskId='';studentTaskStartedAt=0;
+  studentRecords=new Map();pendingPracticalRecords=new Map();studentIdSubmitKey='';selectedStudentId='';
+  try{localStorage.removeItem(classroomStudentSyncKey);}catch(e){}
+  publishSharedStudentState();
+ }
+ // 教师和学生登录时都恢复同一份共享任务、成绩及运行状态。
  loadClassroomSharedState();
  if(teacher){
   resetDevicesToOriginalState();
