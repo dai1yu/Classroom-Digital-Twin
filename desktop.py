@@ -549,6 +549,10 @@ def main():
     if not wait_port(port):
         _log("Streamlit 端口 %s 未就绪" % port)
 
+    # Chromium flags 必须在首次导入 QtWebEngine 之前设置，否则启动参数不会生效。
+    # 之前 setup_webengine_env() 放在 QtWebEngine 导入之后，导致显卡合成相关设置太晚。
+    setup_webengine_env()
+
     from PyQt6.QtCore import Qt, QTimer, QUrl
     from PyQt6.QtGui import QAction, QColor, QFont, QKeySequence
     from PyQt6.QtWidgets import (
@@ -618,7 +622,7 @@ def main():
             # 背景统一用 page().setBackgroundColor + 窗口样式表控制。
             self.view.page().setBackgroundColor(QColor(BG))
             # 视口按不透明绘制，少一层透明合成，弱显卡上明显更稳
-            self.view.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, False)
+            self.view.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
 
             script = QWebEngineScript()
             script.setName("dark-bg")
@@ -740,8 +744,6 @@ def main():
                 pass
             if not open_windows:
                 os._exit(0)
-
-    setup_webengine_env()
 
     # Qt 要求高 DPI 策略必须在 QApplication 创建之前设置。
     try:
