@@ -6,6 +6,7 @@
 仅依赖 streamlit；三维场景由浏览器端 Three.js CDN 渲染，不依赖 pygame / plotly / pandas。
 """
 import streamlit as st
+import streamlit.components.v1 as components
 import json
 import re
 import time
@@ -1175,8 +1176,8 @@ import * as THREE from 'three';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 
 const canvas=document.getElementById('scene');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,stencil:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -1208,7 +1209,7 @@ window.setToolTowerState=(index,state)=>{
 };
 
 scene.add(new THREE.HemisphereLight(0xc8f3ff,0x253b45,2.45));
-const key=new THREE.DirectionalLight(0xf1fbff,3.25);key.position.set(-12,24,15);key.castShadow=true;key.shadow.mapSize.set(512,512);key.shadow.camera.left=-24;key.shadow.camera.right=24;key.shadow.camera.top=24;key.shadow.camera.bottom=-24;scene.add(key);
+const key=new THREE.DirectionalLight(0xf1fbff,3.25);key.position.set(-12,24,15);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-24;key.shadow.camera.right=24;key.shadow.camera.top=24;key.shadow.camera.bottom=-24;scene.add(key);
 const cyanLight=new THREE.PointLight(0x00d9e8,52,46);cyanLight.position.set(-9,6,0);scene.add(cyanLight);
 const blueLight=new THREE.PointLight(0x168cff,34,40);blueLight.position.set(10,5,-8);scene.add(blueLight);
 
@@ -1460,7 +1461,7 @@ let last=0,lastSceneFrame=0,sceneRaf=0;
 function animate(t){
  sceneRaf=requestAnimationFrame(animate);
  // 场景以约30FPS更新，降低持续WebGL绘制对CPU/GPU的占用；页面切到后台时跳过绘制。
- if(document.hidden||t-lastSceneFrame<42)return;
+ if(document.hidden||t-lastSceneFrame<33)return;
  lastSceneFrame=t;
  const sec=t*.001;
  stations.forEach((lamp,i)=>{if(lamp.material && lamp.material.emissive) lamp.material.emissiveIntensity=.55+.25*Math.sin(sec*2+i*.4);});
@@ -1478,8 +1479,8 @@ import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples
 let tool3d=null,tool3dResizeObserver=null;
 function initToolSetter3D(){
  const canvas=document.getElementById('tool3DCanvas'); if(!canvas)return;if(tool3d){tool3d.resize();tool3d.startAnimation();return;}
- const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,stencil:false,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.00;
  const scene=new T.Scene();scene.background=new T.Color(0xf1f4f6);scene.fog=new T.Fog(0xf1f4f6,34,78);
@@ -1918,7 +1919,7 @@ function initToolSetter3D(){
  function stopAnimation(){tool3dActive=false;if(tool3dRAF){cancelAnimationFrame(tool3dRAF);tool3dRAF=0;}}
  function startAnimation(){if(tool3dActive)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animate);}
  let tool3dLastFrame=0;
-function animate(ts){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);if(document.hidden||ts-tool3dLastFrame<42)return;tool3dLastFrame=ts;controls.update();xCurrent=xTarget;yCurrent=yTarget;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.30;zAxis.position.y=zCurrent;spin+=((zTarget<-.02)?.105:(rpm?Math.min(.030,rpm*.000012):0))*(window.__cncSpinDir||1);toolRotatingParts.forEach(part=>part.rotation.y=spin);doorOpen+=(doorTarget-doorOpen)*.10;toolDoorLeft.position.x=toolDoorHome.left-doorOpen*1.06;toolDoorRight.position.x=toolDoorHome.right+doorOpen*1.06;alarmPhase+=.016;const blink=Math.sin(alarmPhase*7)>0;const lampE=alarmState==='red'?(blink?2.6:.20):(alarmState==='amber'?.95:.05);lampRed.material.emissiveIntensity=lampE;lampGlow.intensity=alarmState==='red'?(blink?1.7:.10):(alarmState==='amber'?.80:0);coolant.visible=coolantOn;if(pocketGrp&&pocketGrp.children.length){pocketRing.visible=false;centerBoss.visible=false;}renderer.render(scene,camera);}
+function animate(ts){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);if(document.hidden||ts-tool3dLastFrame<33)return;tool3dLastFrame=ts;controls.update();xCurrent=xTarget;yCurrent=yTarget;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.30;zAxis.position.y=zCurrent;spin+=((zTarget<-.02)?.105:(rpm?Math.min(.030,rpm*.000012):0))*(window.__cncSpinDir||1);toolRotatingParts.forEach(part=>part.rotation.y=spin);doorOpen+=(doorTarget-doorOpen)*.10;toolDoorLeft.position.x=toolDoorHome.left-doorOpen*1.06;toolDoorRight.position.x=toolDoorHome.right+doorOpen*1.06;alarmPhase+=.016;const blink=Math.sin(alarmPhase*7)>0;const lampE=alarmState==='red'?(blink?2.6:.20):(alarmState==='amber'?.95:.05);lampRed.material.emissiveIntensity=lampE;lampGlow.intensity=alarmState==='red'?(blink?1.7:.10):(alarmState==='amber'?.80:0);coolant.visible=coolantOn;if(pocketGrp&&pocketGrp.children.length){pocketRing.visible=false;centerBoss.visible=false;}renderer.render(scene,camera);}
  tool3dResizeObserver=new ResizeObserver(resize);tool3dResizeObserver.observe(canvas);
 function cncPanelBand(cv){
   var er=cv.getBoundingClientRect(),W=Math.max(1,er.width),L=0,R=W;
@@ -5356,4 +5357,4 @@ _VIDEO_URL = (
 html = html.replace("__VIDEO_DATA_URL__", _VIDEO_URL)
 html = html.replace("__DT_LOGIN_ACCOUNTS__", json.dumps(LOGIN_ACCOUNTS, ensure_ascii=False))
 
-st.iframe(html, width="stretch", height=960)
+components.html(html, height=960, scrolling=False)
