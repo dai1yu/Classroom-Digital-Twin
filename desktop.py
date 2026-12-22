@@ -53,9 +53,10 @@ def setup_webengine_env():
        就整屏重绘一次；
     2. 留一个软件渲染开关（环境变量 TWIN_SOFTWARE=1），闪屏的机器用它兜底。
     """
+    # 不禁用 Chromium 的后台窗口节流/遮挡检测。
+    # 旧参数会让被遮挡或最小化的独立窗口继续高频绘制，
+    # 多开教师/学生窗口时会白白占用 CPU/GPU。
     flags = [
-        "--disable-features=CalculateNativeWinOcclusion",
-        "--disable-backgrounding-occluded-windows",
         "--force-color-profile=srgb",
     ]
     if os.environ.get("TWIN_SOFTWARE", "") == "1":
