@@ -1177,7 +1177,7 @@ import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples
 
 const canvas=document.getElementById('scene');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -1209,7 +1209,7 @@ window.setToolTowerState=(index,state)=>{
 };
 
 scene.add(new THREE.HemisphereLight(0xc8f3ff,0x253b45,2.45));
-const key=new THREE.DirectionalLight(0xf1fbff,3.25);key.position.set(-12,24,15);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-24;key.shadow.camera.right=24;key.shadow.camera.top=24;key.shadow.camera.bottom=-24;scene.add(key);
+const key=new THREE.DirectionalLight(0xf1fbff,3.25);key.position.set(-12,24,15);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-24;key.shadow.camera.right=24;key.shadow.camera.top=24;key.shadow.camera.bottom=-24;scene.add(key);
 const cyanLight=new THREE.PointLight(0x00d9e8,52,46);cyanLight.position.set(-9,6,0);scene.add(cyanLight);
 const blueLight=new THREE.PointLight(0x168cff,34,40);blueLight.position.set(10,5,-8);scene.add(blueLight);
 
@@ -1457,16 +1457,20 @@ for(const [x,z] of [[-15,-9],[15,-9]]){const geo=new THREE.BufferGeometry().setF
 let patrol=false, alarm=false, taskNo=826;
 window.addEventListener('reset-twin-camera',()=>{camera.position.copy(defaultPos);controls.target.copy(defaultTarget);controls.update();});
 window.addEventListener('twin-patrol',e=>{patrol=!!e.detail;});
-let last=0;
+let last=0,lastSceneFrame=0,sceneRaf=0;
 function animate(t){
- requestAnimationFrame(animate);
+ sceneRaf=requestAnimationFrame(animate);
+ // 场景以约30FPS更新，降低持续WebGL绘制对CPU/GPU的占用；页面切到后台时跳过绘制。
+ if(document.hidden||t-lastSceneFrame<33)return;
+ lastSceneFrame=t;
  const sec=t*.001;
  stations.forEach((lamp,i)=>{if(lamp.material && lamp.material.emissive) lamp.material.emissiveIntensity=.55+.25*Math.sin(sec*2+i*.4);});
  if(patrol){people[0].position.x=-10+Math.sin(sec*.55)*2.3;people[0].position.z=-1.2+Math.cos(sec*.55)*1.0;}
  controls.update();renderer.render(scene,camera);
 }
-requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+sceneRaf=requestAnimationFrame(animate);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sceneRaf===0){lastSceneFrame=0;sceneRaf=requestAnimationFrame(animate);}});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);lastSceneFrame=0;});
 </script>
 
 <script type="module">
@@ -1476,7 +1480,7 @@ let tool3d=null,tool3dResizeObserver=null;
 function initToolSetter3D(){
  const canvas=document.getElementById('tool3DCanvas'); if(!canvas)return;if(tool3d){tool3d.resize();tool3d.startAnimation();return;}
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.00;
  const scene=new T.Scene();scene.background=new T.Color(0xf1f4f6);scene.fog=new T.Fog(0xf1f4f6,34,78);
@@ -1914,7 +1918,8 @@ function initToolSetter3D(){
  let tool3dRAF=0,tool3dActive=false;
  function stopAnimation(){tool3dActive=false;if(tool3dRAF){cancelAnimationFrame(tool3dRAF);tool3dRAF=0;}}
  function startAnimation(){if(tool3dActive)return;tool3dActive=true;tool3dRAF=requestAnimationFrame(animate);}
- function animate(){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);controls.update();xCurrent=xTarget;yCurrent=yTarget;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.30;zAxis.position.y=zCurrent;spin+=((zTarget<-.02)?.105:(rpm?Math.min(.030,rpm*.000012):0))*(window.__cncSpinDir||1);toolRotatingParts.forEach(part=>part.rotation.y=spin);doorOpen+=(doorTarget-doorOpen)*.10;toolDoorLeft.position.x=toolDoorHome.left-doorOpen*1.06;toolDoorRight.position.x=toolDoorHome.right+doorOpen*1.06;alarmPhase+=.016;const blink=Math.sin(alarmPhase*7)>0;const lampE=alarmState==='red'?(blink?2.6:.20):(alarmState==='amber'?.95:.05);lampRed.material.emissiveIntensity=lampE;lampGlow.intensity=alarmState==='red'?(blink?1.7:.10):(alarmState==='amber'?.80:0);coolant.visible=coolantOn;if(pocketGrp&&pocketGrp.children.length){pocketRing.visible=false;centerBoss.visible=false;}renderer.render(scene,camera);}
+ let tool3dLastFrame=0;
+function animate(ts){if(!tool3dActive)return;tool3dRAF=requestAnimationFrame(animate);if(document.hidden||ts-tool3dLastFrame<33)return;tool3dLastFrame=ts;controls.update();xCurrent=xTarget;yCurrent=yTarget;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.30;zAxis.position.y=zCurrent;spin+=((zTarget<-.02)?.105:(rpm?Math.min(.030,rpm*.000012):0))*(window.__cncSpinDir||1);toolRotatingParts.forEach(part=>part.rotation.y=spin);doorOpen+=(doorTarget-doorOpen)*.10;toolDoorLeft.position.x=toolDoorHome.left-doorOpen*1.06;toolDoorRight.position.x=toolDoorHome.right+doorOpen*1.06;alarmPhase+=.016;const blink=Math.sin(alarmPhase*7)>0;const lampE=alarmState==='red'?(blink?2.6:.20):(alarmState==='amber'?.95:.05);lampRed.material.emissiveIntensity=lampE;lampGlow.intensity=alarmState==='red'?(blink?1.7:.10):(alarmState==='amber'?.80:0);coolant.visible=coolantOn;if(pocketGrp&&pocketGrp.children.length){pocketRing.visible=false;centerBoss.visible=false;}renderer.render(scene,camera);}
  tool3dResizeObserver=new ResizeObserver(resize);tool3dResizeObserver.observe(canvas);
 function cncPanelBand(cv){
   var er=cv.getBoundingClientRect(),W=Math.max(1,er.width),L=0,R=W;
@@ -5247,13 +5252,20 @@ window.renderTeacherResources();
   saveSessions(list);
  };
  function presenceHeartbeat(){
-  var now=Date.now(),list=cleanSessions(readSessions(),now),own=list.find(function(x){return x.id===tabId;});
-  if(own){own.lastSeen=now;saveSessions(list);}
-  else if(list.length!==readSessions().length){saveSessions(list);}
+  var now=Date.now(),raw=readSessions(),list=cleanSessions(raw,now),own=list.find(function(x){return x.id===tabId;});
+  if(own){
+   // 仅续期本窗口会话，不重绘人员表格，也不广播无变化的在线状态。
+   own.lastSeen=now;try{localStorage.setItem(sessionsKey,JSON.stringify(list));}catch(e){}
+  }else if(list.length!==raw.length){saveSessions(list);}
  }
  window.addEventListener('storage',function(e){
-  if(e.key===sessionsKey){var list=cleanSessions(readSessions(),Date.now());buildPresence(list);publishPresence();}
-  else if(e.key===presenceKey&&e.newValue){try{applyPresence(JSON.parse(e.newValue));}catch(err){}}
+  if(e.key===sessionsKey){
+   var list=cleanSessions(readSessions(),Date.now()),next={};
+   people.forEach(function(p){next[p.id]={online:false,lastLogin:''};});
+   list.forEach(function(x){next[x.personId]={online:true,lastLogin:x.loginAt||''};});
+   // 续期事件不改变在线人员时不触发DOM重建，避免人员面板周期性闪动。
+   if(JSON.stringify(next)!==JSON.stringify(presence)){buildPresence(list);publishPresence();}
+  }else if(e.key===presenceKey&&e.newValue){try{applyPresence(JSON.parse(e.newValue));}catch(err){}}
  });
  if(presenceChannel)presenceChannel.onmessage=function(e){applyPresence(e.data);};
  loadPresence();
