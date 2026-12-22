@@ -5304,7 +5304,7 @@ window.renderTeacherResources();
  function renderQualityRadar(p){
   var labels=p.type==='教师'
    ?['文体活动类学分','师德成长类学分','教学技能类学分','教研创新类学分','公益服务类学分','工作履历类学分','实践培训类学分']
-   :['文体活动类学分','思想成长类学分','技能特长类学分','创新创业类学分','志愿公益类学分','工作履历类学分','实践实习类学分'];
+   :['缺陷识别能力','目标检测能力','深度感知能力','模型调优能力','数据标注能力','虚实联动能力','工程实操能力'];
   var hash=0;String(p.code||p.id).split('').forEach(function(c){hash=(hash*31+c.charCodeAt(0))>>>0;});
   var values=labels.map(function(_,i){return 48+((hash>>>((i%4)*5))+i*13)%45;});
   var cx=240,cy=158,r=94,step=Math.PI*2/7,angles=labels.map(function(_,i){return -Math.PI/2+i*step;});
@@ -5328,7 +5328,7 @@ window.renderTeacherResources();
   }else{
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>TEACHER PROFILE</small></div><div class="personnel-detail-grid">'+
     field('姓名',p.name)+field('工号',p.code)+field('负责班级',p.className)+field('管辖工位范围',p.range)+field('在线状态',online?'在线':'离线')+field('待处理事项',p.todo)+field('登录时间',loginText(p))+
-    '</div>'+renderQualityRadar(p)+'<div class="personnel-demo-note">教师在线状态按当前浏览器内的模拟登录会话数量分配随机人员，退出登录后对应人员离线；跨电脑共享需接入统一服务端。</div>';
+    '</div>'+'<div class="personnel-demo-note">教师在线状态按当前浏览器内的模拟登录会话数量分配随机人员，退出登录后对应人员离线；跨电脑共享需接入统一服务端。</div>';
   }
   box.innerHTML=html;
  }
