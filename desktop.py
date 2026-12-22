@@ -7,7 +7,7 @@
 与 3D-Digital-Twin-main 里的同名文件同一套思路，针对本项目做了三点适配：
 1. 源码里 three.js / OrbitControls 的 CDN 地址换成本地内嵌数据，断网也能渲染；
 2. 操作演示视频改为本机静态托管（Streamlit 的 app/static 路由），不依赖 GitHub；
-3. 主脚本是 课堂教学数字孪生平台.py。
+3. 主脚本直接使用仓库中的 1.py，避免两个同内容文件更新不同步。
 
 打包成 exe 时本文件是入口脚本，见 build_win.spec。
 """
@@ -32,7 +32,7 @@ import time
 import traceback
 from urllib.parse import quote
 
-APP_FILE = "课堂教学数字孪生平台.py"
+APP_FILE = "1.py"
 WINDOW_TITLE = "课堂教学数字孪生平台"
 VIDEO_FILE = "操作演示.mp4"
 VIDEO_FILE_WEBM = "操作演示.webm"
