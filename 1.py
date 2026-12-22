@@ -5139,13 +5139,27 @@ window.renderTeacherResources();
 .personnel-ability-item.weak b{color:#f0c77e}
 .personnel-ability-item p{margin:0;color:#a9cbd0;font-size:10px;line-height:1.7}
 .personnel-demo-note{margin-top:8px;color:#648f99;font-size:9px;line-height:1.6}
+
+.personnel-radar-card{margin-top:12px;padding:12px 14px 10px;border:1px solid rgba(35,190,204,.27);background:linear-gradient(135deg,rgba(8,47,63,.78),rgba(4,24,38,.78));}
+.personnel-radar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.personnel-radar-head h4{margin:0;color:#83e5e7;font-size:12px;letter-spacing:1px}
+.personnel-radar-head span{font-size:9px;color:#669ba5}
+.personnel-radar-svg{display:block;width:100%;height:auto;max-height:300px;overflow:visible}
+.personnel-radar-grid{fill:none;stroke:rgba(132,193,204,.25);stroke-width:1;stroke-dasharray:4 4}
+.personnel-radar-axis{stroke:rgba(132,193,204,.25);stroke-width:1}
+.personnel-radar-area{fill:rgba(126,105,235,.35);stroke:#a99aff;stroke-width:2}
+.personnel-radar-point{fill:#d4caff;stroke:#8d7bfa;stroke-width:1}
+.personnel-radar-label{fill:#b8dce2;font-size:10px;text-anchor:middle;dominant-baseline:middle}
+.personnel-radar-note{margin:2px 0 0;text-align:center;color:#648f99;font-size:9px;line-height:1.6}
+@media(max-width:850px){.personnel-radar-svg{max-height:250px}}
+
 @media(max-width:850px){#personnelPanelMask{padding:48px 8px 10px}.personnel-head,.personnel-list-area,.personnel-detail-area{padding-left:12px;padding-right:12px}.personnel-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.personnel-detail-area{max-height:46%}.personnel-table-wrap{max-height:260px}}
 @media(max-width:520px){.personnel-ability-grid{grid-template-columns:1fr}.personnel-list-title{align-items:flex-start;flex-direction:column}}
 </style>
 <div id="personnelPanelMask" onclick="if(event.target===this)closePersonnelPanel()">
- <section id="personnelPanel" role="dialog" aria-modal="true" aria-label="制作人员属性面板">
+ <section id="personnelPanel" role="dialog" aria-modal="true" aria-label="人员属性面板">
   <header class="personnel-head">
-   <div><h2>制作人员属性面板</h2><small>PERSONNEL PROFILE · INTELLIGENT TRAINING CENTER</small></div>
+   <div><h2>人员属性面板</h2><small>PERSONNEL PROFILE · INTELLIGENT TRAINING CENTER</small></div>
    <button class="personnel-close" type="button" onclick="closePersonnelPanel()">×</button>
   </header>
   <div class="personnel-meta">
@@ -5287,6 +5301,22 @@ window.renderTeacherResources();
   }).join('');
  }
  function field(label,value){return '<div class="personnel-field"><label>'+esc(label)+'</label><strong>'+esc(value||'--')+'</strong></div>';}
+ function renderQualityRadar(p){
+  var labels=p.type==='教师'
+   ?['文体活动类学分','师德成长类学分','教学技能类学分','教研创新类学分','公益服务类学分','工作履历类学分','实践培训类学分']
+   :['文体活动类学分','思想成长类学分','技能特长类学分','创新创业类学分','志愿公益类学分','工作履历类学分','实践实习类学分'];
+  var hash=0;String(p.code||p.id).split('').forEach(function(c){hash=(hash*31+c.charCodeAt(0))>>>0;});
+  var values=labels.map(function(_,i){return 48+((hash>>>((i%4)*5))+i*13)%45;});
+  var cx=240,cy=158,r=94,step=Math.PI*2/7,angles=labels.map(function(_,i){return -Math.PI/2+i*step;});
+  function xy(radius,i){return [cx+Math.cos(angles[i])*radius,cy+Math.sin(angles[i])*radius];}
+  function polygon(radius){return labels.map(function(_,i){var q=xy(radius,i);return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ');}
+  var rings=[25,50,75,100].map(function(v){return '<polygon class="personnel-radar-grid" points="'+polygon(r*v/100)+'"/>';}).join('');
+  var axes=labels.map(function(_,i){var q=xy(r,i);return '<line class="personnel-radar-axis" x1="'+cx+'" y1="'+cy+'" x2="'+q[0].toFixed(1)+'" y2="'+q[1].toFixed(1)+'"/>';}).join('');
+  var data=values.map(function(v,i){var q=xy(r*v/100,i);return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ');
+  var points=values.map(function(v,i){var q=xy(r*v/100,i);return '<circle class="personnel-radar-point" cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3.2"/>';}).join('');
+  var texts=labels.map(function(label,i){var q=xy(137,i);return '<text class="personnel-radar-label" x="'+q[0].toFixed(1)+'" y="'+q[1].toFixed(1)+'">'+esc(label)+'</text>';}).join('');
+  return '<section class="personnel-radar-card"><div class="personnel-radar-head"><h4>素质发展画像</h4><span>SEVEN-DIMENSION PROFILE</span></div><svg class="personnel-radar-svg" viewBox="0 0 480 316" role="img" aria-label="'+esc(p.name)+'素质发展七维画像">'+rings+axes+'<polygon class="personnel-radar-area" points="'+data+'"/>'+points+texts+'</svg><p class="personnel-radar-note">七个维度：'+(p.type==='教师'?'教师发展与教学实践方向':'学生综合素质与成长方向')+'。当前为演示画像数据，不作为正式学分或考核成绩。</p></section>';
+ }
  function renderDetail(){
   var p=people.find(function(x){return x.id===selectedId;});
   var box=document.getElementById('personnelDetailContent');if(!p||!box)return;
@@ -5294,11 +5324,11 @@ window.renderTeacherResources();
   if(p.type==='学生'){
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>STUDENT PROFILE</small></div><div class="personnel-detail-grid">'+
     field('姓名',displayPersonName(p))+field('学号',p.code)+field('绑定实训设备',p.device)+field('所属班级',p.className)+field('当前工位',p.station)+field('在线状态',online?'在线':'离线')+field('正在进行的实训项目',p.project)+field('登录时间',loginText(p))+
-    '</div><div class="personnel-ability"><h4>能力评估 / CAPABILITY OBSERVATION</h4><div class="personnel-ability-grid"><div class="personnel-ability-item"><b>擅长的地方</b><p>'+esc(p.strength)+'</p></div><div class="personnel-ability-item weak"><b>薄弱 / 做得不到位的地方</b><p>'+esc(p.weakness)+'</p></div></div><div class="personnel-demo-note">说明：在线状态按当前浏览器内的模拟登录会话数量分配随机人员，退出登录后对应人员离线；跨电脑共享需接入统一服务端。能力描述为演示档案，不展示考核分数。</div></div>';
+    '</div>'+renderQualityRadar(p)+'<div class="personnel-ability"><h4>能力评估 / CAPABILITY OBSERVATION</h4><div class="personnel-ability-grid"><div class="personnel-ability-item"><b>擅长的地方</b><p>'+esc(p.strength)+'</p></div><div class="personnel-ability-item weak"><b>薄弱 / 做得不到位的地方</b><p>'+esc(p.weakness)+'</p></div></div><div class="personnel-demo-note">说明：在线状态按当前浏览器内的模拟登录会话数量分配随机人员，退出登录后对应人员离线；跨电脑共享需接入统一服务端。能力描述为演示档案，不展示考核分数。</div></div>';
   }else{
    html='<div class="personnel-detail-head"><h3>'+esc(p.name)+' <span style="color:#59cbd4;font-size:10px;font-weight:400">'+esc(p.code)+'</span></h3><small>TEACHER PROFILE</small></div><div class="personnel-detail-grid">'+
     field('姓名',p.name)+field('工号',p.code)+field('负责班级',p.className)+field('管辖工位范围',p.range)+field('在线状态',online?'在线':'离线')+field('待处理事项',p.todo)+field('登录时间',loginText(p))+
-    '</div><div class="personnel-demo-note">教师在线状态按当前浏览器内的模拟登录会话数量分配随机人员，退出登录后对应人员离线；跨电脑共享需接入统一服务端。</div>';
+    '</div>'+renderQualityRadar(p)+'<div class="personnel-demo-note">教师在线状态按当前浏览器内的模拟登录会话数量分配随机人员，退出登录后对应人员离线；跨电脑共享需接入统一服务端。</div>';
   }
   box.innerHTML=html;
  }
