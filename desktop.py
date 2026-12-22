@@ -623,7 +623,7 @@ def main():
             # 背景统一用 page().setBackgroundColor + 窗口样式表控制。
             self.view.page().setBackgroundColor(QColor(BG))
             # 视口按不透明绘制，少一层透明合成，弱显卡上明显更稳
-            self.view.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+            # 不强制 WA_OpaquePaintEvent：部分显卡/Qt WebEngine 组合会因此出现整块视口闪白。
 
             script = QWebEngineScript()
             script.setName("dark-bg")
