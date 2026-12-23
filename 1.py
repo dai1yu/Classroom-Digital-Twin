@@ -3236,6 +3236,28 @@ function resetStudentDrawingZoom(){
  const img=document.getElementById('studentDrawingImage');
  if(img)img.style.width='100%';
 }
+let studentDrawingFullscreenZoom=1;
+function openStudentDrawingFullscreen(){
+ const source=document.getElementById('studentDrawingImage'), overlay=document.getElementById('studentDrawingFullscreen'), target=document.getElementById('studentDrawingFullscreenImage');
+ const title=document.getElementById('studentDrawingTitle'), fullTitle=document.getElementById('studentDrawingFullscreenTitle');
+ if(!source||!source.src||!overlay||!target)return;
+ target.src=source.src;
+ if(fullTitle)fullTitle.textContent=title?title.textContent:'考核图纸';
+ studentDrawingFullscreenZoom=1;
+ target.style.width='auto';target.style.height='auto';target.style.maxWidth='100%';target.style.maxHeight='100%';
+ overlay.style.display='flex';
+}
+function zoomStudentDrawingFullscreen(factor){
+ const target=document.getElementById('studentDrawingFullscreenImage');if(!target)return;
+ studentDrawingFullscreenZoom=Math.max(.5,Math.min(4,studentDrawingFullscreenZoom*factor));
+ target.style.maxWidth='none';target.style.maxHeight='none';target.style.width=(studentDrawingFullscreenZoom*100)+'%';target.style.height='auto';
+}
+function resetStudentDrawingFullscreen(){
+ const target=document.getElementById('studentDrawingFullscreenImage');if(!target)return;
+ studentDrawingFullscreenZoom=1;target.style.width='auto';target.style.height='auto';target.style.maxWidth='100%';target.style.maxHeight='100%';
+ const stage=document.getElementById('studentDrawingFullscreenStage');if(stage){stage.scrollTop=0;stage.scrollLeft=0;}
+}
+function closeStudentDrawingFullscreen(){const overlay=document.getElementById('studentDrawingFullscreen');if(overlay)overlay.style.display='none';}
 function closeStudentDrawingPicker(){
  const box=document.getElementById('studentDrawingPicker');
  if(box)box.style.display='none';
@@ -3722,6 +3744,9 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
 #studentPracticalPanel .student-drawing-choice{height:34px;border:1px solid #8eafc1;border-radius:5px;background:linear-gradient(180deg,#fff,#e5f0f6);color:#204d65;font-weight:700;cursor:pointer}
 #studentPracticalPanel .student-drawing-choice.active{background:#246f96;color:#fff;border-color:#185a7c;box-shadow:0 0 0 2px #c5e0ef}
 #studentPracticalPanel #studentDrawingViewer button{padding:5px 10px;border:1px solid #9db8c7;border-radius:4px;background:#f4f8fa;color:#23495e;cursor:pointer}
+ #studentPracticalPanel #studentDrawingImage:hover{filter:brightness(.98)}
+ #studentDrawingFullscreen button{border:1px solid #9db8c7;border-radius:5px;background:#f4f8fa;color:#23495e;cursor:pointer;font-weight:600}
+ @media(max-width:700px){#studentPracticalPanel{left:8px!important;top:8px!important;width:calc(100vw - 16px)!important;max-height:calc(100vh - 16px)!important}#studentDrawingFullscreen{padding:8px!important}}
 </style>
 <div id="cncSim" aria-hidden="true">
   <div class="cnc-wrap">
@@ -3817,7 +3842,7 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
         <div class="cnc-console-bar" id="cncAlarmBar">状态：待机</div>
       </div>
     </div>
-    <div id="studentPracticalPanel" style="display:none;position:absolute;z-index:30;top:38px;left:12px;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow:auto;background:#f7fbff;border:1px solid #6b9fba;border-radius:10px;box-shadow:0 12px 40px #17384c55;padding:16px;color:#18384b">
+    <div id="studentPracticalPanel" style="display:none;position:absolute;z-index:30;top:38px;left:12px;width:min(820px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;background:#f7fbff;border:1px solid #6b9fba;border-radius:10px;box-shadow:0 12px 40px #17384c55;padding:16px;color:#18384b">
       <div id="studentPracticalPanelDrag" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px -4px 8px;padding:8px 6px;border-bottom:1px solid #c7dce8;cursor:move;touch-action:none;user-select:none"><b>学生实操任务与自我检测 <span style="font-size:10px;font-weight:400;color:#668092">· 按住此处拖动</span></b><button type="button" onclick="closeStudentPracticalPanel()" style="cursor:pointer;touch-action:manipulation">关闭</button></div>
       <div style="margin:10px 0 8px;padding:10px;background:#eaf3f8;border:1px solid #c6dce8;border-radius:7px">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;color:#23495e">考核图纸</div>
@@ -3835,8 +3860,8 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
         </div>
         <div id="studentDrawingViewer" style="display:none;flex-direction:column;gap:7px;margin-top:10px">
           <div id="studentDrawingTitle" style="font-size:12px;font-weight:700;color:#23495e"></div>
-          <div style="height:min(58vh,520px);overflow:auto;border:1px solid #d5e0e6;background:#eef2f5;text-align:center">
-            <img id="studentDrawingImage" alt="考核图纸" style="display:block;max-width:100%;height:auto;margin:0 auto;transform-origin:center center">
+          <div style="height:min(68vh,680px);min-height:320px;overflow:auto;border:1px solid #d5e0e6;background:#eef2f5;text-align:center;display:flex;align-items:flex-start;justify-content:center">
+            <img id="studentDrawingImage" alt="考核图纸（点击放大全屏查看）" onclick="openStudentDrawingFullscreen()" title="点击放大全屏查看" style="display:block;width:100%;max-width:100%;height:auto;margin:0 auto;transform-origin:center center;cursor:zoom-in">
           </div>
           <div style="display:flex;justify-content:flex-end;gap:6px">
             <button type="button" onclick="zoomStudentDrawing(1.2)">放大</button>
@@ -3844,6 +3869,11 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
             <button type="button" onclick="resetStudentDrawingZoom()">适应窗口</button>
           </div>
         </div>
+      </div>
+      <div id="studentDrawingFullscreen" onclick="if(event.target===this)closeStudentDrawingFullscreen()" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(5,14,22,.94);padding:16px;box-sizing:border-box;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between;color:#fff;flex:0 0 auto"><b id="studentDrawingFullscreenTitle" style="font-size:16px">考核图纸</b><button type="button" onclick="closeStudentDrawingFullscreen()" style="padding:8px 18px">关闭全屏</button></div>
+        <div id="studentDrawingFullscreenStage" style="flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;background:#e9eef2;border-radius:6px"><img id="studentDrawingFullscreenImage" alt="放大考核图纸" style="display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;transform-origin:center center"></div>
+        <div style="display:flex;justify-content:center;gap:10px;flex:0 0 auto"><button type="button" onclick="zoomStudentDrawingFullscreen(1.2)">放大</button><button type="button" onclick="zoomStudentDrawingFullscreen(.83)">缩小</button><button type="button" onclick="resetStudentDrawingFullscreen()">适应屏幕</button></div>
       </div>
       <div id="studentPracticalTaskMeta" style="margin:12px 0;padding:9px;background:#eaf3f8">读取当前任务…</div>
       <div id="studentPracticalSteps"></div>
