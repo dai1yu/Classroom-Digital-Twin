@@ -2195,6 +2195,7 @@ function startStudentPracticalTraining(){
  if(!window.openCncSim){toast('数控加工操作台尚未加载，请刷新页面后重试');return;}
  publishSharedRuntimeState({taskActive:true,taskId:studentTaskId,studentInCnc:true,studentStatus:'学生已进入数控加工实操台',systemState:'学生实操中',systemHint:'学生已进入数控加工操作台，正在进行实操'});
  window.openCncSim();
+ setTimeout(function(){openStudentPracticalPanel();},180);
  toast('已进入数控加工实操台，请按教师下发的任务进行操作');
 }
 function openToolDemoPage(){
