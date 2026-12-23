@@ -3209,6 +3209,49 @@ function enableStudentPracticalPanelDrag(){
  });
 }
 function openStudentPracticalPanel(){const p=document.getElementById('studentPracticalPanel');if(p){p.style.display='block';enableStudentPracticalPanelDrag();}refreshStudentPracticalPanel();}
+const studentDrawingFiles=[
+ {id:'01',name:'传动轴中段零件图',src:'https://raw.githubusercontent.com/dai1yu/Classroom-Digital-Twin/main/assets/drawings/01.webp'},
+ {id:'02',name:'法兰零件图',src:'https://raw.githubusercontent.com/dai1yu/Classroom-Digital-Twin/main/assets/drawings/02.webp'},
+ {id:'03',name:'传动轴中段零件图（原图）',src:'https://raw.githubusercontent.com/dai1yu/Classroom-Digital-Twin/main/assets/drawings/03.webp'},
+ {id:'04',name:'传动轴装配图',src:'https://raw.githubusercontent.com/dai1yu/Classroom-Digital-Twin/main/assets/drawings/04.webp'},
+ {id:'05',name:'数控铣零件1图',src:'https://raw.githubusercontent.com/dai1yu/Classroom-Digital-Twin/main/assets/drawings/05.webp'}
+];
+function openStudentDrawingPicker(){
+ const box=document.getElementById('studentDrawingPicker');
+ if(!box)return;
+ box.style.display='block';
+ document.querySelectorAll('.student-drawing-choice').forEach(function(b){b.classList.remove('active');});
+ const viewer=document.getElementById('studentDrawingViewer');
+ if(viewer)viewer.style.display='none';
+}
+let studentDrawingZoom=1;
+function zoomStudentDrawing(factor){
+ studentDrawingZoom=Math.max(.4,Math.min(3,studentDrawingZoom*factor));
+ const img=document.getElementById('studentDrawingImage');
+ if(img)img.style.width=(studentDrawingZoom*100)+'%';
+}
+function resetStudentDrawingZoom(){
+ studentDrawingZoom=1;
+ const img=document.getElementById('studentDrawingImage');
+ if(img)img.style.width='100%';
+}
+function closeStudentDrawingPicker(){
+ const box=document.getElementById('studentDrawingPicker');
+ if(box)box.style.display='none';
+}
+function showStudentDrawing(index){
+ const item=studentDrawingFiles[index];
+ if(!item)return;
+ const viewer=document.getElementById('studentDrawingViewer');
+ const img=document.getElementById('studentDrawingImage');
+ const title=document.getElementById('studentDrawingTitle');
+ if(!viewer||!img||!title)return;
+ document.querySelectorAll('.student-drawing-choice').forEach(function(b,i){b.classList.toggle('active',i===index);});
+ title.textContent=item.id+' · '+item.name;
+ img.onerror=function(){this.alt='图纸加载失败，请检查仓库中的 assets/drawings/'+item.id+'.webp 文件';};
+ img.src=item.src;
+ viewer.style.display='flex';
+}
 function closeStudentPracticalPanel(){const p=document.getElementById('studentPracticalPanel');if(p)p.style.display='none';}
 function getCurrentStudentPracticalRecord(){
  const list=Array.from(pendingPracticalRecords.entries()).filter(([k,r])=>String(r.taskId||studentTaskId)===String(studentTaskId));
@@ -3675,6 +3718,9 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
 #cncSim .cnc-quick .qb button{height:26px;font-size:10.5px;border:1px solid #8d9ba3;background:linear-gradient(180deg,#fbfdfe,#e2e9ed);color:#23445a;cursor:pointer}
 #cncSim .cnc-quick .qb button.wide{grid-column:1/-1}
 #cncSim .cnc-quick .qb button.danger{background:linear-gradient(180deg,#ec6a5e,#cd4235);color:#fff;border-color:#ad3328}
+#studentPracticalPanel .student-drawing-choice{height:34px;border:1px solid #8eafc1;border-radius:5px;background:linear-gradient(180deg,#fff,#e5f0f6);color:#204d65;font-weight:700;cursor:pointer}
+#studentPracticalPanel .student-drawing-choice.active{background:#246f96;color:#fff;border-color:#185a7c;box-shadow:0 0 0 2px #c5e0ef}
+#studentPracticalPanel #studentDrawingViewer button{padding:5px 10px;border:1px solid #9db8c7;border-radius:4px;background:#f4f8fa;color:#23495e;cursor:pointer}
 </style>
 <div id="cncSim" aria-hidden="true">
   <div class="cnc-wrap">
@@ -3772,6 +3818,32 @@ setInterval(()=>{const rpm=3200+Math.floor(Math.random()*45-22),load=66+Math.flo
     </div>
     <div id="studentPracticalPanel" style="display:none;position:absolute;z-index:30;top:38px;left:12px;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow:auto;background:#f7fbff;border:1px solid #6b9fba;border-radius:10px;box-shadow:0 12px 40px #17384c55;padding:16px;color:#18384b">
       <div id="studentPracticalPanelDrag" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px -4px 8px;padding:8px 6px;border-bottom:1px solid #c7dce8;cursor:move;touch-action:none;user-select:none"><b>学生实操任务与自我检测 <span style="font-size:10px;font-weight:400;color:#668092">· 按住此处拖动</span></b><button type="button" onclick="closeStudentPracticalPanel()" style="cursor:pointer;touch-action:manipulation">关闭</button></div>
+      <div style="margin:10px 0 8px;padding:10px;background:#eaf3f8;border:1px solid #c6dce8;border-radius:7px">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;color:#23495e">考核图纸</div>
+        <button type="button" onclick="openStudentDrawingPicker()" style="padding:7px 15px;border:1px solid #6d9db7;border-radius:5px;background:linear-gradient(180deg,#fff,#dcecf5);color:#174c69;font-weight:700;cursor:pointer">▧ 查看图纸</button>
+        <span style="font-size:11px;color:#607887;margin-left:8px">01—05 共五张考核图纸</span>
+      </div>
+      <div id="studentDrawingPicker" style="display:none;margin:8px 0 12px;padding:10px;border:1px solid #b9d1df;border-radius:7px;background:#fff">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><b style="font-size:12px;color:#23495e">选择考核图纸</b><button type="button" onclick="closeStudentDrawingPicker()" style="padding:3px 8px;cursor:pointer">收起</button></div>
+        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px">
+          <button class="student-drawing-choice" type="button" onclick="showStudentDrawing(0)">01</button>
+          <button class="student-drawing-choice" type="button" onclick="showStudentDrawing(1)">02</button>
+          <button class="student-drawing-choice" type="button" onclick="showStudentDrawing(2)">03</button>
+          <button class="student-drawing-choice" type="button" onclick="showStudentDrawing(3)">04</button>
+          <button class="student-drawing-choice" type="button" onclick="showStudentDrawing(4)">05</button>
+        </div>
+        <div id="studentDrawingViewer" style="display:none;flex-direction:column;gap:7px;margin-top:10px">
+          <div id="studentDrawingTitle" style="font-size:12px;font-weight:700;color:#23495e"></div>
+          <div style="height:min(58vh,520px);overflow:auto;border:1px solid #d5e0e6;background:#eef2f5;text-align:center">
+            <img id="studentDrawingImage" alt="考核图纸" style="display:block;max-width:100%;height:auto;margin:0 auto;transform-origin:center center">
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:6px">
+            <button type="button" onclick="zoomStudentDrawing(1.2)">放大</button>
+            <button type="button" onclick="zoomStudentDrawing(0.83)">缩小</button>
+            <button type="button" onclick="resetStudentDrawingZoom()">适应窗口</button>
+          </div>
+        </div>
+      </div>
       <div id="studentPracticalTaskMeta" style="margin:12px 0;padding:9px;background:#eaf3f8">读取当前任务…</div>
       <div id="studentPracticalSteps"></div>
       <div style="display:flex;gap:8px;margin-top:12px"><button onclick="refreshStudentPracticalPanel()">刷新自检状态</button><button onclick="submitStudentPracticalNow()">提交实操记录</button></div>
